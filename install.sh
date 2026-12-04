@@ -4,7 +4,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/the1sky/ux-critic/main/install.sh | bash
 # Options (pass via `bash -s -- ...`):
 #   --no-browser            Skip installing Playwright Chromium (uses system Chrome or visual-only mode)
-#   --agent <target>        Skill target: auto (default), all, agents, codex, claude, cursor
+#   --agent <target>        Skill target: auto (default), all, agy, agents, codex, claude, cursor
 
 set -euo pipefail
 

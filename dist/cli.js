@@ -49,7 +49,7 @@ const program = new Command();
 program
     .name("ux-critic")
     .description("High-taste, context-aware UX audit engine for AI agents (pure Node/TS + Playwright).")
-    .version("0.2.2")
+    .version("0.2.3")
     .option("--sessions-dir <dir>", "Directory to store audit sessions (default: ./.ux-critic-sessions or $UX_CRITIC_SESSIONS_DIR).");
 // ---------------------------------------------------------------------------
 // session group
@@ -374,7 +374,7 @@ reportCmd
 program
     .command("setup")
     .description("Install the ux-critic Agent Skill and optionally Playwright Chromium in one command.")
-    .option("--agent <target>", "Target Agent skill directories: auto | all | agents | codex | claude | cursor", "auto")
+    .option("--agent <target>", "Target Agent skill directories: auto | all | agy | antigravity | agents | codex | claude | cursor", "auto")
     .option("--browser", "Install Playwright Chromium binary for automated Web probing.", true)
     .option("--no-browser", "Skip installing Playwright Chromium.")
     .option("--home-dir <dir>", "Override home directory for skill installation (useful for testing).")

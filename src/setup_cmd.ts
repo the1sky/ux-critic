@@ -8,10 +8,13 @@ import { fileURLToPath } from "node:url";
 
 const AGENT_SKILL_SUBPATHS: Record<string, string> = {
   agents: ".agents/skills/ux-critic",
+  agy: ".gemini/config/skills/ux-critic",
   codex: ".codex/skills/ux-critic",
   claude: ".claude/skills/ux-critic",
   cursor: ".cursor/skills/ux-critic",
 };
+
+const AGY_LEGACY_SUBPATH = ".gemini/antigravity/skills/ux-critic";
 
 export function findSkillSource(): string {
   const here = path.dirname(fileURLToPath(import.meta.url));
@@ -29,11 +32,17 @@ export function findSkillSource(): string {
 
 export function resolveTargetDirs(agent: string, homeDir?: string | null): Record<string, string> {
   const baseHome = path.resolve(homeDir || os.homedir());
+  const normalized = agent === "antigravity" ? "agy" : agent;
+  const hasLegacyAgy = fs.existsSync(path.join(baseHome, ".gemini", "antigravity"));
 
-  if (agent === "auto") {
+  if (normalized === "auto") {
     const selected: Record<string, string> = {
       agents: path.join(baseHome, AGENT_SKILL_SUBPATHS.agents),
+      agy: path.join(baseHome, AGENT_SKILL_SUBPATHS.agy),
     };
+    if (hasLegacyAgy) {
+      selected.agy_legacy = path.join(baseHome, AGY_LEGACY_SUBPATH);
+    }
     for (const name of ["codex", "claude", "cursor"] as const) {
       if (fs.existsSync(path.join(baseHome, `.${name}`))) {
         selected[name] = path.join(baseHome, AGENT_SKILL_SUBPATHS[name]);
@@ -42,18 +51,33 @@ export function resolveTargetDirs(agent: string, homeDir?: string | null): Recor
     return selected;
   }
 
-  if (agent === "all") {
+  if (normalized === "all") {
     const all: Record<string, string> = {};
     for (const [name, rel] of Object.entries(AGENT_SKILL_SUBPATHS)) {
       all[name] = path.join(baseHome, rel);
     }
+    if (hasLegacyAgy) {
+      all.agy_legacy = path.join(baseHome, AGY_LEGACY_SUBPATH);
+    }
     return all;
   }
 
-  if (!(agent in AGENT_SKILL_SUBPATHS)) {
-    throw new Error(`Unknown agent target '${agent}'. Choose auto, all, agents, codex, claude, or cursor.`);
+  if (normalized === "agy") {
+    const targets: Record<string, string> = {
+      agy: path.join(baseHome, AGENT_SKILL_SUBPATHS.agy),
+    };
+    if (hasLegacyAgy) {
+      targets.agy_legacy = path.join(baseHome, AGY_LEGACY_SUBPATH);
+    }
+    return targets;
   }
-  return { [agent]: path.join(baseHome, AGENT_SKILL_SUBPATHS[agent]) };
+
+  if (!(normalized in AGENT_SKILL_SUBPATHS)) {
+    throw new Error(
+      `Unknown agent target '${agent}'. Choose auto, all, agy, antigravity, agents, codex, claude, or cursor.`,
+    );
+  }
+  return { [normalized]: path.join(baseHome, AGENT_SKILL_SUBPATHS[normalized]) };
 }
 
 export function installSkillFiles(options: {

@@ -259,17 +259,22 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
     }
   });
 
-  it("installs Agent Skill cleanly via `ux-critic setup`", () => {
+  it("installs Agent Skill cleanly via `ux-critic setup` (including agy by default)", () => {
     const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), "ux-critic-setup-"));
     try {
       fs.mkdirSync(path.join(fakeHome, ".codex"));
+      fs.mkdirSync(path.join(fakeHome, ".gemini", "antigravity"), { recursive: true });
       const r = runCli(["setup", "--agent", "auto", "--no-browser", "--home-dir", fakeHome]);
       assert.equal(r.status, 0, r.stderr);
       const data = JSON.parse(r.stdout);
       assert.ok("agents" in data.skill.installed_targets);
+      assert.ok("agy" in data.skill.installed_targets);
+      assert.ok("agy_legacy" in data.skill.installed_targets);
       assert.ok("codex" in data.skill.installed_targets);
       assert.ok(!("claude" in data.skill.installed_targets));
       assert.ok(fs.existsSync(path.join(fakeHome, ".agents", "skills", "ux-critic", "SKILL.md")));
+      assert.ok(fs.existsSync(path.join(fakeHome, ".gemini", "config", "skills", "ux-critic", "SKILL.md")));
+      assert.ok(fs.existsSync(path.join(fakeHome, ".gemini", "antigravity", "skills", "ux-critic", "SKILL.md")));
       assert.ok(
         fs.existsSync(
           path.join(fakeHome, ".codex", "skills", "ux-critic", "references", "computer_use_protocol.md"),

@@ -16,12 +16,12 @@
 npm install -g github:the1sky/ux-critic && ux-critic setup
 ```
 
-> - `ux-critic setup` 会自动将 `ux-critic` Agent Skill 安装到 `~/.agents/skills/ux-critic`（并自动检测 `~/.codex` / `~/.claude` / `~/.cursor`），同时按需安装 Playwright Chromium。
+> - `ux-critic setup` 会默认将 `ux-critic` Agent Skill 安装到 **`~/.agents/skills/ux-critic`** 与 **Antigravity (`agy`: `~/.gemini/config/skills/ux-critic`)**（若存在旧版 `~/.gemini/antigravity` 及 `~/.codex` / `~/.claude` / `~/.cursor` 也会自动同步安装），同时按需安装 Playwright Chromium。
 > - 本机已有 Google Chrome 或只用 Computer Use 无 DOM 探针？可直接跳过浏览器下载（Web 探针会自动回退使用本机 Chrome）：
 >   ```bash
 >   ux-critic setup --no-browser
 >   ```
-> - 一次装给所有常见 Agent（Codex / Claude Code / Cursor / Agents）：
+> - 一次装给所有常见 Agent（Antigravity `agy` / Codex / Claude Code / Cursor / Agents）：
 >   ```bash
 >   ux-critic setup --agent all
 >   ```
