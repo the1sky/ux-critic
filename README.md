@@ -6,6 +6,65 @@
 
 ---
 
+## 一键安装（任选一种）
+
+### 方式 1：一行命令全自动安装（最推荐，自动配好 CLI + Chromium + Agent Skill）
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/the1sky/ux-critic/main/install.sh | bash
+```
+
+> - 自动创建隔离环境（优先使用 `uv`，无 `uv` 自动使用 `venv`，不会触发系统 Python 权限报错）
+> - 自动安装 `ux-critic` CLI、Playwright Chromium，并把 `ux-critic` Skill 安装到 `~/.agents/skills/ux-critic`（同时自动检测 `~/.codex`、`~/.claude`、`~/.cursor`）
+> - 只用 Computer Use 测桌面/App、不需要下载 Chromium？加 `--no-browser`：
+>   ```bash
+>   curl -fsSL https://raw.githubusercontent.com/the1sky/ux-critic/main/install.sh | bash -s -- --no-browser
+>   ```
+> - 想把 Skill 同时装给所有常见 Agent（Codex / Claude Code / Cursor / Agents）：
+>   ```bash
+>   curl -fsSL https://raw.githubusercontent.com/the1sky/ux-critic/main/install.sh | bash -s -- --agent all
+>   ```
+
+### 方式 2：一句话甩给你的 AI Agent 自己装
+
+直接把下面这句话发给 **Codex / Claude Code / Cursor / Antigravity** 即可：
+
+> 请帮我运行 `curl -fsSL https://raw.githubusercontent.com/the1sky/ux-critic/main/install.sh | bash` 安装 ux-critic，以后我让你检查产品体验时，优先使用 ux-critic Skill 帮我挑刺并给出 Why 和修改建议。
+
+### 方式 3：使用 `uv tool` / `pipx` 一句话直装（无需 `git clone`）
+
+```bash
+# 使用 uv（极速推荐）
+uv tool install git+https://github.com/the1sky/ux-critic.git
+ux-critic setup
+
+# 或使用 pipx
+pipx install git+https://github.com/the1sky/ux-critic.git
+ux-critic setup
+```
+
+> `ux-critic setup` 会自动完成 Playwright Chromium 安装与 Agent Skill 注册（支持 `--no-browser` 和 `--agent auto|all|agents|codex|claude|cursor`）。
+
+<details>
+<summary>方式 4：源码开发安装 / 零构建运行</summary>
+
+```bash
+git clone https://github.com/the1sky/ux-critic.git
+cd ux-critic
+
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e .
+ux-critic setup
+
+# 若环境已预装依赖（click / pillow / playwright / pydantic），也可零构建直接运行：
+./bin/ux-critic --help
+```
+
+</details>
+
+---
+
 ## 核心特性
 
 1. **三层品味透镜（拒绝一把尺子量所有产品）**
@@ -20,70 +79,6 @@
 4. **双视图输出**
    - `report.md`：带 Stage 0 语境尺子声明、严重度分级（P0/P1/P2/Nitpick）与证据链的人类可读报告。
    - `report.json`：含 `verification_checklist` 的结构化 JSON，方便下游 Coding Agent 形成 **Audit → Fix → Re-audit** 自动闭环。
-
----
-
-## 快速安装
-
-### 环境要求
-- Python **3.11+**
-
-### 方式一：标准安装（推荐）
-
-```bash
-git clone https://github.com/the1sky/ux-critic.git
-cd ux-critic
-
-# 安装 CLI 与依赖
-pip install -e .
-
-# 若需要 Web 自动探针，安装 Chromium（仅首次）
-playwright install chromium
-
-# 验证安装
-ux-critic --help
-```
-
-### 方式二：虚拟环境安装（推荐在全新机器上使用）
-
-```bash
-git clone https://github.com/the1sky/ux-critic.git
-cd ux-critic
-
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -e .
-playwright install chromium
-
-ux-critic --help
-```
-
-### 方式三：零构建直接运行（已装好依赖时）
-
-如果环境已预装 `click`、`pillow`、`playwright`、`pydantic`，可以直接运行独立入口：
-
-```bash
-./bin/ux-critic --help
-# 或
-python3 -m ux_critic --help
-```
-
----
-
-## 接入你的 AI Agent（Skill 安装）
-
-仓库内置通用 Agent Skill，位于 [`skill/`](skill/) 目录：
-- [`skill/SKILL.md`](skill/SKILL.md)：完整 4 阶段挑刺流程与 Linter 纪律
-- [`skill/references/taste_rubric.md`](skill/references/taste_rubric.md)：6 维高品味评估标准与红旗速查
-- [`skill/references/computer_use_protocol.md`](skill/references/computer_use_protocol.md)：Codex / Claude Computer Use 评测桌面端与移动模拟器的协同协议
-
-将 `skill/` 目录软链或复制到你的 Agent Skills 目录即可（例如 `~/.codex/skills/ux-critic`、`~/.claude/skills/ux-critic` 或项目内 `.agents/skills/ux-critic`）：
-
-```bash
-# 示例：安装为 Codex / Claude Code 本地 Skill
-mkdir -p ~/.agents/skills
-ln -s "$(pwd)/skill" ~/.agents/skills/ux-critic
-```
 
 ---
 
@@ -112,6 +107,8 @@ ux-critic report render <session_id>
 > 仓库自带一个包含典型体验缺陷的演练页面 [`demo/flawed_saas.html`](demo/flawed_saas.html)，可直接用来试跑。
 
 ### 2. 评测桌面 App / 原生移动模拟器（搭配 Computer Use）
+
+完整协同协议见 [`skill/references/computer_use_protocol.md`](skill/references/computer_use_protocol.md)：
 
 ```bash
 # 初始化并领取端专属破坏性测试剧本（支持 desktop / mobile / ai_native）
@@ -146,27 +143,4 @@ cp .ux-critic.example.toml /path/to/your-project/.ux-critic.toml
 
 ```bash
 python3 -m unittest discover -s tests -v
-```
-
----
-
-## 目录结构
-
-```text
-ux-critic/
-├── bin/ux-critic                    # 独立 CLI 启动脚本
-├── ux_critic/
-│   ├── cli.py                       # Click CLI 入口
-│   ├── models.py                    # 5 轴语境 / 证据 / Finding / Session 数据模型
-│   ├── taste_kernel.py              # 三层品味透镜引擎
-│   ├── playbooks.py                 # web / desktop / mobile / ai_native 破坏性剧本
-│   ├── web_driver.py                # Playwright Web 探针 + Set-of-Mark + 边界折磨
-│   ├── visual_probes.py             # 无 DOM Pillow 视觉探针 (diff / contrast / crop)
-│   ├── linter.py                    # Critique 质量检查器 (防废话 + 证据链 + 有意取舍保护)
-│   ├── ledger.py                    # 持久化会话账本
-│   └── reporter.py                  # 双视图报告生成器 (report.md + report.json)
-├── skill/                           # 通用 Agent Skill (SKILL.md + references)
-├── demo/flawed_saas.html            # 端到端体验挑刺演练页面
-├── tests/test_ux_critic.py          # 单元与端到端自动化测试
-└── .ux-critic.example.toml          # Layer 3 项目品味契约模板
 ```

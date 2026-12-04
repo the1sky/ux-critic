@@ -21,6 +21,7 @@ from .models import (
 )
 from .playbooks import build_playbook
 from .reporter import build_report_json, render_report_markdown, write_reports
+from .setup_cmd import install_playwright_chromium, install_skill_files
 from .taste_kernel import build_active_taste_lens, load_taste_contract, merge_contract_into_context
 from .visual_probes import compute_frame_diff, crop_and_annotate, measure_region_contrast
 from .web_driver import run_web_probe
@@ -501,6 +502,44 @@ def report_render(ctx: click.Context, session_id: str, out_dir: str | None, stdo
 
     summary = build_report_json(s)["summary"]
     _emit({"session_id": session_id, "files": paths, "summary": summary})
+
+
+# ---------------------------------------------------------------------------
+# setup command (one-command Skill + Chromium setup)
+# ---------------------------------------------------------------------------
+@main.command("setup")
+@click.option(
+    "--agent",
+    type=click.Choice(["auto", "all", "agents", "codex", "claude", "cursor"], case_sensitive=False),
+    default="auto",
+    show_default=True,
+    help="Target Agent skill directories to install ux-critic Skill into.",
+)
+@click.option(
+    "--browser/--no-browser",
+    "install_browser",
+    default=True,
+    show_default=True,
+    help="Install Playwright Chromium binary for automated Web probing.",
+)
+@click.option("--home-dir", default=None, help="Override home directory for skill installation (useful for testing).")
+@click.option("--dry-run", is_flag=True, help="Preview what would be installed without modifying files.")
+def setup_cmd(agent: str, install_browser: bool, home_dir: str | None, dry_run: bool) -> None:
+    """Install the ux-critic Agent Skill and optionally Playwright Chromium in one command."""
+    skill_res = install_skill_files(
+        agent=agent.lower(),
+        home_dir=Path(home_dir) if home_dir else None,
+        dry_run=dry_run,
+    )
+    browser_res: dict[str, Any]
+    if install_browser:
+        browser_res = install_playwright_chromium(dry_run=dry_run)
+    else:
+        browser_res = {"skipped": True}
+
+    _emit({"skill": skill_res, "browser": browser_res})
+    if install_browser and not dry_run and not browser_res.get("ok", False):
+        sys.exit(1)
 
 
 if __name__ == "__main__":

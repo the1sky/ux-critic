@@ -374,6 +374,26 @@ class UxCriticTests(unittest.TestCase):
             self.assertIn("UX-001", md_text)
             self.assertIn("Quick Win", md_text)
 
+    def test_setup_command_installs_skill_into_agent_dirs(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            fake_home = Path(td)
+            (fake_home / ".codex").mkdir()
+            runner = CliRunner()
+            res = runner.invoke(
+                main,
+                ["setup", "--agent", "auto", "--no-browser", "--home-dir", str(fake_home)],
+            )
+            self.assertEqual(res.exit_code, 0, res.output)
+            data = json.loads(res.output)
+            targets = data["skill"]["installed_targets"]
+            self.assertIn("agents", targets)
+            self.assertIn("codex", targets)
+            self.assertNotIn("claude", targets)
+            self.assertTrue((fake_home / ".agents" / "skills" / "ux-critic" / "SKILL.md").exists())
+            self.assertTrue(
+                (fake_home / ".codex" / "skills" / "ux-critic" / "references" / "computer_use_protocol.md").exists()
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
