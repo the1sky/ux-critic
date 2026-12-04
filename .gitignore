@@ -1,11 +1,5 @@
-__pycache__/
-*.py[cod]
-*$py.class
-*.egg-info/
-dist/
-build/
-.pytest_cache/
-.venv/
-venv/
+node_modules/
+.test-dist/
 .ux-critic-sessions/
+*.tgz
 .DS_Store
