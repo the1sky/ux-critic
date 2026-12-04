@@ -4,6 +4,8 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import {
+  AestheticAssessment,
+  AiSlopAssessment,
   AuditSession,
   AuditSessionSchema,
   Finding,
@@ -97,6 +99,27 @@ export class SessionLedger {
   appendWebProbe(sessionId: string, probeData: Record<string, unknown>): AuditSession {
     const session = this.load(sessionId);
     session.web_probes.push(probeData);
+    this.save(session);
+    return session;
+  }
+
+  appendCodeProbe(sessionId: string, probeData: Record<string, unknown>): AuditSession {
+    const session = this.load(sessionId);
+    session.code_probes.push(probeData);
+    this.save(session);
+    return session;
+  }
+
+  setAestheticAssessment(sessionId: string, assessment: AestheticAssessment): AuditSession {
+    const session = this.load(sessionId);
+    session.aesthetic_assessment = assessment;
+    this.save(session);
+    return session;
+  }
+
+  setAiSlopAssessment(sessionId: string, assessment: AiSlopAssessment): AuditSession {
+    const session = this.load(sessionId);
+    session.ai_slop_assessment = assessment;
     this.save(session);
     return session;
   }

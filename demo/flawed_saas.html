@@ -8,7 +8,7 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background: #f5f6f8;
       color: #1f2937;
     }
@@ -26,7 +26,7 @@
       min-width: 520px;
     }
     .brand { font-size: 19px; font-weight: 700; color: #111827; }
-    .nav-actions { display: flex; gap: 10px; }
+    .nav-actions { display: flex; gap: 10px; align-items: center; }
     /* Deliberate flaw: 3 competing filled primary buttons above the fold + random radii */
     .btn-primary {
       background: #2563eb; color: #fff; border: none; padding: 8px 14px;
@@ -46,13 +46,44 @@
       background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 5px; cursor: pointer;
     }
     main { max-width: 960px; margin: 24px auto; padding: 0 20px; }
+    /* Deliberate AI slop: purple-to-indigo gradient + colored glow shadow */
     .hero {
-      background: #fff; padding: 24px; border-radius: 14px; border: 1px solid #e5e7eb;
+      background: linear-gradient(135deg, rgb(99, 102, 241), rgb(139, 92, 246));
+      box-shadow: 0 12px 32px rgba(139, 92, 246, 0.45);
+      padding: 24px; border-radius: 14px; border: 1px solid #818cf8;
       margin-bottom: 20px;
+      color: #ffffff;
+    }
+    .eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      margin-bottom: 8px;
+    }
+    .live-pill {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #166534;
+      margin-left: 8px;
     }
     .hero h1 { margin: 0 0 8px; font-size: 26px; }
-    /* Deliberate flaw: low contrast light gray text (#b4bac2 on #ffffff -> ~1.9:1) */
-    .muted-hint { color: #b4bac2; font-size: 13px; margin: 0 0 16px; }
+    /* Deliberate flaw: low contrast light gray text inside white card */
+    .form-panel {
+      background: #ffffff;
+      color: #1f2937;
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid #e5e7eb;
+      margin-top: 14px;
+    }
+    .muted-hint { color: #b4bac2; font-size: 13px; margin: 0 0 14px; }
     .form-row { display: flex; gap: 10px; align-items: center; }
     input[type="text"] {
       flex: 1; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px;
@@ -61,6 +92,7 @@
     .card {
       background: #fff; padding: 14px; border: 1px solid #e5e7eb; border-radius: 11px;
     }
+    .card-num { font-size: 11px; color: #6366f1; margin: 0 0 4px; font-weight: 600; }
     /* Deliberate flaw: clipped text without title/tooltip */
     .card-title {
       font-size: 15px; font-weight: 600; white-space: nowrap;
@@ -80,42 +112,48 @@
 </head>
 <body>
   <header>
-    <div class="brand">NovaFlow Workspace</div>
+    <div class="brand">NovaFlow Workspace <span class="live-pill">LIVE</span></div>
     <div class="nav-actions">
-      <button class="btn-primary" type="button">立即升级 Pro</button>
-      <button class="btn-hot" type="button">开启智能引擎</button>
+      <button class="btn-primary" type="button">🚀 立即升级 Pro</button>
+      <button class="btn-hot" type="button">✨ 开启智能引擎</button>
       <button class="btn-green" type="button">邀请团队</button>
       <button class="tiny-icon-btn" type="button" aria-label="帮助">?</button>
     </div>
   </header>
   <main>
     <section class="hero">
+      <span class="eyebrow">NEXT-GEN AI WORKSPACE</span>
       <h1>全面赋能下一代数字化项目协同闭环</h1>
-      <p class="muted-hint">在这里高效管理您的所有项目资产与关键节点，点击下方快速创建并自动同步全链路数据。</p>
-      <form id="create-form">
-        <div class="form-row">
-          <!-- Deliberate flaw: unlabeled input -->
-          <input id="project-name" type="text" placeholder="输入项目名称..." />
-          <!-- Deliberate flaw: vague CTA label, no loading state, no double-submit guard -->
-          <button id="submit-btn" class="btn-primary" type="submit">提交</button>
-        </div>
-        <div id="error-box"></div>
-      </form>
-      <div id="projects-list"></div>
+      <div class="form-panel">
+        <p class="muted-hint">在这里无缝管理您的所有项目资产与关键节点，点击下方快速创建并自动同步全链路数据。</p>
+        <form id="create-form">
+          <div class="form-row">
+            <!-- Deliberate flaw: unlabeled input -->
+            <input id="project-name" type="text" placeholder="输入项目名称..." />
+            <!-- Deliberate flaw: vague CTA label, no loading state, no double-submit guard -->
+            <button id="submit-btn" class="btn-primary" type="submit">提交</button>
+          </div>
+          <div id="error-box"></div>
+        </form>
+        <div id="projects-list"></div>
+      </div>
     </section>
 
     <section class="cards">
       <div class="card">
+        <p class="card-num">01 // GROWTH</p>
         <p class="card-title">2026年第四季度全渠道核心增长与留存攻坚项目规划表</p>
         <span class="badge">进行中</span>
         <p class="card-meta">最后更新: 2026-12-01</p>
       </div>
       <div class="card">
+        <p class="card-num">02 // INFRA</p>
         <p class="card-title">支付网关底层架构重构与容灾演练专项</p>
         <span class="badge">待评审</span>
         <p class="card-meta">最后更新: 2026-11-28</p>
       </div>
       <div class="card">
+        <p class="card-num">03 // EMPTY</p>
         <p class="card-title">No Data</p>
         <p class="card-meta">暂无更多内容</p>
       </div>
@@ -132,17 +170,14 @@
       e.preventDefault();
       const val = input.value.trim();
       if (!val) {
-        // Deliberate flaw: technical jargon error
         errBox.style.display = 'block';
         errBox.textContent = 'Error 400: ERR_INVALID_PARAM_PROJECT_NAME_EMPTY';
         return;
       }
-      // Deliberate flaw: 1.2s silent delay with NO loading state and NO button disable -> double-click creates duplicates!
       setTimeout(() => {
         const div = document.createElement('div');
         div.textContent = '已创建项目: ' + val;
         list.appendChild(div);
-        // Deliberate flaw: silently wipes input even if user is editing
         input.value = '';
       }, 1200);
     });

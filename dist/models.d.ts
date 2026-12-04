@@ -2,9 +2,11 @@
 import { z } from "zod";
 export declare const PlatformTypeSchema: z.ZodEnum<["web", "desktop", "mobile", "ai_native"]>;
 export type PlatformType = z.infer<typeof PlatformTypeSchema>;
+export declare const SurfaceModeSchema: z.ZodEnum<["auto", "persuade", "operate", "read", "experience"]>;
+export type SurfaceMode = z.infer<typeof SurfaceModeSchema>;
 export declare const SeveritySchema: z.ZodEnum<["P0_BLOCKER", "P1_FRICTION", "P2_CRAFT", "NITPICK"]>;
 export type Severity = z.infer<typeof SeveritySchema>;
-export declare const CategorySchema: z.ZodEnum<["clarity", "visual_craft", "interaction_feedback", "microcopy", "cognitive_load", "edge_case", "responsive", "accessibility"]>;
+export declare const CategorySchema: z.ZodEnum<["clarity", "visual_craft", "aesthetic", "ai_slop", "interaction_feedback", "microcopy", "cognitive_load", "edge_case", "responsive", "accessibility"]>;
 export type Category = z.infer<typeof CategorySchema>;
 export declare const ContextAxesSchema: z.ZodObject<{
     user_expertise: z.ZodDefault<z.ZodNumber>;
@@ -29,6 +31,7 @@ export type ContextAxes = z.infer<typeof ContextAxesSchema>;
 export declare const ProductContextSchema: z.ZodObject<{
     target: z.ZodString;
     platform: z.ZodDefault<z.ZodEnum<["web", "desktop", "mobile", "ai_native"]>>;
+    surface_mode: z.ZodDefault<z.ZodEnum<["auto", "persuade", "operate", "read", "experience"]>>;
     summary: z.ZodDefault<z.ZodString>;
     target_user: z.ZodDefault<z.ZodString>;
     calibration_mode: z.ZodDefault<z.ZodEnum<["explicit", "inferred", "uncalibrated"]>>;
@@ -56,6 +59,7 @@ export declare const ProductContextSchema: z.ZodObject<{
 }, "strip", z.ZodTypeAny, {
     target: string;
     platform: "web" | "desktop" | "mobile" | "ai_native";
+    surface_mode: "auto" | "persuade" | "operate" | "read" | "experience";
     summary: string;
     target_user: string;
     calibration_mode: "explicit" | "inferred" | "uncalibrated";
@@ -71,6 +75,7 @@ export declare const ProductContextSchema: z.ZodObject<{
 }, {
     target: string;
     platform?: "web" | "desktop" | "mobile" | "ai_native" | undefined;
+    surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | undefined;
     summary?: string | undefined;
     target_user?: string | undefined;
     calibration_mode?: "explicit" | "inferred" | "uncalibrated" | undefined;
@@ -107,6 +112,7 @@ export declare const ProjectTasteContractSchema: z.ZodObject<{
     summary: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     target_user: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     platform: z.ZodOptional<z.ZodNullable<z.ZodEnum<["web", "desktop", "mobile", "ai_native"]>>>;
+    surface_mode: z.ZodOptional<z.ZodNullable<z.ZodEnum<["auto", "persuade", "operate", "read", "experience"]>>>;
     axes: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodNumber>>;
     reference_benchmarks: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
     tone_notes: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
@@ -140,10 +146,12 @@ export declare const ProjectTasteContractSchema: z.ZodObject<{
         keywords: string[];
     }[];
     platform?: "web" | "desktop" | "mobile" | "ai_native" | null | undefined;
+    surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | null | undefined;
     summary?: string | null | undefined;
     target_user?: string | null | undefined;
 }, {
     platform?: "web" | "desktop" | "mobile" | "ai_native" | null | undefined;
+    surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | null | undefined;
     summary?: string | null | undefined;
     target_user?: string | null | undefined;
     axes?: Record<string, number> | undefined;
@@ -254,7 +262,7 @@ export type Recommendation = z.infer<typeof RecommendationSchema>;
 export declare const FindingSchema: z.ZodObject<{
     id: z.ZodString;
     severity: z.ZodEnum<["P0_BLOCKER", "P1_FRICTION", "P2_CRAFT", "NITPICK"]>;
-    category: z.ZodEnum<["clarity", "visual_craft", "interaction_feedback", "microcopy", "cognitive_load", "edge_case", "responsive", "accessibility"]>;
+    category: z.ZodEnum<["clarity", "visual_craft", "aesthetic", "ai_slop", "interaction_feedback", "microcopy", "cognitive_load", "edge_case", "responsive", "accessibility"]>;
     taste_principle: z.ZodString;
     viewport: z.ZodDefault<z.ZodString>;
     context_link: z.ZodDefault<z.ZodString>;
@@ -308,7 +316,7 @@ export declare const FindingSchema: z.ZodObject<{
     id: string;
     viewport: string;
     severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
-    category: "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
+    category: "ai_slop" | "aesthetic" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
     taste_principle: string;
     context_link: string;
     evidence: {
@@ -334,7 +342,7 @@ export declare const FindingSchema: z.ZodObject<{
 }, {
     id: string;
     severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
-    category: "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
+    category: "ai_slop" | "aesthetic" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
     taste_principle: string;
     evidence: {
         repro_steps?: string[] | undefined;
@@ -360,6 +368,67 @@ export declare const FindingSchema: z.ZodObject<{
     created_at?: string | undefined;
 }>;
 export type Finding = z.infer<typeof FindingSchema>;
+export declare const AestheticAssessmentSchema: z.ZodObject<{
+    surface_mode: z.ZodDefault<z.ZodEnum<["auto", "persuade", "operate", "read", "experience"]>>;
+    overall_verdict: z.ZodString;
+    typography_and_hierarchy: z.ZodDefault<z.ZodString>;
+    color_and_restraint: z.ZodDefault<z.ZodString>;
+    spacing_and_rhythm: z.ZodDefault<z.ZodString>;
+    strengths: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+    top_gaps: z.ZodArray<z.ZodString, "many">;
+    recommended_moves: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+    updated_at: z.ZodDefault<z.ZodString>;
+}, "strip", z.ZodTypeAny, {
+    surface_mode: "auto" | "persuade" | "operate" | "read" | "experience";
+    overall_verdict: string;
+    typography_and_hierarchy: string;
+    color_and_restraint: string;
+    spacing_and_rhythm: string;
+    strengths: string[];
+    top_gaps: string[];
+    recommended_moves: string[];
+    updated_at: string;
+}, {
+    overall_verdict: string;
+    top_gaps: string[];
+    surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | undefined;
+    typography_and_hierarchy?: string | undefined;
+    color_and_restraint?: string | undefined;
+    spacing_and_rhythm?: string | undefined;
+    strengths?: string[] | undefined;
+    recommended_moves?: string[] | undefined;
+    updated_at?: string | undefined;
+}>;
+export type AestheticAssessment = z.infer<typeof AestheticAssessmentSchema>;
+export declare const AiSlopAssessmentSchema: z.ZodObject<{
+    slop_level: z.ZodEnum<["none", "mild", "moderate", "heavy"]>;
+    swap_test_passed: z.ZodBoolean;
+    swap_test_note: z.ZodString;
+    tells_detected: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+    direction_anchor: z.ZodDefault<z.ZodString>;
+    recommended_passes: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+    summary_advice: z.ZodString;
+    updated_at: z.ZodDefault<z.ZodString>;
+}, "strip", z.ZodTypeAny, {
+    updated_at: string;
+    slop_level: "none" | "mild" | "moderate" | "heavy";
+    swap_test_passed: boolean;
+    swap_test_note: string;
+    tells_detected: string[];
+    direction_anchor: string;
+    recommended_passes: string[];
+    summary_advice: string;
+}, {
+    slop_level: "none" | "mild" | "moderate" | "heavy";
+    swap_test_passed: boolean;
+    swap_test_note: string;
+    summary_advice: string;
+    updated_at?: string | undefined;
+    tells_detected?: string[] | undefined;
+    direction_anchor?: string | undefined;
+    recommended_passes?: string[] | undefined;
+}>;
+export type AiSlopAssessment = z.infer<typeof AiSlopAssessmentSchema>;
 export declare const AuditSessionSchema: z.ZodObject<{
     session_id: z.ZodString;
     created_at: z.ZodDefault<z.ZodString>;
@@ -367,6 +436,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
     context: z.ZodObject<{
         target: z.ZodString;
         platform: z.ZodDefault<z.ZodEnum<["web", "desktop", "mobile", "ai_native"]>>;
+        surface_mode: z.ZodDefault<z.ZodEnum<["auto", "persuade", "operate", "read", "experience"]>>;
         summary: z.ZodDefault<z.ZodString>;
         target_user: z.ZodDefault<z.ZodString>;
         calibration_mode: z.ZodDefault<z.ZodEnum<["explicit", "inferred", "uncalibrated"]>>;
@@ -394,6 +464,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
     }, "strip", z.ZodTypeAny, {
         target: string;
         platform: "web" | "desktop" | "mobile" | "ai_native";
+        surface_mode: "auto" | "persuade" | "operate" | "read" | "experience";
         summary: string;
         target_user: string;
         calibration_mode: "explicit" | "inferred" | "uncalibrated";
@@ -409,6 +480,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
     }, {
         target: string;
         platform?: "web" | "desktop" | "mobile" | "ai_native" | undefined;
+        surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | undefined;
         summary?: string | undefined;
         target_user?: string | undefined;
         calibration_mode?: "explicit" | "inferred" | "uncalibrated" | undefined;
@@ -427,6 +499,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
         summary: z.ZodOptional<z.ZodNullable<z.ZodString>>;
         target_user: z.ZodOptional<z.ZodNullable<z.ZodString>>;
         platform: z.ZodOptional<z.ZodNullable<z.ZodEnum<["web", "desktop", "mobile", "ai_native"]>>>;
+        surface_mode: z.ZodOptional<z.ZodNullable<z.ZodEnum<["auto", "persuade", "operate", "read", "experience"]>>>;
         axes: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodNumber>>;
         reference_benchmarks: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
         tone_notes: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
@@ -460,10 +533,12 @@ export declare const AuditSessionSchema: z.ZodObject<{
             keywords: string[];
         }[];
         platform?: "web" | "desktop" | "mobile" | "ai_native" | null | undefined;
+        surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | null | undefined;
         summary?: string | null | undefined;
         target_user?: string | null | undefined;
     }, {
         platform?: "web" | "desktop" | "mobile" | "ai_native" | null | undefined;
+        surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | null | undefined;
         summary?: string | null | undefined;
         target_user?: string | null | undefined;
         axes?: Record<string, number> | undefined;
@@ -527,7 +602,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
     findings: z.ZodDefault<z.ZodArray<z.ZodObject<{
         id: z.ZodString;
         severity: z.ZodEnum<["P0_BLOCKER", "P1_FRICTION", "P2_CRAFT", "NITPICK"]>;
-        category: z.ZodEnum<["clarity", "visual_craft", "interaction_feedback", "microcopy", "cognitive_load", "edge_case", "responsive", "accessibility"]>;
+        category: z.ZodEnum<["clarity", "visual_craft", "aesthetic", "ai_slop", "interaction_feedback", "microcopy", "cognitive_load", "edge_case", "responsive", "accessibility"]>;
         taste_principle: z.ZodString;
         viewport: z.ZodDefault<z.ZodString>;
         context_link: z.ZodDefault<z.ZodString>;
@@ -581,7 +656,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
         id: string;
         viewport: string;
         severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
-        category: "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
+        category: "ai_slop" | "aesthetic" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
         taste_principle: string;
         context_link: string;
         evidence: {
@@ -607,7 +682,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
     }, {
         id: string;
         severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
-        category: "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
+        category: "ai_slop" | "aesthetic" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
         taste_principle: string;
         evidence: {
             repro_steps?: string[] | undefined;
@@ -633,13 +708,74 @@ export declare const AuditSessionSchema: z.ZodObject<{
         created_at?: string | undefined;
     }>, "many">>;
     web_probes: z.ZodDefault<z.ZodArray<z.ZodRecord<z.ZodString, z.ZodUnknown>, "many">>;
+    code_probes: z.ZodDefault<z.ZodArray<z.ZodRecord<z.ZodString, z.ZodUnknown>, "many">>;
+    aesthetic_assessment: z.ZodDefault<z.ZodNullable<z.ZodObject<{
+        surface_mode: z.ZodDefault<z.ZodEnum<["auto", "persuade", "operate", "read", "experience"]>>;
+        overall_verdict: z.ZodString;
+        typography_and_hierarchy: z.ZodDefault<z.ZodString>;
+        color_and_restraint: z.ZodDefault<z.ZodString>;
+        spacing_and_rhythm: z.ZodDefault<z.ZodString>;
+        strengths: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+        top_gaps: z.ZodArray<z.ZodString, "many">;
+        recommended_moves: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+        updated_at: z.ZodDefault<z.ZodString>;
+    }, "strip", z.ZodTypeAny, {
+        surface_mode: "auto" | "persuade" | "operate" | "read" | "experience";
+        overall_verdict: string;
+        typography_and_hierarchy: string;
+        color_and_restraint: string;
+        spacing_and_rhythm: string;
+        strengths: string[];
+        top_gaps: string[];
+        recommended_moves: string[];
+        updated_at: string;
+    }, {
+        overall_verdict: string;
+        top_gaps: string[];
+        surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | undefined;
+        typography_and_hierarchy?: string | undefined;
+        color_and_restraint?: string | undefined;
+        spacing_and_rhythm?: string | undefined;
+        strengths?: string[] | undefined;
+        recommended_moves?: string[] | undefined;
+        updated_at?: string | undefined;
+    }>>>;
+    ai_slop_assessment: z.ZodDefault<z.ZodNullable<z.ZodObject<{
+        slop_level: z.ZodEnum<["none", "mild", "moderate", "heavy"]>;
+        swap_test_passed: z.ZodBoolean;
+        swap_test_note: z.ZodString;
+        tells_detected: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+        direction_anchor: z.ZodDefault<z.ZodString>;
+        recommended_passes: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+        summary_advice: z.ZodString;
+        updated_at: z.ZodDefault<z.ZodString>;
+    }, "strip", z.ZodTypeAny, {
+        updated_at: string;
+        slop_level: "none" | "mild" | "moderate" | "heavy";
+        swap_test_passed: boolean;
+        swap_test_note: string;
+        tells_detected: string[];
+        direction_anchor: string;
+        recommended_passes: string[];
+        summary_advice: string;
+    }, {
+        slop_level: "none" | "mild" | "moderate" | "heavy";
+        swap_test_passed: boolean;
+        swap_test_note: string;
+        summary_advice: string;
+        updated_at?: string | undefined;
+        tells_detected?: string[] | undefined;
+        direction_anchor?: string | undefined;
+        recommended_passes?: string[] | undefined;
+    }>>>;
 }, "strip", z.ZodTypeAny, {
     created_at: string;
-    session_id: string;
     updated_at: string;
+    session_id: string;
     context: {
         target: string;
         platform: "web" | "desktop" | "mobile" | "ai_native";
+        surface_mode: "auto" | "persuade" | "operate" | "read" | "experience";
         summary: string;
         target_user: string;
         calibration_mode: "explicit" | "inferred" | "uncalibrated";
@@ -666,6 +802,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
             keywords: string[];
         }[];
         platform?: "web" | "desktop" | "mobile" | "ai_native" | null | undefined;
+        surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | null | undefined;
         summary?: string | null | undefined;
         target_user?: string | null | undefined;
     };
@@ -689,7 +826,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
         id: string;
         viewport: string;
         severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
-        category: "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
+        category: "ai_slop" | "aesthetic" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
         taste_principle: string;
         context_link: string;
         evidence: {
@@ -714,11 +851,34 @@ export declare const AuditSessionSchema: z.ZodObject<{
         created_at: string;
     }[];
     web_probes: Record<string, unknown>[];
+    code_probes: Record<string, unknown>[];
+    aesthetic_assessment: {
+        surface_mode: "auto" | "persuade" | "operate" | "read" | "experience";
+        overall_verdict: string;
+        typography_and_hierarchy: string;
+        color_and_restraint: string;
+        spacing_and_rhythm: string;
+        strengths: string[];
+        top_gaps: string[];
+        recommended_moves: string[];
+        updated_at: string;
+    } | null;
+    ai_slop_assessment: {
+        updated_at: string;
+        slop_level: "none" | "mild" | "moderate" | "heavy";
+        swap_test_passed: boolean;
+        swap_test_note: string;
+        tells_detected: string[];
+        direction_anchor: string;
+        recommended_passes: string[];
+        summary_advice: string;
+    } | null;
 }, {
     session_id: string;
     context: {
         target: string;
         platform?: "web" | "desktop" | "mobile" | "ai_native" | undefined;
+        surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | undefined;
         summary?: string | undefined;
         target_user?: string | undefined;
         calibration_mode?: "explicit" | "inferred" | "uncalibrated" | undefined;
@@ -736,6 +896,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
     updated_at?: string | undefined;
     contract?: {
         platform?: "web" | "desktop" | "mobile" | "ai_native" | null | undefined;
+        surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | null | undefined;
         summary?: string | null | undefined;
         target_user?: string | null | undefined;
         axes?: Record<string, number> | undefined;
@@ -769,7 +930,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
     findings?: {
         id: string;
         severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
-        category: "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
+        category: "ai_slop" | "aesthetic" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
         taste_principle: string;
         evidence: {
             repro_steps?: string[] | undefined;
@@ -795,5 +956,27 @@ export declare const AuditSessionSchema: z.ZodObject<{
         created_at?: string | undefined;
     }[] | undefined;
     web_probes?: Record<string, unknown>[] | undefined;
+    code_probes?: Record<string, unknown>[] | undefined;
+    aesthetic_assessment?: {
+        overall_verdict: string;
+        top_gaps: string[];
+        surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | undefined;
+        typography_and_hierarchy?: string | undefined;
+        color_and_restraint?: string | undefined;
+        spacing_and_rhythm?: string | undefined;
+        strengths?: string[] | undefined;
+        recommended_moves?: string[] | undefined;
+        updated_at?: string | undefined;
+    } | null | undefined;
+    ai_slop_assessment?: {
+        slop_level: "none" | "mild" | "moderate" | "heavy";
+        swap_test_passed: boolean;
+        swap_test_note: string;
+        summary_advice: string;
+        updated_at?: string | undefined;
+        tells_detected?: string[] | undefined;
+        direction_anchor?: string | undefined;
+        recommended_passes?: string[] | undefined;
+    } | null | undefined;
 }>;
 export type AuditSession = z.infer<typeof AuditSessionSchema>;

@@ -1,4 +1,4 @@
-/** 3-Layer Taste Lens: Universal Hygiene + 5-Axis Dynamic Context + Project Contract. */
+/** 3-Layer Taste Lens: Universal Hygiene + 5-Axis Dynamic Context + Surface Mode + Project Contract. */
 import fs from "node:fs";
 import path from "node:path";
 import { parse as parseToml } from "smol-toml";
@@ -30,6 +30,33 @@ export const UNIVERSAL_HYGIENE_RULES = [
         rule: "空状态、加载态、错误态、超长文本和极限视口下不得出现原始堆栈/技术字段名/布局坍塌。",
     },
 ];
+/** Impeccable-inspired surface modes deciding whether expression or scanability wins on this screen. */
+export const SURFACE_MODE_PROFILES = {
+    persuade: {
+        label: "Persuade（说服 / 落地页 / 转化）",
+        priority: "表现力、首屏视觉记忆点与信任感优先；但严禁廉价 AI 模板渐变与空洞口号。",
+        aesthetic_bar: "要求鲜明字阶对比（H1/正文 >= 2x）、清晰视觉焦点、真实产品截图与独特品牌签名（必须通过 Swap Test 换名测试）。",
+        preferred_moves: ["bolder", "clarify", "distill", "delight"],
+    },
+    operate: {
+        label: "Operate（高频操作 / 工作台 / 后台）",
+        priority: "扫描效率、空间秩序与视觉安静度优先；界面退后，让用户数据与任务做主角。",
+        aesthetic_bar: "严控视觉噪音（边框/阴影/彩色徽章预算），统一圆角与间距 Token，杜绝营销口号与冗余装饰。",
+        preferred_moves: ["quieter", "distill", "polish", "clarify"],
+    },
+    read: {
+        label: "Read（沉浸阅读 / 文档 / 内容流）",
+        priority: "排版韵律、行宽行距舒适度与信息层级清晰度优先。",
+        aesthetic_bar: "要求克制的色彩体系、清晰标题阶梯、充足段落呼吸感，杜绝花哨浮动元素打断阅读流。",
+        preferred_moves: ["quieter", "polish", "clarify"],
+    },
+    experience: {
+        label: "Experience（情绪体验 / 品牌展示 / 创意产品）",
+        priority: "独特美学张力、质感细节与微交互惊喜感优先。",
+        aesthetic_bar: "允许大胆配色、定制字体与动效，但必须服务于统一艺术方向，绝不能沦为默认框架拼装感。",
+        preferred_moves: ["bolder", "delight", "polish"],
+    },
+};
 const DEFAULT_CONTRACT_FILENAMES = [
     ".ux-critic.toml",
     ".ux-critic.json",
@@ -82,6 +109,9 @@ export function mergeContractIntoContext(context, contract) {
     if (contract.platform && merged.calibration_mode === "uncalibrated") {
         merged.platform = contract.platform;
     }
+    if (contract.surface_mode && merged.surface_mode === "auto") {
+        merged.surface_mode = contract.surface_mode;
+    }
     if (contract.reference_benchmarks.length > 0 && merged.reference_benchmarks.length === 0) {
         merged.reference_benchmarks = [...contract.reference_benchmarks];
     }
@@ -90,6 +120,15 @@ export function mergeContractIntoContext(context, contract) {
         merged.calibration_mode = "explicit";
     }
     return merged;
+}
+function inferSurfaceMode(context) {
+    if (context.surface_mode !== "auto")
+        return context.surface_mode;
+    if (context.axes.primary_intent >= 4)
+        return "persuade";
+    if (context.axes.usage_frequency >= 4 || context.axes.primary_intent <= 2)
+        return "operate";
+    return "operate";
 }
 function axisLabel(value, low, mid, high) {
     if (value <= 2)
@@ -101,6 +140,8 @@ function axisLabel(value, low, mid, high) {
 export function buildActiveTasteLens(context, contract) {
     const resolvedContract = contract ?? ProjectTasteContractSchema.parse({});
     const axes = context.axes;
+    const resolvedSurface = inferSurfaceMode(context);
+    const surfaceGuidance = SURFACE_MODE_PROFILES[resolvedSurface];
     const calibratedGuidance = [];
     const antiMisdiagnosis = [];
     if (axes.user_expertise <= 2) {
@@ -154,9 +195,14 @@ export function buildActiveTasteLens(context, contract) {
     else {
         calibratedGuidance.push("跨端兼顾：桌面端严查视觉工艺与信息层级，移动端严查热区、溢出与核心流程可达性。");
     }
+    const aiSlopNote = resolvedSurface === "experience"
+        ? "当前为 Experience 模态：允许大胆视觉张力，但仍需严查「千篇一律的 AI 紫蓝渐变/发光卡片/自嗨套话」与缺乏产品专属气质（Swap Test）。"
+        : `当前为 ${resolvedSurface} 模态：严查紫蓝发光渐变、卡片套卡片、无意义大写 eyebrow / 01 // 编号、假 LIVE 绿点、Emoji 冒充图标、以及中英文 AI 营销套话（赋能/闭环/Seamless/Supercharge 等）。`;
     const weights = {
         clarity: axes.user_expertise <= 2 || axes.primary_intent >= 4 ? 5 : 3,
         visual_craft: 4,
+        aesthetic: resolvedSurface === "persuade" || resolvedSurface === "experience" ? 5 : 4,
+        ai_slop: 5,
         interaction_feedback: axes.usage_frequency >= 4 || axes.action_risk >= 4 ? 5 : 4,
         microcopy: axes.user_expertise <= 2 || axes.action_risk >= 4 ? 5 : 4,
         cognitive_load: axes.usage_frequency >= 4 || axes.user_expertise <= 2 ? 5 : 4,
@@ -167,6 +213,9 @@ export function buildActiveTasteLens(context, contract) {
         calibration_warning: context.calibration_mode === "uncalibrated"
             ? "当前尚未完成 Stage 0 语境校准！请先观察首屏或读取产品说明后执行 `ux-critic session calibrate`，避免拿错尺子评审。"
             : null,
+        resolved_surface_mode: resolvedSurface,
+        surface_mode_guidance: surfaceGuidance,
+        ai_slop_calibration_note: aiSlopNote,
         axes_summary: {
             user_expertise: axisLabel(axes.user_expertise, "首次访客/新手", "混合用户", "专业熟手"),
             usage_frequency: axisLabel(axes.usage_frequency, "低频/一次性", "中频", "每日高频"),

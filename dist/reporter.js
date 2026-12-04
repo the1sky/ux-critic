@@ -15,6 +15,12 @@ const SEVERITY_BADGE = {
     P2_CRAFT: "🟡 P2 CRAFT（品味与工艺打磨）",
     NITPICK: "⚪ NITPICK（挑剔细节）",
 };
+const SLOP_LEVEL_BADGE = {
+    none: "🟢 NONE（几乎无 AI 模板味）",
+    mild: "🟡 MILD（轻度 AI 痕迹）",
+    moderate: "🟠 MODERATE（中度 AI 模板味）",
+    heavy: "🔴 HEAVY（重度 AI 味 / 明显 Vibe-Coded）",
+};
 export function buildReportJson(session) {
     const lens = buildActiveTasteLens(session.context, session.contract);
     const lint = lintSession(session);
@@ -44,22 +50,27 @@ export function buildReportJson(session) {
         generated_at: session.updated_at,
         context: session.context,
         active_taste_lens: lens,
+        aesthetic_assessment: session.aesthetic_assessment,
+        ai_slop_assessment: session.ai_slop_assessment,
         lint_status: lint,
         summary: {
             total_findings: sortedFindings.length,
             severity_counts: counts,
             walkthrough_steps_recorded: session.steps.length,
             web_probes_run: session.web_probes.length,
+            code_probes_run: session.code_probes.length,
             auto_red_flags_detected: autoFlags,
         },
         findings: sortedFindings,
         verification_checklist: sortedFindings.map((f) => ({
             finding_id: f.id,
             severity: f.severity,
+            category: f.category,
             target_selector: f.evidence.target_selector,
             verification_hint: f.verification_hint,
         })),
         steps: session.steps,
+        code_probes: session.code_probes,
     };
 }
 export function renderReportMarkdown(session) {
@@ -69,10 +80,10 @@ export function renderReportMarkdown(session) {
     const counts = data.summary.severity_counts;
     const sortedFindings = data.findings;
     const lines = [];
-    lines.push(`# UX Critic 体验挑刺报告 — \`${ctx.target}\``);
+    lines.push(`# UX Critic 体验与审美挑刺报告 — \`${ctx.target}\``);
     lines.push("");
     lines.push(`- **Session ID**: \`${session.session_id}\``);
-    lines.push(`- **平台形态**: \`${ctx.platform}\``);
+    lines.push(`- **平台形态 / 界面模态**: \`${ctx.platform}\` / **${lens.surface_mode_guidance.label}**`);
     lines.push(`- **语境校准模式**: \`${ctx.calibration_mode}\``);
     if (ctx.summary)
         lines.push(`- **产品定位**: ${ctx.summary}`);
@@ -97,6 +108,7 @@ export function renderReportMarkdown(session) {
     for (const [k, label] of axisNames) {
         lines.push(`| **${label}** | ${lens.axes_summary[k]} |`);
     }
+    lines.push(`| **界面模态 (Impeccable)** | ${lens.surface_mode_guidance.label} |`);
     lines.push("");
     if (ctx.assumptions.length > 0) {
         lines.push("**定位假设明示**（若与你的真实定位不同，相关条目的权重应反向调整）：");
@@ -111,9 +123,54 @@ export function renderReportMarkdown(session) {
         }
         lines.push("");
     }
+    // Dedicated Aesthetic (Impeccable) Assessment Card
+    if (session.aesthetic_assessment) {
+        const a = session.aesthetic_assessment;
+        lines.push("## 🎨 整体审美诊断（Impeccable 维度）");
+        lines.push("");
+        lines.push(`- **界面模态**: \`${a.surface_mode}\``);
+        lines.push(`- **整体审美判断**: ${a.overall_verdict}`);
+        if (a.typography_and_hierarchy)
+            lines.push(`- **排版与字阶**: ${a.typography_and_hierarchy}`);
+        if (a.color_and_restraint)
+            lines.push(`- **色彩与克制度**: ${a.color_and_restraint}`);
+        if (a.spacing_and_rhythm)
+            lines.push(`- **留白与空间韵律**: ${a.spacing_and_rhythm}`);
+        if (a.strengths.length > 0) {
+            lines.push(`- **亮点保留**: ${a.strengths.join("；")}`);
+        }
+        lines.push("- **最拉低高级感的短板**:");
+        for (const gap of a.top_gaps)
+            lines.push(`  - ${gap}`);
+        if (a.recommended_moves.length > 0) {
+            lines.push(`- **推荐设计动作 (Impeccable Moves)**: ${a.recommended_moves.map((m) => `\`${m}\``).join(" · ")}`);
+        }
+        lines.push("");
+    }
+    // Dedicated AI Slop (Unslop) Assessment Card
+    if (session.ai_slop_assessment) {
+        const u = session.ai_slop_assessment;
+        lines.push("## 🤖 AI 味专项体检（Unslop + Swap Test）");
+        lines.push("");
+        lines.push(`- **AI 味等级**: ${SLOP_LEVEL_BADGE[u.slop_level] ?? u.slop_level}`);
+        lines.push(`- **换名测试 (Swap Test)**: ${u.swap_test_passed ? "✅ 通过" : "❌ 未通过"} — ${u.swap_test_note}`);
+        if (u.tells_detected.length > 0) {
+            lines.push("- **命中的典型 AI 味特征 (Tells)**:");
+            for (const t of u.tells_detected)
+                lines.push(`  - ${t}`);
+        }
+        if (u.direction_anchor) {
+            lines.push(`- **去 AI 味方向锚点**: ${u.direction_anchor}`);
+        }
+        if (u.recommended_passes.length > 0) {
+            lines.push(`- **建议改造顺序 (Unslop Passes)**: ${u.recommended_passes.map((p) => `\`${p}\``).join(" → ")}`);
+        }
+        lines.push(`- **总体去味建议**: ${u.summary_advice}`);
+        lines.push("");
+    }
     lines.push("## 1. 评审总览");
     lines.push("");
-    lines.push(`共记录 **${sortedFindings.length} 条** 有效体验问题： 🔴 P0 \`${counts.P0_BLOCKER}\` | 🟠 P1 \`${counts.P1_FRICTION}\` | 🟡 P2 \`${counts.P2_CRAFT}\` | ⚪ Nitpick \`${counts.NITPICK}\``);
+    lines.push(`共记录 **${sortedFindings.length} 条** 有效体验/审美/AI味问题： 🔴 P0 \`${counts.P0_BLOCKER}\` | 🟠 P1 \`${counts.P1_FRICTION}\` | 🟡 P2 \`${counts.P2_CRAFT}\` | ⚪ Nitpick \`${counts.NITPICK}\``);
     lines.push("");
     if (sortedFindings.length > 0) {
         lines.push("| ID | 严重度 | 维度 | 核心病灶 (What) | 影响视口 |");

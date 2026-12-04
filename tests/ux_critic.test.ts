@@ -349,6 +349,62 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
       assert.ok(desktopTorture.keyboard_focus_audit.missing_visible_focus_ring_count > 0);
       assert.equal(desktopTorture.submit_feedback_torture.visual_diff_150ms.likely_frozen, true);
 
+      // Verify runtime AI Slop (Unslop) & Aesthetic (Impeccable) probes caught demo tells!
+      const slop = desktopTel.ai_slop_signals;
+      assert.ok(slop.slop_score_raw >= 50, `Expected high slop score, got ${slop.slop_score_raw}`);
+      assert.ok(slop.purple_indigo_gradients.length >= 1);
+      assert.ok(slop.glow_shadows.length >= 1);
+      assert.ok(slop.nested_cards.length >= 1);
+      assert.ok(slop.decorative_eyebrows.length >= 1);
+      assert.ok(slop.decorative_numbering.length >= 1);
+      assert.ok(slop.decorative_status_dots.length >= 1);
+      assert.ok(slop.emoji_as_ui_icons.length >= 2);
+      assert.ok(slop.ai_buzzwords.length >= 3);
+      assert.ok(desktopTel.aesthetic_signals.chromatic_accent_buckets >= 3);
+
+      // 2b. Static code detect on demo/flawed_saas.html
+      const rCode = runCli(["--sessions-dir", sessionsDir, "code", "detect", sid, "--src", DEMO_HTML]);
+      assert.equal(rCode.status, 0, rCode.stderr);
+      const codeData = JSON.parse(rCode.stdout);
+      assert.ok(codeData.builtin_static_findings_count >= 3);
+
+      // 2c. Record Impeccable Aesthetic & Unslop AI-Slop assessment cards
+      const rAes = runCli([
+        "--sessions-dir",
+        sessionsDir,
+        "assess",
+        "aesthetic",
+        sid,
+        "--json",
+        JSON.stringify({
+          surface_mode: "operate",
+          overall_verdict: "高频工作台却套了重度营销紫蓝渐变与多色实心按钮，视觉失焦且缺乏系统统一感。",
+          color_and_restraint: "红/蓝/绿/紫同时抢焦点，色彩预算严重超标。",
+          top_gaps: ["顶部 5 个高饱和按钮争抢主视觉", "全页混用 8 种圆角缺乏设计规范"],
+          recommended_moves: ["quieter", "distill", "polish"],
+        }),
+      ]);
+      assert.equal(rAes.status, 0, rAes.stderr);
+
+      const rUnslop = runCli([
+        "--sessions-dir",
+        sessionsDir,
+        "assess",
+        "unslop",
+        sid,
+        "--json",
+        JSON.stringify({
+          slop_level: "heavy",
+          swap_test_passed: false,
+          swap_test_note: "把 NovaFlow 换成任何竞品名字毫无违和感，属于典型 AI 模板页。",
+          tells_detected: ["紫蓝发光渐变 Hero", "01 // 编号装饰", "假 LIVE 徽章", "赋能/闭环套话"],
+          direction_anchor: "中性灰工作台底色 + 单一主操作强调色 + 直白研发动词文案。",
+          recommended_passes: ["color", "copy", "icons", "spacing", "type"],
+          summary_advice: "优先去掉紫蓝渐变、装饰性编号与假 LIVE 徽章，将文案改回具体动作动词。",
+        }),
+      ]);
+      assert.equal(rUnslop.status, 0, rUnslop.stderr);
+
       // 3. Computer Use step record reusing captured screenshots
       const beforeImg = desktopTorture.submit_feedback_torture.before_screenshot as string;
       const afterImg = desktopTorture.submit_feedback_torture.after_150ms_screenshot as string;
@@ -416,6 +472,9 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
       assert.ok(fs.existsSync(repInfo.files.json));
       const mdText = fs.readFileSync(repInfo.files.markdown, "utf-8");
       assert.match(mdText, /Stage 0 语境契约/);
+      assert.match(mdText, /整体审美诊断/);
+      assert.match(mdText, /AI 味专项体检/);
+      assert.match(mdText, /Swap Test/);
       assert.match(mdText, /UX-001/);
       assert.match(mdText, /Quick Win/);
     } finally {

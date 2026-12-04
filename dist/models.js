@@ -1,10 +1,13 @@
 /** Core Zod schemas and TypeScript types for ux-critic. */
 import { z } from "zod";
 export const PlatformTypeSchema = z.enum(["web", "desktop", "mobile", "ai_native"]);
+export const SurfaceModeSchema = z.enum(["auto", "persuade", "operate", "read", "experience"]);
 export const SeveritySchema = z.enum(["P0_BLOCKER", "P1_FRICTION", "P2_CRAFT", "NITPICK"]);
 export const CategorySchema = z.enum([
     "clarity",
     "visual_craft",
+    "aesthetic",
+    "ai_slop",
     "interaction_feedback",
     "microcopy",
     "cognitive_load",
@@ -22,6 +25,7 @@ export const ContextAxesSchema = z.object({
 export const ProductContextSchema = z.object({
     target: z.string().min(1),
     platform: PlatformTypeSchema.default("web"),
+    surface_mode: SurfaceModeSchema.default("auto"),
     summary: z.string().default(""),
     target_user: z.string().default(""),
     calibration_mode: z.enum(["explicit", "inferred", "uncalibrated"]).default("uncalibrated"),
@@ -40,6 +44,7 @@ export const ProjectTasteContractSchema = z.object({
     summary: z.string().nullable().optional(),
     target_user: z.string().nullable().optional(),
     platform: PlatformTypeSchema.nullable().optional(),
+    surface_mode: SurfaceModeSchema.nullable().optional(),
     axes: z.record(z.string(), z.number().int().min(1).max(5)).default({}),
     reference_benchmarks: z.array(z.string()).default([]),
     tone_notes: z.array(z.string()).default([]),
@@ -93,6 +98,35 @@ export const FindingSchema = z.object({
     tradeoff_override_reason: z.string().nullable().default(null),
     created_at: z.string().default(() => new Date().toISOString()),
 });
+export const AestheticAssessmentSchema = z.object({
+    surface_mode: SurfaceModeSchema.default("auto"),
+    overall_verdict: z.string().min(10),
+    typography_and_hierarchy: z.string().default(""),
+    color_and_restraint: z.string().default(""),
+    spacing_and_rhythm: z.string().default(""),
+    strengths: z.array(z.string()).default([]),
+    top_gaps: z.array(z.string()).min(1),
+    recommended_moves: z
+        .array(z.string())
+        .default([])
+        .describe("Impeccable-style concrete design moves, e.g. distill, quieter, bolder, polish, clarify, delight."),
+    updated_at: z.string().default(() => new Date().toISOString()),
+});
+export const AiSlopAssessmentSchema = z.object({
+    slop_level: z.enum(["none", "mild", "moderate", "heavy"]),
+    swap_test_passed: z.boolean(),
+    swap_test_note: z.string().min(10),
+    tells_detected: z.array(z.string()).default([]),
+    direction_anchor: z
+        .string()
+        .default("")
+        .describe("Concise product character direction replacing generic template defaults."),
+    recommended_passes: z
+        .array(z.string())
+        .default(["spacing", "color", "icons", "copy", "type", "layout"]),
+    summary_advice: z.string().min(10),
+    updated_at: z.string().default(() => new Date().toISOString()),
+});
 export const AuditSessionSchema = z.object({
     session_id: z.string(),
     created_at: z.string().default(() => new Date().toISOString()),
@@ -102,4 +136,7 @@ export const AuditSessionSchema = z.object({
     steps: z.array(StepRecordSchema).default([]),
     findings: z.array(FindingSchema).default([]),
     web_probes: z.array(z.record(z.string(), z.unknown())).default([]),
+    code_probes: z.array(z.record(z.string(), z.unknown())).default([]),
+    aesthetic_assessment: AestheticAssessmentSchema.nullable().default(null),
+    ai_slop_assessment: AiSlopAssessmentSchema.nullable().default(null),
 });

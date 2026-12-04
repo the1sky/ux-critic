@@ -3,9 +3,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Command, InvalidArgumentError } from "commander";
+import { runCodeDetect } from "./code_bridge.js";
 import { SessionLedger } from "./ledger.js";
 import { lintFinding, lintSession } from "./linter.js";
-import { ContextAxesSchema, FindingSchema, PlatformTypeSchema, ProductContextSchema, StepRecordSchema, } from "./models.js";
+import { AestheticAssessmentSchema, AiSlopAssessmentSchema, ContextAxesSchema, FindingSchema, PlatformTypeSchema, ProductContextSchema, StepRecordSchema, SurfaceModeSchema, } from "./models.js";
 import { buildPlaybook } from "./playbooks.js";
 import { buildReportJson, renderReportMarkdown, writeReports } from "./reporter.js";
 import { installPlaywrightChromium, installSkillFiles } from "./setup_cmd.js";
@@ -49,7 +50,7 @@ const program = new Command();
 program
     .name("ux-critic")
     .description("High-taste, context-aware UX audit engine for AI agents (pure Node/TS + Playwright).")
-    .version("0.2.3")
+    .version("0.3.0")
     .option("--sessions-dir <dir>", "Directory to store audit sessions (default: ./.ux-critic-sessions or $UX_CRITIC_SESSIONS_DIR).");
 // ---------------------------------------------------------------------------
 // session group
@@ -60,6 +61,7 @@ sessionCmd
     .description("Initialize a new UX audit session and compute the calibrated Taste Lens + Playbook.")
     .requiredOption("--target <target>", "URL, desktop app name, or product target being audited.")
     .option("--platform <platform>", "Platform: web | desktop | mobile | ai_native", "web")
+    .option("--surface-mode <mode>", "Impeccable surface mode: auto | persuade | operate | read | experience", "auto")
     .option("--summary <text>", "One-line description of what this product does.", "")
     .option("--target-user <text>", "Primary target user persona.", "")
     .option("--axis-expertise <1-5>", "1=novice .. 5=power user", parseIntRange(1, 5))
@@ -90,6 +92,7 @@ sessionCmd
     const baseContext = ProductContextSchema.parse({
         target: opts.target,
         platform: PlatformTypeSchema.parse(String(opts.platform).toLowerCase()),
+        surface_mode: SurfaceModeSchema.parse(String(opts.surfaceMode).toLowerCase()),
         summary: opts.summary,
         target_user: opts.targetUser,
         calibration_mode: mode,
@@ -108,9 +111,10 @@ sessionCmd
 });
 sessionCmd
     .command("calibrate <sessionId>")
-    .description("Calibrate Stage 0 5-axis product context after inspecting the target.")
+    .description("Calibrate Stage 0 5-axis product context and surface mode after inspecting the target.")
     .option("--summary <text>", "Updated product positioning summary.")
     .option("--target-user <text>", "Updated target user description.")
+    .option("--surface-mode <mode>", "Impeccable surface mode: auto | persuade | operate | read | experience")
     .option("--mode <mode>", "Calibration mode: explicit | inferred", "inferred")
     .option("--axis-expertise <1-5>", "1=novice .. 5=power user", parseIntRange(1, 5))
     .option("--axis-frequency <1-5>", "1=rare/one-off .. 5=daily high-freq", parseIntRange(1, 5))
@@ -125,6 +129,9 @@ sessionCmd
         s.context.summary = opts.summary;
     if (opts.targetUser !== undefined)
         s.context.target_user = opts.targetUser;
+    if (opts.surfaceMode !== undefined) {
+        s.context.surface_mode = SurfaceModeSchema.parse(String(opts.surfaceMode).toLowerCase());
+    }
     s.context.calibration_mode = opts.mode === "explicit" ? "explicit" : "inferred";
     if (opts.axisExpertise !== undefined)
         s.context.axes.user_expertise = opts.axisExpertise;
@@ -344,6 +351,66 @@ findingCmd
     emit({ session_id: sessionId, ...res });
     if (!res.ok)
         process.exit(2);
+});
+// ---------------------------------------------------------------------------
+// code group (Static AI-slop scanner + optional `impeccable detect` bridge)
+// ---------------------------------------------------------------------------
+const codeCmd = program
+    .command("code")
+    .description("Static frontend source scanner for AI slop & aesthetic anti-patterns (+ optional impeccable detect bridge).");
+codeCmd
+    .command("detect <sessionId>")
+    .description("Scan local frontend source files and optionally bridge `impeccable detect` into the session ledger.")
+    .requiredOption("--src <path>", "Frontend source directory or file to scan.")
+    .action((sessionId, opts) => {
+    const ledger = getLedger(program);
+    ledger.load(sessionId);
+    const result = runCodeDetect(opts.src);
+    ledger.appendCodeProbe(sessionId, result);
+    emit(result);
+});
+// ---------------------------------------------------------------------------
+// assess group (Holistic Aesthetic / Impeccable + AI Slop / Unslop cards)
+// ---------------------------------------------------------------------------
+const assessCmd = program
+    .command("assess")
+    .description("Record structured holistic Aesthetic (Impeccable) and AI Slop (Unslop + Swap Test) evaluations.");
+assessCmd
+    .command("aesthetic <sessionId>")
+    .description("Record overall aesthetic assessment (Impeccable surface mode + concrete design moves).")
+    .option("--file <path>", "Path to JSON file containing AestheticAssessment payload.")
+    .option("--json <payload>", "Inline JSON string containing AestheticAssessment payload.")
+    .action((sessionId, opts) => {
+    if (!opts.file && !opts.json) {
+        throw new Error("Provide either --file <path.json> or --json '<payload>'.");
+    }
+    const raw = opts.file ? fs.readFileSync(opts.file, "utf-8") : String(opts.json);
+    const payload = JSON.parse(raw);
+    const ledger = getLedger(program);
+    const s = ledger.load(sessionId);
+    if (!payload.surface_mode) {
+        payload.surface_mode = s.context.surface_mode;
+    }
+    const assessment = AestheticAssessmentSchema.parse(payload);
+    ledger.setAestheticAssessment(sessionId, assessment);
+    emit({ saved: true, session_id: sessionId, aesthetic_assessment: assessment });
+});
+assessCmd
+    .command("unslop <sessionId>")
+    .description("Record AI Slop (Unslop) audit result, Swap Test verdict, and 9-pass remediation order.")
+    .option("--file <path>", "Path to JSON file containing AiSlopAssessment payload.")
+    .option("--json <payload>", "Inline JSON string containing AiSlopAssessment payload.")
+    .action((sessionId, opts) => {
+    if (!opts.file && !opts.json) {
+        throw new Error("Provide either --file <path.json> or --json '<payload>'.");
+    }
+    const raw = opts.file ? fs.readFileSync(opts.file, "utf-8") : String(opts.json);
+    const payload = JSON.parse(raw);
+    const ledger = getLedger(program);
+    ledger.load(sessionId);
+    const assessment = AiSlopAssessmentSchema.parse(payload);
+    ledger.setAiSlopAssessment(sessionId, assessment);
+    emit({ saved: true, session_id: sessionId, ai_slop_assessment: assessment });
 });
 // ---------------------------------------------------------------------------
 // report group

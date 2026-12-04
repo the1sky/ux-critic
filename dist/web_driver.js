@@ -243,6 +243,192 @@ const DOM_TELEMETRY_SCRIPT = `
       };
     });
 
+  // --- AI Slop (Unslop) & Holistic Aesthetic (Impeccable) Runtime Telemetry ---
+  const purpleGradients = [];
+  const glowShadows = [];
+  const nestedCards = [];
+  const decorativeEyebrows = [];
+  const decorativeNumbering = [];
+  const decorativeStatusDots = [];
+  const emojiUiIcons = [];
+  const fontFamilies = new Set();
+  const chromaticAccents = new Set();
+  let backdropBlurCount = 0;
+  let aboveFoldChromeCount = 0;
+
+  function looksCardLike(el) {
+    const s = window.getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    if (r.width < 120 || r.height < 60) return false;
+    const hasRadius = parseFloat(s.borderRadius) >= 6;
+    const hasBorder = parseFloat(s.borderTopWidth) >= 1 && s.borderTopStyle !== 'none';
+    const hasShadow = s.boxShadow && s.boxShadow !== 'none';
+    return hasRadius && (hasBorder || hasShadow);
+  }
+
+  function isChromatic(c) {
+    if (!c || c.a < 0.2) return false;
+    const maxC = Math.max(c.r, c.g, c.b);
+    const minC = Math.min(c.r, c.g, c.b);
+    return maxC - minC >= 45;
+  }
+
+  const emojiRe = /[\\u{1F300}-\\u{1FAFF}\\u{2600}-\\u{27BF}]/u;
+  const numberingRe = /^0[1-9]\\s*(?:\\/\\/|\\||—|-|\\.)/;
+
+  for (const el of allEls.slice(0, 600)) {
+    const s = window.getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    const txt = (el.innerText || '').trim();
+    const inFold = r.top < vh && r.bottom > 0;
+
+    // Track primary font family
+    const firstFont = (s.fontFamily || '').split(',')[0].replace(/['"]/g, '').trim();
+    if (firstFont && txt) fontFamilies.add(firstFont);
+
+    // Track chromatic accents and above-the-fold chrome noise
+    const bgc = parseRgba(s.backgroundColor);
+    if (bgc && isChromatic(bgc)) {
+      chromaticAccents.add('rgb(' + Math.round(bgc.r / 24) * 24 + ',' + Math.round(bgc.g / 24) * 24 + ',' + Math.round(bgc.b / 24) * 24 + ')');
+    }
+    if (inFold && ((parseFloat(s.borderTopWidth) >= 1 && s.borderTopStyle !== 'none') || (s.boxShadow && s.boxShadow !== 'none'))) {
+      aboveFoldChromeCount += 1;
+    }
+
+    // 1. Purple/Indigo gradient detection
+    if (s.backgroundImage && s.backgroundImage.includes('gradient')) {
+      const rgbMatches = s.backgroundImage.match(/rgba?\\(\\d+,\\s*\\d+,\\s*\\d+(?:,\\s*[\\d.]+)?\\)/g) || [];
+      const hasPurpleHue = rgbMatches.some(str => {
+        const c = parseRgba(str);
+        return c && c.b >= 150 && c.r >= 75 && c.b >= c.g + 25;
+      });
+      if (hasPurpleHue && purpleGradients.length < 8) {
+        purpleGradients.push({ selector: selectorHint(el), backgroundImage: s.backgroundImage.slice(0, 110) });
+      }
+    }
+
+    // 2. Colored glow box-shadow detection
+    if (s.boxShadow && s.boxShadow !== 'none') {
+      const rgbInShadow = s.boxShadow.match(/rgba?\\(\\d+,\\s*\\d+,\\s*\\d+(?:,\\s*[\\d.]+)?\\)/);
+      const blurMatch = s.boxShadow.match(/(?:\\d+px\\s+){2}(\\d+)px/);
+      const blurPx = blurMatch ? parseInt(blurMatch[1], 10) : 0;
+      const sc = rgbInShadow ? parseRgba(rgbInShadow[0]) : null;
+      if (blurPx >= 18 && sc && isChromatic(sc) && glowShadows.length < 8) {
+        glowShadows.push({ selector: selectorHint(el), blurPx, boxShadow: s.boxShadow.slice(0, 100) });
+      }
+    }
+
+    // 3. Glassmorphism backdrop blur count
+    const bf = s.backdropFilter || s.webkitBackdropFilter || '';
+    if (bf && bf !== 'none' && bf.includes('blur')) {
+      backdropBlurCount += 1;
+    }
+
+    // 4. Nested cards
+    if (looksCardLike(el) && el.parentElement) {
+      let p = el.parentElement;
+      while (p && p !== document.body) {
+        if (looksCardLike(p)) {
+          if (nestedCards.length < 8) {
+            nestedCards.push({ child: selectorHint(el), parent: selectorHint(p) });
+          }
+          break;
+        }
+        p = p.parentElement;
+      }
+    }
+
+    // Leaf text checks
+    if (txt && el.children.length === 0) {
+      // 5. Decorative numbering (01 // Feature)
+      if (numberingRe.test(txt) && decorativeNumbering.length < 8) {
+        decorativeNumbering.push({ selector: selectorHint(el), text: txt.slice(0, 50) });
+      }
+
+      // 6. Decorative uppercase eyebrow immediately before a heading
+      const nextEl = el.nextElementSibling;
+      const fs = parseFloat(s.fontSize) || 14;
+      const ls = parseFloat(s.letterSpacing) || 0;
+      const isUpper = s.textTransform === 'uppercase' || (txt.length >= 4 && txt === txt.toUpperCase() && /[A-Z]/.test(txt));
+      if (
+        nextEl &&
+        /^H[1-3]$/.test(nextEl.tagName) &&
+        fs <= 13 &&
+        (isUpper || ls >= 0.8 || parseFloat(s.borderRadius) >= 12) &&
+        decorativeEyebrows.length < 8
+      ) {
+        decorativeEyebrows.push({ selector: selectorHint(el), text: txt.slice(0, 50) });
+      }
+
+      // 7. Decorative LIVE / AI-POWERED badge or status dot
+      if (/^(live|ai[-\\s]?powered|beta\\s*ai)$/i.test(txt) && decorativeStatusDots.length < 8) {
+        decorativeStatusDots.push({ selector: selectorHint(el), text: txt });
+      }
+
+      // 8. Emoji used as UI icons in headings/buttons/titles
+      if (/^(H[1-4]|BUTTON|A|P|SPAN)$/.test(el.tagName) && txt.length <= 60 && emojiRe.test(txt) && emojiUiIcons.length < 10) {
+        emojiUiIcons.push({ selector: selectorHint(el), text: txt });
+      }
+    }
+  }
+
+  // 9. AI buzzwords scan on full visible page text
+  const bodyText = (document.body ? document.body.innerText : '').slice(0, 12000);
+  const buzzwordList = [
+    '赋能', '闭环', '下一代', '无缝', '重塑', '释放潜能', '全链路', '智能引擎',
+    'unlock', 'elevate', 'supercharge', 'seamless', 'revolutionize', 'all-in-one', 'next-gen', 'game-changer', 'ai-powered',
+  ];
+  const matchedBuzzwords = [];
+  const lowerBody = bodyText.toLowerCase();
+  for (const bw of buzzwordList) {
+    if (lowerBody.includes(bw.toLowerCase())) {
+      matchedBuzzwords.push(bw);
+    }
+  }
+
+  // 10. Compute deterministic raw AI Slop score (0-100)
+  let slopScore = 0;
+  if (purpleGradients.length > 0) slopScore += 20;
+  if (glowShadows.length > 0) slopScore += 15;
+  if (backdropBlurCount >= 3) slopScore += 10;
+  if (nestedCards.length > 0) slopScore += 10;
+  if (decorativeEyebrows.length > 0) slopScore += 10;
+  if (decorativeNumbering.length > 0) slopScore += 10;
+  if (decorativeStatusDots.length > 0) slopScore += 10;
+  if (emojiUiIcons.length >= 2) slopScore += 10;
+  if (matchedBuzzwords.length >= 2) slopScore += 15;
+  else if (matchedBuzzwords.length === 1) slopScore += 7;
+  slopScore = Math.min(100, slopScore);
+
+  const bodyFs = body ? parseFloat(window.getComputedStyle(body).fontSize) || 14 : 14;
+  const h1 = headings.find(h => h.tag === 'h1');
+  const h1Fs = h1 ? parseFloat(h1.fontSize) || bodyFs : bodyFs;
+  const genericDefaults = new Set(['inter', 'geist', 'system-ui', '-apple-system', 'blinkmacsystemfont', 'segoe ui', 'sans-serif', 'roboto', 'arial']);
+  const fontArr = Array.from(fontFamilies);
+  const onlyGenericFonts = fontArr.length > 0 && fontArr.every(f => genericDefaults.has(f.toLowerCase()));
+
+  const aiSlopSignals = {
+    slop_score_raw: slopScore,
+    slop_level_hint: slopScore >= 50 ? 'high' : slopScore >= 25 ? 'moderate' : slopScore > 0 ? 'mild' : 'none',
+    purple_indigo_gradients: purpleGradients,
+    glow_shadows: glowShadows,
+    backdrop_blur_count: backdropBlurCount,
+    nested_cards: nestedCards,
+    decorative_eyebrows: decorativeEyebrows,
+    decorative_numbering: decorativeNumbering,
+    decorative_status_dots: decorativeStatusDots,
+    emoji_as_ui_icons: emojiUiIcons,
+    ai_buzzwords: matchedBuzzwords,
+    only_generic_default_fonts: onlyGenericFonts,
+  };
+
+  const aestheticSignals = {
+    font_families_used: fontArr.slice(0, 8),
+    heading_to_body_ratio: Math.round((h1Fs / Math.max(bodyFs, 1)) * 100) / 100,
+    above_fold_chrome_elements: aboveFoldChromeCount,
+    chromatic_accent_buckets: chromaticAccents.size,
+  };
+
   return {
     title: document.title,
     url: window.location.href,
@@ -267,6 +453,8 @@ const DOM_TELEMETRY_SCRIPT = `
       unique_text_colors: textColors.size,
       unique_bg_colors: bgColors.size,
     },
+    ai_slop_signals: aiSlopSignals,
+    aesthetic_signals: aestheticSignals,
   };
 }
 `;
@@ -488,6 +676,31 @@ export async function runWebProbe(options) {
             }
             if (telemetry.style_sprawl?.unique_border_radii >= 6) {
                 autoRedFlags.push(`[${vpName}] 页面混用了 ${telemetry.style_sprawl.unique_border_radii} 种不同 border-radius，疑似视觉规范不统一`);
+            }
+            const slop = telemetry.ai_slop_signals;
+            if (slop && slop.slop_score_raw >= 25) {
+                const hitLabels = [];
+                if (slop.purple_indigo_gradients?.length)
+                    hitLabels.push(`紫蓝渐变(${slop.purple_indigo_gradients.length})`);
+                if (slop.glow_shadows?.length)
+                    hitLabels.push(`彩色发光阴影(${slop.glow_shadows.length})`);
+                if (slop.nested_cards?.length)
+                    hitLabels.push(`卡片套卡片(${slop.nested_cards.length})`);
+                if (slop.decorative_eyebrows?.length)
+                    hitLabels.push(`装饰性 eyebrow(${slop.decorative_eyebrows.length})`);
+                if (slop.decorative_numbering?.length)
+                    hitLabels.push(`01//编号装饰(${slop.decorative_numbering.length})`);
+                if (slop.decorative_status_dots?.length)
+                    hitLabels.push(`假 LIVE/AI 徽章(${slop.decorative_status_dots.length})`);
+                if (slop.emoji_as_ui_icons?.length >= 2)
+                    hitLabels.push(`Emoji 充当图标(${slop.emoji_as_ui_icons.length})`);
+                if (slop.ai_buzzwords?.length)
+                    hitLabels.push(`AI 营销套话(${slop.ai_buzzwords.slice(0, 4).join("/")})`);
+                autoRedFlags.push(`[${vpName}][ai_slop] AI 味初筛分 ${slop.slop_score_raw}/100 (${slop.slop_level_hint})：命中 ${hitLabels.join("、")}`);
+            }
+            const aes = telemetry.aesthetic_signals;
+            if (aes && aes.chromatic_accent_buckets >= 4) {
+                autoRedFlags.push(`[${vpName}][aesthetic] 页面高饱和强调色过多（${aes.chromatic_accent_buckets} 类色相），疑似色彩缺乏克制与主次`);
             }
             if (consoleErrors.length > 0 || pageErrors.length > 0 || failedRequests.length > 0) {
                 autoRedFlags.push(`[${vpName}] 运行时异常: ${consoleErrors.length} console errors, ${pageErrors.length} page errors, ${failedRequests.length} HTTP>=400`);

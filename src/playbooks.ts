@@ -174,5 +174,22 @@ export function buildPlaybook(context: ProductContext): PlaybookItem[] {
     });
   }
 
+  items.push(
+    {
+      id: "AESTHETIC-IMPECCABLE",
+      stage: "Stage 1: Holistic Aesthetic Audit (Impeccable)",
+      title: "整体审美与界面模态一致性评审",
+      how: "按当前 Surface Mode（Persuade / Operate / Read / Experience）审视字阶对比、色彩克制、留白韵律、表面材质与视觉噪音，最后用精准设计词汇（distill / quieter / bolder / polish / clarify / delight）总结改造方向并执行 `ux-critic assess aesthetic`。",
+      look_for: "字号层级扁平、彩色按钮/徽章过多失去视觉锚点、边框阴影堆叠显脏、缺少统一视觉气质。",
+    },
+    {
+      id: "UNSLOP-AI-TELLS",
+      stage: "Stage 1: AI Slop Audit (Unslop + Swap Test)",
+      title: "AI 味专项检测与换名测试 (Swap Test)",
+      how: "结合 `ai_slop_signals` 探针与截图逐项核查紫蓝发光渐变、卡片套卡片、大写 eyebrow、`01 //` 装饰编号、假 LIVE 绿点、Emoji 充当图标、AI 营销套话；再做 Swap Test（把品牌名换成竞品名是否毫无违和感），执行 `ux-critic assess unslop` 记录结论与分步去 AI 味建议。",
+      look_for: "千篇一律的 AI 模板结构、过度装饰的无信息槽位、中英文自嗨空话（赋能/闭环/Seamless/Supercharge）、换个 Logo 就能冒充任何产品。",
+    },
+  );
+
   return items;
 }

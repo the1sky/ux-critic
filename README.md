@@ -61,44 +61,51 @@ npm link
 
 ## 核心特性
 
-1. **三层品味透镜（拒绝一把尺子量所有产品）**
+1. **三层品味透镜 + 界面模态（拒绝一把尺子量所有产品）**
    - **Layer 1 · 普适体验底线**：150ms 即时反馈、容错零数据丢失、可读性与视觉完整性、诚实交互承诺、边界态体面兜底。
-   - **Layer 2 · 5 轴动态语境校准（Stage 0 审题）**：沿 *用户熟手度 / 使用频次 / 操作风险 / 核心诉求 / 设备场景* 5 个正交维度动态调整评审标准与防误诊提醒（例如：高频 B 端工具不乱喷信息密度，高危操作严查有益摩擦）。
+   - **Layer 2 · 5 轴动态语境 + Impeccable 界面模态（Stage 0 审题）**：沿 *用户熟手度 / 使用频次 / 操作风险 / 核心诉求 / 设备场景* 5 轴 + *界面模态 (`persuade / operate / read / experience`)* 动态调整评审标准与防误诊提醒。
    - **Layer 3 · 项目级品味契约（`.ux-critic.toml`）**：可选声明本项目的目标人群、个人雷区（`pet_peeves`）以及 **有意取舍白名单（`intentional_tradeoffs`）**。
-2. **双驱动真机采集（原生 Node Playwright + 零原生依赖纯 JS 视觉探针）**
-   - **Web 模式（Playwright Driver）**：一键抓取 Desktop (`1440×900`) + Mobile (`375×812`) 干净图 / 全页图 / Set-of-Mark 元素标号图、DOM 工艺指标（横向溢出、移动端 `<44px` 热区、WCAG 对比度、裁切无提示文本、圆角/字号离散度、泛化按钮、无 label 输入框）与自动化破坏性折磨（键盘焦点环、超长文本撑爆、提交 150ms 假死与连点探测）；支持自动回退使用本机已安装的 Google Chrome。
-   - **全应用模式（Computer Use 协同 + 无 DOM 像素探针）**：配合 Codex / Claude Computer Use 评测桌面端、Electron、iOS/Android 模拟器或原生 App，基于纯 JS `pngjs`（零原生编译、零安装脚本）提供 `visual diff`（抓 150ms 假死）、`visual contrast`（截图局部 WCAG 对比度实测）与 `visual crop`（2× 放大与红框标注），并用 `step record` 持久化会话账本防长流程失忆。
-3. **毒舌质量检查器（Critique Linter）**
-   - 确定性拦截“整体简洁美观 / 建议优化体验”等空话；强制校验 **证据链 + 双层 Why（用户心理 & 产品后果）+ Quick Win / Ideal Fix + 下游 Agent 可执行验收条件**。
-4. **双视图输出**
-   - `report.md`：带 Stage 0 语境尺子声明、严重度分级（P0/P1/P2/Nitpick）与证据链的人类可读报告。
-   - `report.json`：含 `verification_checklist` 的结构化 JSON，方便下游 Coding Agent 形成 **Audit → Fix → Re-audit** 自动闭环。
+2. **整体审美（Impeccable）+ AI 味专项检测（Unslop + Swap Test）**
+   - **整体审美轨道**：按界面模态评估字阶对比、色彩克制、空间韵律与视觉噪音，输出精准设计动作词汇（`distill / quieter / bolder / polish / clarify / delight`）；支持 `ux-critic code detect` 扫描源码并自动桥接本机 `impeccable detect`。
+   - **AI 味运行时硬探针**：Playwright 无需源码即可在任意线上页面自动抓出紫蓝渐变、彩色发光阴影、卡片套卡片、装饰性大写 eyebrow、`01 //` 编号、假 `LIVE` 徽章、Emoji 充当图标、中英文 AI 营销套话（赋能/闭环/Seamless/Supercharge 等），配合 **Swap Test（换名测试）** 与 Unslop 分层改造顺序给出具体去 AI 味建议。
+3. **双驱动真机采集（原生 Node Playwright + 零原生依赖纯 JS 视觉探针）**
+   - **Web 模式（Playwright Driver）**：一键抓取 Desktop (`1440×900`) + Mobile (`375×812`) 干净图 / 全页图 / Set-of-Mark 元素标号图、DOM 工艺指标与自动化破坏性折磨；支持自动回退使用本机已安装的 Google Chrome。
+   - **全应用模式（Computer Use 协同 + 无 DOM 像素探针）**：配合 Codex / Claude / Antigravity Computer Use 评测桌面端、Electron、iOS/Android 模拟器或原生 App，基于纯 JS `pngjs` 提供 `visual diff`、`visual contrast` 与 `visual crop`。
+4. **毒舌质量检查器（Critique Linter） & 双视图报告**
+   - 确定性拦截“整体简洁美观 / 建议优化体验”等空话；强制校验 **证据链 + 双层 Why + Quick Win / Ideal Fix + 验收断言**。
+   - `report.md`（带 Stage 0 尺子、🎨 整体审美诊断卡、🤖 AI 味体检卡与证据链）+ `report.json`（含 `verification_checklist`，方便下游 Coding Agent 闭环修复）。
 
 ---
 
 ## 快速上手
 
-### 1. 评测 Web 应用（Playwright 自动探针）
+### 1. 评测 Web 应用（体验 + 审美 + AI 味全链路）
 
 ```bash
-# Stage 0: 启动会话并校准 5 轴产品语境
+# Stage 0: 启动会话并校准 5 轴产品语境与界面模态
 ux-critic session init \
   --target "http://localhost:3000" \
   --platform web \
+  --surface-mode operate \
   --summary "面向小团队的每日高频项目管理工作台" \
   --target-user "产品经理与全栈工程师" \
   --axis-expertise 3 --axis-frequency 5 --axis-risk 2 --axis-intent 1 --axis-mobility 3
 
-# Stage 1-3: 多视口截屏 + Set-of-Mark 标号 + DOM 工艺体检 + 破坏性折磨
+# Stage 1-3: 多视口截屏 + Set-of-Mark 标号 + DOM/AI 味/审美探针 + 破坏性折磨
 ux-critic web probe <session_id> --viewports desktop,mobile --torture
 
-# Stage 4: 提交经过 Linter 校验的挑刺条目并输出双视图报告
+# (可选) 若有本地前端源码，跑静态 AI 味扫描 + 自动联动本机 `impeccable detect`
+ux-critic code detect <session_id> --src ./src
+
+# Stage 4: 录入整体审美 (Impeccable) / AI 味 (Unslop) 卡片 + 逐条 Finding 过 Linter + 生成双视图报告
+ux-critic assess aesthetic <session_id> --file aesthetic.json
+ux-critic assess unslop <session_id> --file unslop.json
 ux-critic finding add <session_id> --file finding.json
 ux-critic finding lint <session_id>
 ux-critic report render <session_id>
 ```
 
-> 仓库自带一个包含典型体验缺陷的演练页面 [`demo/flawed_saas.html`](demo/flawed_saas.html)，可直接用来试跑。
+> 仓库自带一个包含典型体验缺陷与 AI 味特征的演练页面 [`demo/flawed_saas.html`](demo/flawed_saas.html)，可直接用来试跑。
 
 ### 2. 评测桌面 App / 原生移动模拟器（搭配 Computer Use）
 
@@ -129,7 +136,7 @@ ux-critic visual crop screen.png --box 120,420,260,36 --out zoom.png --scale 2 -
 cp .ux-critic.example.toml /path/to/your-project/.ux-critic.toml
 ```
 
-在 `.ux-critic.toml` 中可配置 `axes`、`tone_notes`、`pet_peeves` 与 `intentional_tradeoffs`（被声明为有意取舍的设计不会被工具盲目误报）。
+在 `.ux-critic.toml` 中可配置 `axes`、`surface_mode`、`tone_notes`、`pet_peeves` 与 `intentional_tradeoffs`（被声明为有意取舍的设计不会被工具盲目误报）。
 
 ---
 
@@ -137,22 +144,27 @@ cp .ux-critic.example.toml /path/to/your-project/.ux-critic.toml
 
 ```text
 ux-critic/
-├── package.json                     # npm 全局 CLI 入口与构建配置
-├── tsconfig.json                    # TypeScript 编译配置
-├── install.sh                       # 一行自动安装脚本
+├── package.json                                 # npm 全局 CLI 入口与配置
+├── tsconfig.json                                # TypeScript 编译配置
+├── install.sh                                   # 一行自动安装脚本
 ├── src/
-│   ├── cli.ts                       # Commander CLI 入口
-│   ├── models.ts                    # Zod Schema 与 TypeScript 类型
-│   ├── taste_kernel.ts              # 三层品味透镜引擎
-│   ├── playbooks.ts                 # web / desktop / mobile / ai_native 破坏性剧本
-│   ├── web_driver.ts                # 原生 Node Playwright 探针 + SoM + 系统 Chrome 自动回退
-│   ├── visual_probes.ts             # 纯 JS pngjs 无 DOM 像素探针 (diff / contrast / crop)
-│   ├── linter.ts                    # Critique 质量检查器 (防废话 + 证据链 + 有意取舍保护)
-│   ├── ledger.ts                    # 持久化会话账本
-│   ├── reporter.ts                  # 双视图报告生成器 (report.md + report.json)
-│   └── setup_cmd.ts                 # 一键 Skill + Chromium 配置
-├── skill/                           # 通用 Agent Skill (SKILL.md + references)
-├── demo/flawed_saas.html            # 端到端体验挑刺演练页面
-├── tests/ux_critic.test.ts          # Node 内置测试套件
-└── .ux-critic.example.toml          # Layer 3 项目品味契约模板
+│   ├── cli.ts                                   # Commander CLI 入口
+│   ├── models.ts                                # Zod Schema 与 TypeScript 类型
+│   ├── taste_kernel.ts                          # 三层品味透镜 + Surface Mode 引擎
+│   ├── playbooks.ts                             # 端专属 + Impeccable + Unslop 剧本
+│   ├── web_driver.ts                            # Playwright 探针 + 运行时 AI 味/审美检测 + 系统 Chrome 回退
+│   ├── code_bridge.ts                           # 源码静态 AI 味扫描 + 可选 impeccable CLI 桥接
+│   ├── visual_probes.ts                         # 纯 JS pngjs 无 DOM 像素探针 (diff / contrast / crop)
+│   ├── linter.ts                                # Critique 质量检查器 (防废话 + 证据链 + 有意取舍保护)
+│   ├── ledger.ts                                # 持久化会话账本
+│   ├── reporter.ts                              # 双视图报告生成器 (含审美/AI味卡片)
+│   └── setup_cmd.ts                             # 一键 Skill (含 agy) + Chromium 配置
+├── skill/                                       # 通用 Agent Skill (SKILL.md + references)
+├── demo/flawed_saas.html                        # 端到端体验 + AI 味演练页面
+├── tests/ux_critic.test.ts                      # Node 内置测试套件
+└── .ux-critic.example.toml                      # Layer 3 项目品味契约模板
 ```
+
+## Credits
+- Holistic aesthetic surface modes & design vocabulary inspired by [pbakaus/impeccable](https://github.com/pbakaus/impeccable) (Apache 2.0).
+- AI slop detection tells, Swap Test & pass-based remediation inspired by [heydamir/unslop](https://github.com/heydamir/unslop) (CC BY 4.0) and [felipebasurto/unslop-ui](https://github.com/felipebasurto/unslop-ui).

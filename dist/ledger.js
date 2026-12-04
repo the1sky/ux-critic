@@ -77,6 +77,24 @@ export class SessionLedger {
         this.save(session);
         return session;
     }
+    appendCodeProbe(sessionId, probeData) {
+        const session = this.load(sessionId);
+        session.code_probes.push(probeData);
+        this.save(session);
+        return session;
+    }
+    setAestheticAssessment(sessionId, assessment) {
+        const session = this.load(sessionId);
+        session.aesthetic_assessment = assessment;
+        this.save(session);
+        return session;
+    }
+    setAiSlopAssessment(sessionId, assessment) {
+        const session = this.load(sessionId);
+        session.ai_slop_assessment = assessment;
+        this.save(session);
+        return session;
+    }
     listSessions() {
         if (!fs.existsSync(this.rootDir))
             return [];
