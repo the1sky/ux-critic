@@ -72,6 +72,16 @@ function makeValidFinding(overrides: Partial<Finding> = {}): Finding {
 }
 
 describe("ux-critic pure Node/TS + Playwright suite", () => {
+  it("keeps package.json free of npm pacote git-dep-preparation trigger scripts", () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "package.json"), "utf-8")) as {
+      scripts?: Record<string, string>;
+    };
+    const forbidden = ["prepare", "prepack", "build", "install", "preinstall", "postinstall"];
+    for (const key of forbidden) {
+      assert.equal(pkg.scripts?.[key], undefined, `package.json must not define scripts.${key}`);
+    }
+  });
+
   it("adapts 5-axis Taste Lens to B2B power tool vs novice consumer app", () => {
     const b2bPower = ProductContextSchema.parse({
       target: "CloudConsole",

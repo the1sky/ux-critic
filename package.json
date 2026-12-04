@@ -1,6 +1,6 @@
 {
   "name": "ux-critic",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "High-taste, context-aware UX audit engine and agent toolkit supporting Playwright Web probes, Computer Use workflows, and zero-native DOM-free visual probes.",
   "type": "module",
   "license": "MIT",
@@ -22,9 +22,9 @@
     "README.md"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json && chmod +x dist/cli.js",
-    "prepublishOnly": "npm run build && npm test",
-    "test": "npm run build && tsc -p tsconfig.test.json && node --test .test-dist/tests/ux_critic.test.js",
+    "compile": "tsc -p tsconfig.json && chmod +x dist/cli.js",
+    "prepublishOnly": "npm run compile && npm test",
+    "test": "npm run compile && tsc -p tsconfig.test.json && node --test .test-dist/tests/ux_critic.test.js",
     "typecheck": "tsc --noEmit -p tsconfig.test.json"
   },
   "dependencies": {

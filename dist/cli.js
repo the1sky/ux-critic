@@ -49,7 +49,7 @@ const program = new Command();
 program
     .name("ux-critic")
     .description("High-taste, context-aware UX audit engine for AI agents (pure Node/TS + Playwright).")
-    .version("0.2.1")
+    .version("0.2.2")
     .option("--sessions-dir <dir>", "Directory to store audit sessions (default: ./.ux-critic-sessions or $UX_CRITIC_SESSIONS_DIR).");
 // ---------------------------------------------------------------------------
 // session group
