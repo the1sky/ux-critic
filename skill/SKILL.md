@@ -26,89 +26,39 @@ description: High-taste, nitpicky, context-aware UX, Aesthetic (Impeccable), and
 
 ---
 
-## 标准 4 阶段工作流
+## 极简 3 步工作流
 
-### Stage 0：启动会话与语境校准
-若项目目录存在 `.ux-critic.toml` 或 `.ux-critic.json`，CLI 会自动加载 Layer 3 品味契约（含 `intentional_tradeoffs` 白名单）。
+### 第 1 步：一行启动并完成自动采集（Web / 本地源码 / 桌面初始化）
 
 ```bash
-ux-critic session init \
-  --target "<URL 或 App 名称>" \
-  --platform web \
-  --surface-mode operate \
-  --summary "<一句话产品定位>" \
-  --target-user "<目标人群>" \
-  --axis-expertise 3 --axis-frequency 5 --axis-risk 2 --axis-intent 1 --axis-mobility 3
+# Web 应用（支持 preset: saas | landing | console | consumer | docs，可选 --src 扫描源码并联动 impeccable）
+ux-critic audit "<URL 或本地 HTML>" --preset saas --src ./src
 
-# 若事先未知定位，先 init，观察首屏后立刻执行 calibrate：
-ux-critic session calibrate <session_id> --mode inferred --surface-mode persuade \
-  --summary "..." --target-user "..." \
-  --axis-expertise 2 --axis-frequency 2 --axis-risk 1 --axis-intent 5 --axis-mobility 4
+# 桌面 App / 原生移动模拟器（Computer Use 协同模式，自动下发端专属破坏性剧本）
+ux-critic audit "<App 名称>" --platform desktop --preset saas
 ```
 
-仔细阅读返回的 `active_taste_lens`（含 `surface_mode_guidance`、`ai_slop_calibration_note`、`layer2_anti_misdiagnosis` 防误诊提醒）以及 `playbook`。
+> 若用户未指定定位，先不带 `--preset` 跑 `ux-critic audit <URL>`，看首屏截图后执行 `ux-critic session calibrate --preset landing --mode inferred` 校准尺子；所有后续命令均可**省略 `<session_id>`**（自动作用于最新会话）。
 
 ---
 
-### Stage 1–3：双驱动真机采集 + 源码扫描（可选）
+### 第 2 步：看图 + 深度交互走查
 
-#### 模式 A：Web 应用（Playwright 探针 + 运行时 AI 味/审美采集）
-1. 一键运行多视口快照（Desktop `1440x900` + Mobile `375x812`）、Set-of-Mark 元素标号、DOM 工艺体检、**AI 味探针 (`ai_slop_signals`)**、**审美探针 (`aesthetic_signals`)** 与自动化边界折磨：
-   ```bash
-   ux-critic web probe <session_id> --viewports desktop,mobile --torture
-   ```
-2. 若有本地前端源码，额外跑一次静态扫描（自动联动本机 `impeccable detect`，无安装时自动用内置扫描器）：
-   ```bash
-   ux-critic code detect <session_id> --src ./src
-   ```
-3. **用你的视觉能力直接查看生成的截图**（`desktop_clean.png`, `desktop_som.png`, `mobile_clean.png` 等），将 `auto_red_flags`、`ai_slop_signals` 与肉眼审美观察交叉印证。
-4. 局部取证工具：
-   ```bash
-   ux-critic visual crop <image.png> --box x,y,w,h --out zoom.png --scale 2 --highlight-out callout.png --label "UX-001"
-   ux-critic visual contrast <image.png> --box x,y,w,h
-   ```
-
-#### 模式 B：桌面 App / 原生移动模拟器 / 任意 GUI（Computer Use 协同协议）
-详见 `references/computer_use_protocol.md`。使用 `ux-critic playbook desktop|mobile|ai_native --session <session_id>`、`ux-critic step record`（自动跑 150ms 帧差分）和 `ux-critic visual contrast/crop` 拿硬证据。
+- **Web 模式**：直接用视觉能力查看 `screenshots` 里的 `desktop_clean.png`、`desktop_som.png`、`mobile_clean.png`，交叉核对 `auto_red_flags` 与 `ai_slop_overview`；细节模糊处用 `ux-critic visual crop` / `visual contrast` 放大取证。
+- **Computer Use 模式**（详见 `references/computer_use_protocol.md`）：按返回的 `playbook` 操作桌面/模拟器，关键点击前后截屏调 `ux-critic step record --driver computer_use --action ... --expected ... --actual ... --before before.png --after after.png --gap` 自动跑 150ms 帧差分。
 
 ---
 
-### Stage 4：整体审美/AI 味定性 + 逐条 Finding 过 Linter + 出报告
+### 第 3 步：录入审美/AI 味卡片 + Findings 过 Linter + 出报告
 
-参考 `references/taste_rubric.md` 与 `references/aesthetic_and_unslop.md`：
+参考 `references/taste_rubric.md` 与 `references/aesthetic_and_unslop.md`（均自动作用于最新会话，无需传 session_id）：
 
-1. **记录整体审美评估（Impeccable 维度）**：
-   ```bash
-   ux-critic assess aesthetic <session_id> --json '{
-     "surface_mode": "operate",
-     "overall_verdict": "定位是高频工作台，但顶部塞满营销按钮与杂乱圆角，视觉噪音过高。",
-     "typography_and_hierarchy": "H1 与正文比值尚可，但缺少清晰二级信息阶梯。",
-     "color_and_restraint": "同时出现红/蓝/绿/紫 4 种高饱和色，主次完全失焦。",
-     "spacing_and_rhythm": "卡片内边距偏紧，顶部导航元素拥挤。",
-     "strengths": ["主输入创建区位于视觉中心"],
-     "top_gaps": ["首屏 5 个实心按钮争抢焦点", "混用 8 种圆角缺乏系统感"],
-     "recommended_moves": ["quieter", "distill", "polish"]
-   }'
-   ```
-
-2. **记录 AI 味专项体检（Unslop + Swap Test）**：
-   ```bash
-   ux-critic assess unslop <session_id> --json '{
-     "slop_level": "heavy",
-     "swap_test_passed": false,
-     "swap_test_note": "把 NovaFlow 换成任何竞品名字都毫无违和感，整页充斥通用 AI 紫蓝渐变与空洞赋能口号。",
-     "tells_detected": ["Hero 紫蓝渐变+发光阴影", "大写 eyebrow 胶囊标签", "01 // 装饰编号", "假 LIVE 徽章", "赋能/闭环/智能引擎 AI 套话"],
-     "direction_anchor": "面向研发团队的冷静克制工作台：中性灰底+单一品牌主色、直白动词文案、真实项目信息密度优先。",
-     "recommended_passes": ["color", "copy", "icons", "spacing", "type", "layout"],
-     "summary_advice": "先砍掉紫蓝渐变、装饰编号与营销废话，再统一圆角与单一主 CTA，界面立刻脱离廉价 AI 模板感。"
-   }'
-   ```
-
-3. **逐条提交高价值 Findings（支持 `category: "aesthetic"` 和 `category: "ai_slop"`）并校验出报告**：
-   ```bash
-   ux-critic finding add <session_id> --json '{...}'
-   ux-critic finding lint <session_id>
-   ux-critic report render <session_id>
-   ```
+```bash
+ux-critic assess aesthetic --json '{...}'   # Impeccable 整体审美 + recommended_moves
+ux-critic assess unslop --json '{...}'      # Unslop AI 味 + Swap Test + passes
+ux-critic finding add --json '{...}'        # 逐条提交（强制过 Linter，含 aesthetic / ai_slop 维度）
+ux-critic finding lint
+ux-critic report render
+```
 
 > **下游修复协同**：若用户本机已安装 `impeccable` 或 `unslop` Skill，审完交付报告后，可直接按报告里的 `recommended_moves` 与 `recommended_passes` 联动它们改代码，改完再回到 `ux-critic` 复检闭环。

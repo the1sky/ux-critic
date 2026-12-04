@@ -7,8 +7,10 @@ export declare class SessionLedger {
     sessionDir(sessionId: string): string;
     framesDir(sessionId: string): string;
     sessionFile(sessionId: string): string;
+    latestPointerFile(): string;
+    resolveSessionId(sessionId?: string | null): string;
     create(context: ProductContext, contract: ProjectTasteContract): AuditSession;
-    load(sessionId: string): AuditSession;
+    load(sessionId?: string | null): AuditSession;
     save(session: AuditSession): string;
     nextStepId(session: AuditSession): string;
     nextFindingId(session: AuditSession): string;

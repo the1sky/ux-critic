@@ -75,6 +75,52 @@ export const SURFACE_MODE_PROFILES: Record<
   },
 };
 
+export interface ContextPreset {
+  surface_mode: Exclude<SurfaceMode, "auto">;
+  summary: string;
+  target_user: string;
+  axes: {
+    user_expertise: number;
+    usage_frequency: number;
+    action_risk: number;
+    primary_intent: number;
+    mobility_context: number;
+  };
+}
+
+export const CONTEXT_PRESETS: Record<string, ContextPreset> = {
+  saas: {
+    surface_mode: "operate",
+    summary: "每日高频协作/管理型 SaaS 工作台",
+    target_user: "团队成员与业务/研发用户",
+    axes: { user_expertise: 3, usage_frequency: 5, action_risk: 2, primary_intent: 1, mobility_context: 3 },
+  },
+  landing: {
+    surface_mode: "persuade",
+    summary: "对外官网与转化落地页",
+    target_user: "首次访问的潜在用户",
+    axes: { user_expertise: 1, usage_frequency: 1, action_risk: 1, primary_intent: 5, mobility_context: 4 },
+  },
+  console: {
+    surface_mode: "operate",
+    summary: "高风险专业配置/运维/金融控制台",
+    target_user: "专业工程师或操作员",
+    axes: { user_expertise: 4, usage_frequency: 5, action_risk: 5, primary_intent: 1, mobility_context: 1 },
+  },
+  consumer: {
+    surface_mode: "experience",
+    summary: "面向大众的 C 端消费级产品",
+    target_user: "普通移动/跨端消费者",
+    axes: { user_expertise: 1, usage_frequency: 3, action_risk: 2, primary_intent: 4, mobility_context: 5 },
+  },
+  docs: {
+    surface_mode: "read",
+    summary: "文档、知识库或深度内容阅读产品",
+    target_user: "查阅信息与深度学习的读者",
+    axes: { user_expertise: 2, usage_frequency: 3, action_risk: 1, primary_intent: 1, mobility_context: 3 },
+  },
+};
+
 const DEFAULT_CONTRACT_FILENAMES = [
   ".ux-critic.toml",
   ".ux-critic.json",

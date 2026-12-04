@@ -481,4 +481,49 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it("supports 1-command `ux-critic audit <target> --preset saas --src ...` with implicit latest session", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ux-critic-audit-1cmd-"));
+    try {
+      const sessionsDir = path.join(tmp, "sessions");
+      const rAudit = runCli([
+        "--sessions-dir",
+        sessionsDir,
+        "audit",
+        DEMO_HTML,
+        "--preset",
+        "saas",
+        "--src",
+        DEMO_HTML,
+        "--no-torture",
+        "--wait-ms",
+        "50",
+      ]);
+      assert.equal(rAudit.status, 0, rAudit.stderr);
+      const data = JSON.parse(rAudit.stdout);
+      assert.equal(data.platform, "web");
+      assert.equal(data.surface_mode, "operate");
+      assert.ok(data.ai_slop_overview.slop_score_raw >= 50);
+      assert.ok(data.code_probe_summary.builtin_static_findings_count >= 3);
+      assert.ok(fs.existsSync(data.reports.markdown));
+
+      // Follow-up commands omit session_id and automatically target latest session!
+      const rFind = runCli([
+        "--sessions-dir",
+        sessionsDir,
+        "finding",
+        "add",
+        "--json",
+        JSON.stringify(makeValidFinding({ id: "" })),
+      ]);
+      assert.equal(rFind.status, 0, rFind.stderr);
+      assert.equal(JSON.parse(rFind.stdout).session_id, data.session_id);
+
+      const rRender = runCli(["--sessions-dir", sessionsDir, "report", "render"]);
+      assert.equal(rRender.status, 0, rRender.stderr);
+      assert.equal(JSON.parse(rRender.stdout).summary.total_findings, 1);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });

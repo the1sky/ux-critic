@@ -12,6 +12,19 @@ export declare const SURFACE_MODE_PROFILES: Record<Exclude<SurfaceMode, "auto">,
     aesthetic_bar: string;
     preferred_moves: string[];
 }>;
+export interface ContextPreset {
+    surface_mode: Exclude<SurfaceMode, "auto">;
+    summary: string;
+    target_user: string;
+    axes: {
+        user_expertise: number;
+        usage_frequency: number;
+        action_risk: number;
+        primary_intent: number;
+        mobility_context: number;
+    };
+}
+export declare const CONTEXT_PRESETS: Record<string, ContextPreset>;
 export declare function loadTasteContract(configPath?: string | null, searchDir?: string): ProjectTasteContract;
 export declare function mergeContractIntoContext(context: ProductContext, contract: ProjectTasteContract): ProductContext;
 export interface ActiveTasteLens {

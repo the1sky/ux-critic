@@ -37,6 +37,28 @@ export class SessionLedger {
     return path.join(this.sessionDir(sessionId), "session.json");
   }
 
+  latestPointerFile(): string {
+    return path.join(this.rootDir, ".latest");
+  }
+
+  resolveSessionId(sessionId?: string | null): string {
+    if (sessionId && sessionId !== "latest") {
+      return sessionId;
+    }
+    const ptr = this.latestPointerFile();
+    if (fs.existsSync(ptr)) {
+      const id = fs.readFileSync(ptr, "utf-8").trim();
+      if (id && fs.existsSync(this.sessionFile(id))) {
+        return id;
+      }
+    }
+    const all = this.listSessions();
+    if (all.length > 0) {
+      return String(all[0].session_id);
+    }
+    throw new Error("No active ux-critic session found. Run `ux-critic audit <target>` or `ux-critic session init` first.");
+  }
+
   create(context: ProductContext, contract: ProjectTasteContract): AuditSession {
     const now = new Date();
     const pad = (n: number) => String(n).padStart(2, "0");
@@ -50,13 +72,15 @@ export class SessionLedger {
     });
     this.framesDir(sessionId);
     this.save(session);
+    fs.writeFileSync(this.latestPointerFile(), `${sessionId}\n`, "utf-8");
     return session;
   }
 
-  load(sessionId: string): AuditSession {
-    const filePath = this.sessionFile(sessionId);
+  load(sessionId?: string | null): AuditSession {
+    const resolved = this.resolveSessionId(sessionId);
+    const filePath = this.sessionFile(resolved);
     if (!fs.existsSync(filePath)) {
-      throw new Error(`Session '${sessionId}' not found at ${filePath}`);
+      throw new Error(`Session '${resolved}' not found at ${filePath}`);
     }
     return AuditSessionSchema.parse(JSON.parse(fs.readFileSync(filePath, "utf-8")));
   }

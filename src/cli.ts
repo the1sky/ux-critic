@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-/** Commander CLI entry point for ux-critic (Node.js / TypeScript + sharp + Playwright). */
+/** Commander CLI entry point for ux-critic (pure Node.js/TypeScript + Playwright). */
 
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { Command, InvalidArgumentError } from "commander";
 import { runCodeDetect } from "./code_bridge.js";
 import { SessionLedger } from "./ledger.js";
@@ -12,6 +13,7 @@ import {
   AiSlopAssessmentSchema,
   ContextAxesSchema,
   FindingSchema,
+  PlatformType,
   PlatformTypeSchema,
   ProductContextSchema,
   StepRecordSchema,
@@ -22,6 +24,7 @@ import { buildReportJson, renderReportMarkdown, writeReports } from "./reporter.
 import { installPlaywrightChromium, installSkillFiles } from "./setup_cmd.js";
 import {
   buildActiveTasteLens,
+  CONTEXT_PRESETS,
   loadTasteContract,
   mergeContractIntoContext,
 } from "./taste_kernel.js";
@@ -66,16 +69,189 @@ function getLedger(program: Command): SessionLedger {
   return new SessionLedger(opts.sessionsDir || process.env.UX_CRITIC_SESSIONS_DIR);
 }
 
+function normalizeTarget(rawTarget: string): { normalized: string; looksLikeWeb: boolean } {
+  const trimmed = rawTarget.trim();
+  if (/^https?:\/\//i.test(trimmed) || /^file:\/\//i.test(trimmed)) {
+    return { normalized: trimmed, looksLikeWeb: true };
+  }
+  if (/^(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?(\/.*)?$/i.test(trimmed)) {
+    return { normalized: `http://${trimmed}`, looksLikeWeb: true };
+  }
+  if (/\.(html?|htm)$/i.test(trimmed) && fs.existsSync(path.resolve(trimmed))) {
+    return { normalized: pathToFileURL(path.resolve(trimmed)).href, looksLikeWeb: true };
+  }
+  if (/^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(trimmed) && !trimmed.includes(" ")) {
+    return { normalized: `https://${trimmed}`, looksLikeWeb: true };
+  }
+  return { normalized: trimmed, looksLikeWeb: false };
+}
+
+function resolvePresetOrAxes(opts: {
+  preset?: string;
+  summary?: string;
+  targetUser?: string;
+  surfaceMode?: string;
+  axisExpertise?: number;
+  axisFrequency?: number;
+  axisRisk?: number;
+  axisIntent?: number;
+  axisMobility?: number;
+}) {
+  const presetKey = opts.preset ? String(opts.preset).toLowerCase() : undefined;
+  const preset = presetKey ? CONTEXT_PRESETS[presetKey] : undefined;
+  if (presetKey && !preset) {
+    throw new Error(`Unknown preset '${presetKey}'. Choose: ${Object.keys(CONTEXT_PRESETS).join(", ")}.`);
+  }
+
+  const explicitAxes = [
+    opts.axisExpertise,
+    opts.axisFrequency,
+    opts.axisRisk,
+    opts.axisIntent,
+    opts.axisMobility,
+  ].some((v) => v !== undefined);
+
+  const axes = ContextAxesSchema.parse({
+    user_expertise: opts.axisExpertise ?? preset?.axes.user_expertise ?? 2,
+    usage_frequency: opts.axisFrequency ?? preset?.axes.usage_frequency ?? 3,
+    action_risk: opts.axisRisk ?? preset?.axes.action_risk ?? 2,
+    primary_intent: opts.axisIntent ?? preset?.axes.primary_intent ?? 2,
+    mobility_context: opts.axisMobility ?? preset?.axes.mobility_context ?? 3,
+  });
+
+  const surfaceMode = SurfaceModeSchema.parse(
+    (opts.surfaceMode && opts.surfaceMode !== "auto"
+      ? opts.surfaceMode
+      : preset?.surface_mode ?? "auto"
+    ).toLowerCase(),
+  );
+
+  const summary = opts.summary || preset?.summary || "";
+  const targetUser = opts.targetUser || preset?.target_user || "";
+  const calibrationMode =
+    explicitAxes || Boolean(preset) || Boolean(opts.summary) || Boolean(opts.targetUser)
+      ? ("explicit" as const)
+      : ("uncalibrated" as const);
+
+  return { axes, surfaceMode, summary, targetUser, calibrationMode };
+}
+
 const program = new Command();
 
 program
   .name("ux-critic")
-  .description("High-taste, context-aware UX audit engine for AI agents (pure Node/TS + Playwright).")
-  .version("0.3.0")
+  .description("High-taste, context-aware UX, Aesthetic (Impeccable) & AI-Slop (Unslop) audit engine.")
+  .version("0.4.0")
   .option(
     "--sessions-dir <dir>",
     "Directory to store audit sessions (default: ./.ux-critic-sessions or $UX_CRITIC_SESSIONS_DIR).",
   );
+
+// ---------------------------------------------------------------------------
+// audit command (1-command effortless default workflow!)
+// ---------------------------------------------------------------------------
+program
+  .command("audit <target>")
+  .description("One-command audit: init session + auto Web/AI-slop/aesthetic probe + optional code scan + render report.")
+  .option("--preset <name>", "Quick context preset: saas | landing | console | consumer | docs")
+  .option("--platform <platform>", "Platform: web | desktop | mobile | ai_native (auto-detected from target)")
+  .option("--surface-mode <mode>", "Impeccable surface mode: auto | persuade | operate | read | experience", "auto")
+  .option("--summary <text>", "Optional one-line product positioning.")
+  .option("--target-user <text>", "Optional target user persona.")
+  .option("--src <path>", "Optional local frontend source path to scan (+ bridge impeccable detect).")
+  .option("--viewports <list>", "Comma-separated viewports for web targets.", "desktop,mobile")
+  .option("--torture", "Run keyboard, long-text, and double-submit torture tests.", true)
+  .option("--no-torture", "Skip torture tests.")
+  .option("--wait-ms <ms>", "Post-load settle wait in ms.", (v) => Number.parseInt(v, 10), 400)
+  .option("--config <path>", "Optional Layer 3 .ux-critic.toml / .json contract.")
+  .action(async (rawTarget: string, opts) => {
+    const ledger = getLedger(program);
+    const contract = loadTasteContract(opts.config);
+    const { normalized, looksLikeWeb } = normalizeTarget(rawTarget);
+    const platform: PlatformType = opts.platform
+      ? PlatformTypeSchema.parse(String(opts.platform).toLowerCase())
+      : looksLikeWeb
+        ? "web"
+        : "desktop";
+
+    const resolved = resolvePresetOrAxes(opts);
+    const baseContext = ProductContextSchema.parse({
+      target: normalized,
+      platform,
+      surface_mode: resolved.surfaceMode,
+      summary: resolved.summary,
+      target_user: resolved.targetUser,
+      calibration_mode: resolved.calibrationMode,
+      axes: resolved.axes,
+    });
+    const context = mergeContractIntoContext(baseContext, contract);
+    const session = ledger.create(context, contract);
+    const sid = session.session_id;
+
+    let webProbe: Record<string, any> | null = null;
+    if (platform === "web") {
+      const viewports = String(opts.viewports)
+        .split(",")
+        .map((v) => v.trim())
+        .filter(Boolean);
+      webProbe = await runWebProbe({
+        url: normalized,
+        framesDir: ledger.framesDir(sid),
+        viewports,
+        runTorture: Boolean(opts.torture),
+        waitMs: opts.waitMs,
+      });
+      ledger.appendWebProbe(sid, webProbe);
+    }
+
+    let codeProbe: Record<string, unknown> | null = null;
+    if (opts.src) {
+      codeProbe = runCodeDetect(opts.src);
+      ledger.appendCodeProbe(sid, codeProbe);
+    }
+
+    const updated = ledger.load(sid);
+    const files = writeReports(updated, ledger.sessionDir(sid));
+    const lens = buildActiveTasteLens(updated.context, updated.contract);
+
+    const screenshots: Record<string, unknown> = {};
+    let aiSlopOverview: Record<string, unknown> | null = null;
+    if (webProbe?.viewports) {
+      for (const [vp, vpData] of Object.entries(webProbe.viewports as Record<string, any>)) {
+        screenshots[vp] = vpData.screenshots;
+        if (!aiSlopOverview && vpData.telemetry?.ai_slop_signals) {
+          aiSlopOverview = {
+            slop_score_raw: vpData.telemetry.ai_slop_signals.slop_score_raw,
+            slop_level_hint: vpData.telemetry.ai_slop_signals.slop_level_hint,
+            ai_buzzwords: vpData.telemetry.ai_slop_signals.ai_buzzwords,
+          };
+        }
+      }
+    }
+
+    emit({
+      session_id: sid,
+      target: normalized,
+      platform,
+      surface_mode: lens.resolved_surface_mode,
+      reports: files,
+      auto_red_flags: webProbe?.auto_red_flags ?? [],
+      ai_slop_overview: aiSlopOverview,
+      screenshots,
+      code_probe_summary: codeProbe
+        ? {
+            files_scanned: codeProbe.files_scanned,
+            builtin_static_findings_count: codeProbe.builtin_static_findings_count,
+            impeccable_cli_available: (codeProbe.impeccable_cli as Record<string, unknown>)?.available ?? false,
+          }
+        : null,
+      playbook: platform === "web" ? undefined : buildPlaybook(updated.context),
+      next_steps: [
+        "查看 screenshots 中的截图与 auto_red_flags",
+        "后续命令可省略 session_id（默认作用于当前最新会话）：ux-critic assess aesthetic --json '...' / ux-critic assess unslop --json '...' / ux-critic finding add --json '...' / ux-critic report render",
+      ],
+    });
+  });
 
 // ---------------------------------------------------------------------------
 // session group
@@ -86,6 +262,7 @@ sessionCmd
   .command("init")
   .description("Initialize a new UX audit session and compute the calibrated Taste Lens + Playbook.")
   .requiredOption("--target <target>", "URL, desktop app name, or product target being audited.")
+  .option("--preset <name>", "Quick context preset: saas | landing | console | consumer | docs")
   .option("--platform <platform>", "Platform: web | desktop | mobile | ai_native", "web")
   .option("--surface-mode <mode>", "Impeccable surface mode: auto | persuade | operate | read | experience", "auto")
   .option("--summary <text>", "One-line description of what this product does.", "")
@@ -100,32 +277,16 @@ sessionCmd
   .action((opts) => {
     const ledger = getLedger(program);
     const contract = loadTasteContract(opts.config);
+    const resolved = resolvePresetOrAxes(opts);
 
-    const explicitAxes = [
-      opts.axisExpertise,
-      opts.axisFrequency,
-      opts.axisRisk,
-      opts.axisIntent,
-      opts.axisMobility,
-    ].some((v) => v !== undefined);
-
-    const axes = ContextAxesSchema.parse({
-      user_expertise: opts.axisExpertise ?? 2,
-      usage_frequency: opts.axisFrequency ?? 3,
-      action_risk: opts.axisRisk ?? 2,
-      primary_intent: opts.axisIntent ?? 2,
-      mobility_context: opts.axisMobility ?? 3,
-    });
-
-    const mode = explicitAxes || opts.summary || opts.targetUser ? "explicit" : "uncalibrated";
     const baseContext = ProductContextSchema.parse({
       target: opts.target,
       platform: PlatformTypeSchema.parse(String(opts.platform).toLowerCase()),
-      surface_mode: SurfaceModeSchema.parse(String(opts.surfaceMode).toLowerCase()),
-      summary: opts.summary,
-      target_user: opts.targetUser,
-      calibration_mode: mode,
-      axes,
+      surface_mode: resolved.surfaceMode,
+      summary: resolved.summary,
+      target_user: resolved.targetUser,
+      calibration_mode: resolved.calibrationMode,
+      axes: resolved.axes,
       assumptions: opts.assumption,
     });
     const context = mergeContractIntoContext(baseContext, contract);
@@ -141,8 +302,9 @@ sessionCmd
   });
 
 sessionCmd
-  .command("calibrate <sessionId>")
-  .description("Calibrate Stage 0 5-axis product context and surface mode after inspecting the target.")
+  .command("calibrate [sessionId]")
+  .description("Calibrate Stage 0 5-axis product context and surface mode (defaults to latest session).")
+  .option("--preset <name>", "Quick context preset: saas | landing | console | consumer | docs")
   .option("--summary <text>", "Updated product positioning summary.")
   .option("--target-user <text>", "Updated target user description.")
   .option("--surface-mode <mode>", "Impeccable surface mode: auto | persuade | operate | read | experience")
@@ -153,9 +315,17 @@ sessionCmd
   .option("--axis-intent <1-5>", "1=pure efficiency .. 5=brand/conversion", parseIntRange(1, 5))
   .option("--axis-mobility <1-5>", "1=desktop focused .. 5=mobile on-the-go", parseIntRange(1, 5))
   .option("--assumption <text>", "Add positioning assumption (repeatable).", collect, [])
-  .action((sessionId: string, opts) => {
+  .action((sessionId: string | undefined, opts) => {
     const ledger = getLedger(program);
     const s = ledger.load(sessionId);
+    if (opts.preset) {
+      const p = CONTEXT_PRESETS[String(opts.preset).toLowerCase()];
+      if (!p) throw new Error(`Unknown preset '${opts.preset}'.`);
+      s.context.axes = { ...p.axes };
+      s.context.surface_mode = p.surface_mode;
+      if (!s.context.summary) s.context.summary = p.summary;
+      if (!s.context.target_user) s.context.target_user = p.target_user;
+    }
     if (opts.summary !== undefined) s.context.summary = opts.summary;
     if (opts.targetUser !== undefined) s.context.target_user = opts.targetUser;
     if (opts.surfaceMode !== undefined) {
@@ -179,9 +349,9 @@ sessionCmd
   });
 
 sessionCmd
-  .command("show <sessionId>")
-  .description("Inspect current session state, lens, steps, and findings.")
-  .action((sessionId: string) => {
+  .command("show [sessionId]")
+  .description("Inspect current session state, lens, steps, and findings (defaults to latest session).")
+  .action((sessionId?: string) => {
     const ledger = getLedger(program);
     const s = ledger.load(sessionId);
     emit({
@@ -204,7 +374,7 @@ sessionCmd
 program
   .command("playbook <platform>")
   .description("Get the adversarial torture playbook for a platform (web, desktop, mobile, ai_native).")
-  .option("--session <sessionId>", "Optional session ID to apply its 5-axis calibration.")
+  .option("--session <sessionId>", "Optional session ID (or 'latest') to apply its 5-axis calibration.")
   .action((platform: string, opts) => {
     const parsedPlatform = PlatformTypeSchema.parse(platform.toLowerCase());
     let context = ProductContextSchema.parse({ target: "generic", platform: parsedPlatform });
@@ -221,17 +391,17 @@ program
 const webCmd = program.command("web").description("Automated Playwright Web probing and adversarial torture checks.");
 
 webCmd
-  .command("probe <sessionId>")
-  .description("Capture multi-viewport screenshots (clean/full/SoM), DOM craft telemetry, and run torture checks.")
+  .command("probe [sessionId]")
+  .description("Capture multi-viewport screenshots, DOM/AI-slop/aesthetic telemetry, and torture checks (defaults to latest session).")
   .option("--url <url>", "Target URL to probe (defaults to session target).")
   .option("--viewports <list>", "Comma-separated viewports (desktop,mobile,tablet,WxH).", "desktop,mobile")
   .option("--torture", "Run keyboard, long-text, and double-submit torture tests.", true)
   .option("--no-torture", "Skip torture tests.")
   .option("--wait-ms <ms>", "Post-load settle wait in ms.", (v) => Number.parseInt(v, 10), 500)
-  .action(async (sessionId: string, opts) => {
+  .action(async (sessionId: string | undefined, opts) => {
     const ledger = getLedger(program);
     const s = ledger.load(sessionId);
-    const targetUrl = opts.url || s.context.target;
+    const targetUrl = opts.url ? normalizeTarget(opts.url).normalized : s.context.target;
     const viewports = String(opts.viewports)
       .split(",")
       .map((v) => v.trim())
@@ -239,12 +409,12 @@ webCmd
 
     const result = await runWebProbe({
       url: targetUrl,
-      framesDir: ledger.framesDir(sessionId),
+      framesDir: ledger.framesDir(s.session_id),
       viewports,
       runTorture: Boolean(opts.torture),
       waitMs: opts.waitMs,
     });
-    ledger.appendWebProbe(sessionId, result);
+    ledger.appendWebProbe(s.session_id, result);
     emit(result);
   });
 
@@ -256,8 +426,8 @@ const stepCmd = program
   .description("Record interaction walkthrough steps (works with Computer Use or Playwright).");
 
 stepCmd
-  .command("record <sessionId>")
-  .description("Record a walkthrough step and automatically run sharp visual frame diff if before/after images are supplied.")
+  .command("record [sessionId]")
+  .description("Record a walkthrough step and automatically run visual frame diff if before/after images are supplied (defaults to latest session).")
   .requiredOption("--action <text>", "What action the tester/agent took.")
   .requiredOption("--expected <text>", "What a reasonable user expected to happen.")
   .requiredOption("--actual <text>", "What actually happened.")
@@ -269,7 +439,7 @@ stepCmd
   .option("--gap", "Flag whether an expectation gap occurred.", false)
   .option("--no-gap", "Mark as no expectation gap.")
   .option("--notes <text>", "Extra observations.")
-  .action(async (sessionId: string, opts) => {
+  .action(async (sessionId: string | undefined, opts) => {
     const ledger = getLedger(program);
     const s = ledger.load(sessionId);
     const stepId = ledger.nextStepId(s);
@@ -279,7 +449,7 @@ stepCmd
     let expectationGap = Boolean(opts.gap);
 
     if (opts.before && opts.after) {
-      const diffOut = path.join(ledger.framesDir(sessionId), `${stepId.toLowerCase()}_diff.png`);
+      const diffOut = path.join(ledger.framesDir(s.session_id), `${stepId.toLowerCase()}_diff.png`);
       const res = await computeFrameDiff(opts.before, opts.after, diffOut);
       diffMetrics = res as unknown as Record<string, unknown>;
       diffImage = res.diff_image;
@@ -302,7 +472,7 @@ stepCmd
       notes: opts.notes ?? null,
     });
 
-    ledger.appendStep(sessionId, rec);
+    ledger.appendStep(s.session_id, rec);
     emit(rec);
   });
 
@@ -348,11 +518,11 @@ visualCmd
 const findingCmd = program.command("finding").description("Add and lint evidence-backed UX findings.");
 
 findingCmd
-  .command("add <sessionId>")
-  .description("Validate a Finding through the Critique Quality Linter and record it if it passes.")
+  .command("add [sessionId]")
+  .description("Validate a Finding through the Critique Quality Linter and record it (defaults to latest session).")
   .option("--file <path>", "Path to JSON file containing Finding payload.")
   .option("--json <payload>", "Inline JSON string containing Finding payload.")
-  .action((sessionId: string, opts) => {
+  .action((sessionId: string | undefined, opts) => {
     if (!opts.file && !opts.json) {
       throw new Error("Provide either --file <path.json> or --json '<payload>'.");
     }
@@ -377,9 +547,10 @@ findingCmd
       process.exit(2);
     }
 
-    ledger.appendFinding(sessionId, item);
+    ledger.appendFinding(s.session_id, item);
     emit({
       accepted: true,
+      session_id: s.session_id,
       finding_id: item.id,
       lint: lintRes,
       total_findings: s.findings.length + 1,
@@ -387,13 +558,13 @@ findingCmd
   });
 
 findingCmd
-  .command("lint <sessionId>")
-  .description("Lint all findings and session-level critique discipline.")
-  .action((sessionId: string) => {
+  .command("lint [sessionId]")
+  .description("Lint all findings and session-level critique discipline (defaults to latest session).")
+  .action((sessionId?: string) => {
     const ledger = getLedger(program);
     const s = ledger.load(sessionId);
     const res = lintSession(s);
-    emit({ session_id: sessionId, ...res });
+    emit({ session_id: s.session_id, ...res });
     if (!res.ok) process.exit(2);
   });
 
@@ -405,14 +576,14 @@ const codeCmd = program
   .description("Static frontend source scanner for AI slop & aesthetic anti-patterns (+ optional impeccable detect bridge).");
 
 codeCmd
-  .command("detect <sessionId>")
-  .description("Scan local frontend source files and optionally bridge `impeccable detect` into the session ledger.")
+  .command("detect [sessionId]")
+  .description("Scan local frontend source files and optionally bridge `impeccable detect` (defaults to latest session).")
   .requiredOption("--src <path>", "Frontend source directory or file to scan.")
-  .action((sessionId: string, opts) => {
+  .action((sessionId: string | undefined, opts) => {
     const ledger = getLedger(program);
-    ledger.load(sessionId);
+    const s = ledger.load(sessionId);
     const result = runCodeDetect(opts.src);
-    ledger.appendCodeProbe(sessionId, result);
+    ledger.appendCodeProbe(s.session_id, result);
     emit(result);
   });
 
@@ -424,11 +595,11 @@ const assessCmd = program
   .description("Record structured holistic Aesthetic (Impeccable) and AI Slop (Unslop + Swap Test) evaluations.");
 
 assessCmd
-  .command("aesthetic <sessionId>")
-  .description("Record overall aesthetic assessment (Impeccable surface mode + concrete design moves).")
+  .command("aesthetic [sessionId]")
+  .description("Record overall aesthetic assessment (defaults to latest session).")
   .option("--file <path>", "Path to JSON file containing AestheticAssessment payload.")
   .option("--json <payload>", "Inline JSON string containing AestheticAssessment payload.")
-  .action((sessionId: string, opts) => {
+  .action((sessionId: string | undefined, opts) => {
     if (!opts.file && !opts.json) {
       throw new Error("Provide either --file <path.json> or --json '<payload>'.");
     }
@@ -440,26 +611,26 @@ assessCmd
       payload.surface_mode = s.context.surface_mode;
     }
     const assessment = AestheticAssessmentSchema.parse(payload);
-    ledger.setAestheticAssessment(sessionId, assessment);
-    emit({ saved: true, session_id: sessionId, aesthetic_assessment: assessment });
+    ledger.setAestheticAssessment(s.session_id, assessment);
+    emit({ saved: true, session_id: s.session_id, aesthetic_assessment: assessment });
   });
 
 assessCmd
-  .command("unslop <sessionId>")
-  .description("Record AI Slop (Unslop) audit result, Swap Test verdict, and 9-pass remediation order.")
+  .command("unslop [sessionId]")
+  .description("Record AI Slop (Unslop) audit result, Swap Test verdict, and pass order (defaults to latest session).")
   .option("--file <path>", "Path to JSON file containing AiSlopAssessment payload.")
   .option("--json <payload>", "Inline JSON string containing AiSlopAssessment payload.")
-  .action((sessionId: string, opts) => {
+  .action((sessionId: string | undefined, opts) => {
     if (!opts.file && !opts.json) {
       throw new Error("Provide either --file <path.json> or --json '<payload>'.");
     }
     const raw = opts.file ? fs.readFileSync(opts.file, "utf-8") : String(opts.json);
     const payload = JSON.parse(raw) as Record<string, unknown>;
     const ledger = getLedger(program);
-    ledger.load(sessionId);
+    const s = ledger.load(sessionId);
     const assessment = AiSlopAssessmentSchema.parse(payload);
-    ledger.setAiSlopAssessment(sessionId, assessment);
-    emit({ saved: true, session_id: sessionId, ai_slop_assessment: assessment });
+    ledger.setAiSlopAssessment(s.session_id, assessment);
+    emit({ saved: true, session_id: s.session_id, ai_slop_assessment: assessment });
   });
 
 // ---------------------------------------------------------------------------
@@ -470,14 +641,14 @@ const reportCmd = program
   .description("Render dual-view UX audit reports (JSON for Agents + Markdown for Humans).");
 
 reportCmd
-  .command("render <sessionId>")
-  .description("Generate report.md and report.json for the session.")
+  .command("render [sessionId]")
+  .description("Generate report.md and report.json for the session (defaults to latest session).")
   .option("--out-dir <dir>", "Output directory (defaults to session directory).")
   .option("--stdout-md", "Print Markdown report directly to stdout instead of JSON summary.", false)
-  .action((sessionId: string, opts) => {
+  .action((sessionId: string | undefined, opts) => {
     const ledger = getLedger(program);
     const s = ledger.load(sessionId);
-    const targetDir = opts.outDir ? path.resolve(opts.outDir) : ledger.sessionDir(sessionId);
+    const targetDir = opts.outDir ? path.resolve(opts.outDir) : ledger.sessionDir(s.session_id);
     const files = writeReports(s, targetDir);
 
     if (opts.stdoutMd) {
@@ -486,7 +657,7 @@ reportCmd
     }
 
     const summary = buildReportJson(s).summary;
-    emit({ session_id: sessionId, files, summary });
+    emit({ session_id: s.session_id, files, summary });
   });
 
 // ---------------------------------------------------------------------------

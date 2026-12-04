@@ -79,33 +79,37 @@ npm link
 
 ## 快速上手
 
-### 1. 评测 Web 应用（体验 + 审美 + AI 味全链路）
+### 1. 一行命令直接开测（最推荐）
 
 ```bash
-# Stage 0: 启动会话并校准 5 轴产品语境与界面模态
-ux-critic session init \
-  --target "http://localhost:3000" \
-  --platform web \
-  --surface-mode operate \
-  --summary "面向小团队的每日高频项目管理工作台" \
-  --target-user "产品经理与全栈工程师" \
-  --axis-expertise 3 --axis-frequency 5 --axis-risk 2 --axis-intent 1 --axis-mobility 3
+# 最简用法：自动建会话 + 多视口截屏 + DOM/审美/AI味探针 + 边界折磨 + 出初始报告
+ux-critic audit localhost:3000
 
-# Stage 1-3: 多视口截屏 + Set-of-Mark 标号 + DOM/AI 味/审美探针 + 破坏性折磨
-ux-critic web probe <session_id> --viewports desktop,mobile --torture
-
-# (可选) 若有本地前端源码，跑静态 AI 味扫描 + 自动联动本机 `impeccable detect`
-ux-critic code detect <session_id> --src ./src
-
-# Stage 4: 录入整体审美 (Impeccable) / AI 味 (Unslop) 卡片 + 逐条 Finding 过 Linter + 生成双视图报告
-ux-critic assess aesthetic <session_id> --file aesthetic.json
-ux-critic assess unslop <session_id> --file unslop.json
-ux-critic finding add <session_id> --file finding.json
-ux-critic finding lint <session_id>
-ux-critic report render <session_id>
+# 带产品类型预设 (--preset: saas | landing | console | consumer | docs) + 本地源码扫描
+ux-critic audit localhost:3000 --preset saas --src ./src
 ```
 
-> 仓库自带一个包含典型体验缺陷与 AI 味特征的演练页面 [`demo/flawed_saas.html`](demo/flawed_saas.html)，可直接用来试跑。
+跑完后若要追加深度审美/AI 味卡片或人工/Agent 挑刺，**所有后续命令都可省略 `<session_id>`（默认作用于最新一次会话）**：
+
+```bash
+ux-critic assess aesthetic --file aesthetic.json
+ux-critic assess unslop --file unslop.json
+ux-critic finding add --file finding.json
+ux-critic report render
+```
+
+> 仓库自带一个包含典型体验缺陷与 AI 味特征的演练页面，直接运行 `ux-critic audit demo/flawed_saas.html --preset saas --src demo/flawed_saas.html` 即可体验！
+
+<details>
+<summary>进阶：精细手动控制 5 轴参数</summary>
+
+```bash
+ux-critic session init --target "http://localhost:3000" --platform web --surface-mode operate \
+  --axis-expertise 3 --axis-frequency 5 --axis-risk 2 --axis-intent 1 --axis-mobility 3
+ux-critic web probe --viewports desktop,mobile --torture
+```
+
+</details>
 
 ### 2. 评测桌面 App / 原生移动模拟器（搭配 Computer Use）
 
