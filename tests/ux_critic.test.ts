@@ -16,6 +16,7 @@ import {
   type Finding,
 } from "../src/models.js";
 import { buildPlaybook } from "../src/playbooks.js";
+import { discoverCompanionSkills } from "../src/setup_cmd.js";
 import { buildActiveTasteLens, loadTasteContract } from "../src/taste_kernel.js";
 import {
   computeFrameDiff,
@@ -524,6 +525,37 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
       assert.equal(JSON.parse(rRender.stdout).summary.total_findings, 1);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("discovers locally installed impeccable and unslop companion skills for mandatory handoff", () => {
+    const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), "ux-critic-companion-"));
+    const fakeCwd = fs.mkdtempSync(path.join(os.tmpdir(), "ux-critic-cwd-"));
+    try {
+      // Initially absent
+      const absent = discoverCompanionSkills(fakeHome, fakeCwd);
+      assert.equal(absent.impeccable.installed, false);
+      assert.equal(absent.unslop.installed, false);
+
+      // Install native impeccable + unslop-ui into Antigravity global skills dir
+      const impPath = path.join(fakeHome, ".gemini", "config", "skills", "impeccable", "SKILL.md");
+      const unsPath = path.join(fakeHome, ".gemini", "config", "skills", "unslop-ui", "SKILL.md");
+      fs.mkdirSync(path.dirname(impPath), { recursive: true });
+      fs.mkdirSync(path.dirname(unsPath), { recursive: true });
+      fs.writeFileSync(impPath, "# impeccable\n");
+      fs.writeFileSync(unsPath, "# unslop-ui\n");
+
+      const found = discoverCompanionSkills(fakeHome, fakeCwd);
+      assert.equal(found.impeccable.installed, true);
+      assert.equal(found.impeccable.skill_path, impPath);
+      assert.match(found.impeccable.action_required, /MUST load native skill/);
+      assert.equal(found.unslop.installed, true);
+      assert.equal(found.unslop.skill_name, "unslop-ui");
+      assert.equal(found.unslop.skill_path, unsPath);
+      assert.match(found.unslop.action_required, /MUST load native skill/);
+    } finally {
+      fs.rmSync(fakeHome, { recursive: true, force: true });
+      fs.rmSync(fakeCwd, { recursive: true, force: true });
     }
   });
 });

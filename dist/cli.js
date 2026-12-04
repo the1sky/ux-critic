@@ -10,7 +10,7 @@ import { lintFinding, lintSession } from "./linter.js";
 import { AestheticAssessmentSchema, AiSlopAssessmentSchema, ContextAxesSchema, FindingSchema, PlatformTypeSchema, ProductContextSchema, StepRecordSchema, SurfaceModeSchema, } from "./models.js";
 import { buildPlaybook } from "./playbooks.js";
 import { buildReportJson, renderReportMarkdown, writeReports } from "./reporter.js";
-import { installPlaywrightChromium, installSkillFiles } from "./setup_cmd.js";
+import { discoverCompanionSkills, installPlaywrightChromium, installSkillFiles } from "./setup_cmd.js";
 import { buildActiveTasteLens, CONTEXT_PRESETS, loadTasteContract, mergeContractIntoContext, } from "./taste_kernel.js";
 import { computeFrameDiff, cropAndAnnotate, measureRegionContrast } from "./visual_probes.js";
 import { runWebProbe } from "./web_driver.js";
@@ -97,7 +97,7 @@ const program = new Command();
 program
     .name("ux-critic")
     .description("High-taste, context-aware UX, Aesthetic (Impeccable) & AI-Slop (Unslop) audit engine.")
-    .version("0.4.1")
+    .version("0.4.2")
     .option("--sessions-dir <dir>", "Directory to store audit sessions (default: ./.ux-critic-sessions or $UX_CRITIC_SESSIONS_DIR).");
 // ---------------------------------------------------------------------------
 // audit command (1-command effortless default workflow!)
@@ -161,6 +161,7 @@ program
     const updated = ledger.load(sid);
     const files = writeReports(updated, ledger.sessionDir(sid));
     const lens = buildActiveTasteLens(updated.context, updated.contract);
+    const companionSkills = discoverCompanionSkills();
     const screenshots = {};
     let aiSlopOverview = null;
     if (webProbe?.viewports) {
@@ -180,6 +181,7 @@ program
         target: normalized,
         platform,
         surface_mode: lens.resolved_surface_mode,
+        companion_skills: companionSkills,
         reports: files,
         auto_red_flags: webProbe?.auto_red_flags ?? [],
         ai_slop_overview: aiSlopOverview,
@@ -193,8 +195,8 @@ program
             : null,
         playbook: platform === "web" ? undefined : buildPlaybook(updated.context),
         next_steps: [
-            "查看 screenshots 中的截图与 auto_red_flags",
-            "后续命令可省略 session_id（默认作用于当前最新会话）：ux-critic assess aesthetic --json '...' / ux-critic assess unslop --json '...' / ux-critic finding add --json '...' / ux-critic report render",
+            "若 companion_skills 中 impeccable 或 unslop 为 installed=true，必须先读取对应 skill_path 再做审美/AI味评审与代码修复",
+            "查看 screenshots 中的截图与 auto_red_flags，按 SKILL.md 模板输出完整报告（含协同技能状态回执）",
         ],
     });
 });
@@ -237,6 +239,7 @@ sessionCmd
     emit({
         session_id: session.session_id,
         session_dir: ledger.sessionDir(session.session_id),
+        companion_skills: discoverCompanionSkills(),
         context: session.context,
         active_taste_lens: buildActiveTasteLens(session.context, session.contract),
         playbook: buildPlaybook(session.context),

@@ -1,6 +1,8 @@
-# 整体审美（Impeccable）与 AI 味专项评测（Unslop）指南
+# 整体审美（Impeccable）与 AI 味专项评测（Unslop）兜底参考
 
-本参考文档用于在 `ux-critic` 审查中并行运行两条高品味专项评估轨道：
+> **优先级说明（MUST）**：本文件仅作为**兜底参考（Fallback）**。如果本机已安装原生 `impeccable` 或 `unslop`（含 `unslop-ui`）Skill（参见 `ux-critic audit` 返回的 `companion_skills` 或全局 `~/.gemini/config/skills/`、`~/.agents/skills/`），**无论是评审阶段还是修复阶段，都必须优先加载并遵循原生 Skill 的完整指令**，不要用本精简版替代原生 Skill！
+
+本参考文档用于在无原生 Skill 时并行运行两条高品味专项评估轨道：
 1. **整体审美轨道（借鉴 [pbakaus/impeccable](https://github.com/pbakaus/impeccable), Apache 2.0）**
 2. **AI 味专项轨道（借鉴 [heydamir/unslop](https://github.com/heydamir/unslop), CC BY 4.0 与 [felipebasurto/unslop-ui](https://github.com/felipebasurto/unslop-ui)）**
 

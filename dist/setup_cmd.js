@@ -104,3 +104,59 @@ export function installPlaywrightChromium(dryRun = false) {
         stderr_tail: (proc.stderr || "").slice(-400),
     };
 }
+export function discoverCompanionSkills(homeDir, cwd) {
+    const baseHome = path.resolve(homeDir || process.env.UX_CRITIC_HOME || os.homedir());
+    const baseCwd = path.resolve(cwd || process.cwd());
+    const searchRoots = [
+        path.join(baseCwd, ".agents", "skills"),
+        path.join(baseCwd, ".agent", "skills"),
+        path.join(baseHome, ".gemini", "config", "skills"),
+        path.join(baseHome, ".gemini", "antigravity", "skills"),
+        path.join(baseHome, ".gemini", "skills"),
+        path.join(baseHome, ".agents", "skills"),
+        path.join(baseHome, ".codex", "skills"),
+        path.join(baseHome, ".claude", "skills"),
+        path.join(baseHome, ".cursor", "skills"),
+    ];
+    const findFirst = (names) => {
+        for (const root of searchRoots) {
+            for (const name of names) {
+                const candidate = path.join(root, name, "SKILL.md");
+                if (fs.existsSync(candidate)) {
+                    return { name, filePath: candidate };
+                }
+            }
+        }
+        return null;
+    };
+    const imp = findFirst(["impeccable"]);
+    const uns = findFirst(["unslop", "unslop-ui", "ui-unslop", "unslop-anything"]);
+    return {
+        impeccable: imp
+            ? {
+                installed: true,
+                skill_name: imp.name,
+                skill_path: imp.filePath,
+                action_required: `MUST load native skill '${imp.name}' (${imp.filePath}) for holistic aesthetic review AND visual/token/layout fixes before editing UI code.`,
+            }
+            : {
+                installed: false,
+                skill_name: null,
+                skill_path: null,
+                action_required: "Not installed locally — fall back to built-in references/aesthetic_and_unslop.md.",
+            },
+        unslop: uns
+            ? {
+                installed: true,
+                skill_name: uns.name,
+                skill_path: uns.filePath,
+                action_required: `MUST load native skill '${uns.name}' (${uns.filePath}) for AI-slop audit (Swap Test) AND de-slop remediation passes before editing UI code.`,
+            }
+            : {
+                installed: false,
+                skill_name: null,
+                skill_path: null,
+                action_required: "Not installed locally — fall back to built-in references/aesthetic_and_unslop.md.",
+            },
+    };
+}

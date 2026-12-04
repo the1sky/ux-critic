@@ -11,3 +11,13 @@ export declare function installSkillFiles(options: {
     installed_targets: Record<string, string>;
 };
 export declare function installPlaywrightChromium(dryRun?: boolean): Record<string, unknown>;
+export interface CompanionSkillInfo {
+    installed: boolean;
+    skill_name: string | null;
+    skill_path: string | null;
+    action_required: string;
+}
+export declare function discoverCompanionSkills(homeDir?: string | null, cwd?: string | null): {
+    impeccable: CompanionSkillInfo;
+    unslop: CompanionSkillInfo;
+};
