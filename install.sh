@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-line installer for ux-critic (Node.js/TypeScript + sharp + Playwright + Agent Skill)
+# One-line installer for ux-critic (pure Node.js/TypeScript + Playwright + Agent Skill)
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/the1sky/ux-critic/main/install.sh | bash
 # Options (pass via `bash -s -- ...`):

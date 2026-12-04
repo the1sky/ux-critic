@@ -2,8 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
-import sharp from "sharp";
-import { computeFrameDiff } from "./visual_probes.js";
+import { computeFrameDiff, drawBadgeLabel, readPng, strokeRect, writePng, } from "./visual_probes.js";
 const VIEWPORT_PRESETS = {
     desktop: { width: 1440, height: 900 },
     mobile: { width: 375, height: 812 },
@@ -272,29 +271,19 @@ const DOM_TELEMETRY_SCRIPT = `
 }
 `;
 async function drawSomOverlay(cleanPath, somElements, outPath) {
-    const meta = await sharp(cleanPath).metadata();
-    const imgW = meta.width ?? 1;
-    const imgH = meta.height ?? 1;
-    const shapes = [];
+    const png = readPng(cleanPath);
     for (const item of somElements) {
         const { x, y, w, h } = item.rect;
         const x1 = Math.max(0, x);
         const y1 = Math.max(0, y);
-        const cw = Math.min(imgW - x1, w);
-        const ch = Math.min(imgH - y1, h);
+        const cw = Math.min(png.width - x1, w);
+        const ch = Math.min(png.height - y1, h);
         if (cw <= 0 || ch <= 0)
             continue;
-        const label = String(item.mark);
-        const badgeW = Math.max(18, label.length * 8 + 8);
-        const by1 = Math.max(0, y1 - 16);
-        shapes.push(`<rect x="${x1}" y="${y1}" width="${cw}" height="${ch}" fill="none" stroke="#ef4444" stroke-width="2" />`, `<rect x="${x1}" y="${by1}" width="${badgeW}" height="16" fill="#ef4444" />`, `<text x="${x1 + 4}" y="${by1 + 12}" font-family="sans-serif" font-size="11" font-weight="bold" fill="#ffffff">${label}</text>`);
+        strokeRect(png, x1, y1, cw, ch, 2, [239, 68, 68]);
+        drawBadgeLabel(png, x1, Math.max(0, y1 - 15), String(item.mark), [239, 68, 68], [255, 255, 255]);
     }
-    const svg = `<svg width="${imgW}" height="${imgH}" xmlns="http://www.w3.org/2000/svg">${shapes.join("")}</svg>`;
-    fs.mkdirSync(path.dirname(outPath), { recursive: true });
-    await sharp(cleanPath)
-        .composite([{ input: Buffer.from(svg), top: 0, left: 0 }])
-        .png()
-        .toFile(outPath);
+    writePng(png, outPath);
     return outPath;
 }
 async function runTortureSuite(page, framesDir, prefix) {

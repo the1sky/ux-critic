@@ -48,8 +48,8 @@ function getLedger(program) {
 const program = new Command();
 program
     .name("ux-critic")
-    .description("High-taste, context-aware UX audit engine for AI agents (Node/TS + sharp + Playwright).")
-    .version("0.2.0")
+    .description("High-taste, context-aware UX audit engine for AI agents (pure Node/TS + Playwright).")
+    .version("0.2.1")
     .option("--sessions-dir <dir>", "Directory to store audit sessions (default: ./.ux-critic-sessions or $UX_CRITIC_SESSIONS_DIR).");
 // ---------------------------------------------------------------------------
 // session group
@@ -264,11 +264,11 @@ stepCmd
     emit(rec);
 });
 // ---------------------------------------------------------------------------
-// visual group (DOM-free sharp pixel probes)
+// visual group (DOM-free pure-JS pixel probes)
 // ---------------------------------------------------------------------------
 const visualCmd = program
     .command("visual")
-    .description("DOM-free sharp pixel probes for any screenshot (Desktop, Mobile, Web, Figma).");
+    .description("DOM-free PNG pixel probes for any screenshot (Desktop, Mobile, Web, Figma).");
 visualCmd
     .command("diff <beforeImage> <afterImage>")
     .description("Compare before/after screenshots to detect visual feedback vs frozen UI.")

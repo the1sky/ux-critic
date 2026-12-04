@@ -1,4 +1,10 @@
-/** DOM-free visual probes powered by sharp (C++ libvips) — works for Playwright and Computer Use. */
+/** Pure-JS DOM-free PNG visual probes (zero native addons, zero install scripts). */
+import { PNG } from "pngjs";
+export declare function readPng(filePath: string): PNG;
+export declare function writePng(png: PNG, outPath: string): void;
+export declare function fillRect(png: PNG, x: number, y: number, w: number, h: number, color: [number, number, number]): void;
+export declare function strokeRect(png: PNG, x: number, y: number, w: number, h: number, thickness: number, color: [number, number, number]): void;
+export declare function drawBadgeLabel(png: PNG, x: number, y: number, label: string, bgColor?: [number, number, number], fgColor?: [number, number, number]): void;
 export interface FrameDiffResult {
     image_size: {
         w: number;

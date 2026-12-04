@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import sharp from "sharp";
+import { PNG } from "pngjs";
 import { lintFinding } from "../src/linter.js";
 import {
   FindingSchema,
@@ -17,7 +17,14 @@ import {
 } from "../src/models.js";
 import { buildPlaybook } from "../src/playbooks.js";
 import { buildActiveTasteLens, loadTasteContract } from "../src/taste_kernel.js";
-import { computeFrameDiff, cropAndAnnotate, measureRegionContrast } from "../src/visual_probes.js";
+import {
+  computeFrameDiff,
+  cropAndAnnotate,
+  fillRect,
+  measureRegionContrast,
+  readPng,
+  writePng,
+} from "../src/visual_probes.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const DEMO_HTML = path.join(REPO_ROOT, "demo", "flawed_saas.html");
@@ -64,7 +71,7 @@ function makeValidFinding(overrides: Partial<Finding> = {}): Finding {
   });
 }
 
-describe("ux-critic Node/TS + sharp + Playwright suite", () => {
+describe("ux-critic pure Node/TS + Playwright suite", () => {
   it("adapts 5-axis Taste Lens to B2B power tool vs novice consumer app", () => {
     const b2bPower = ProductContextSchema.parse({
       target: "CloudConsole",
@@ -191,28 +198,26 @@ describe("ux-critic Node/TS + sharp + Playwright suite", () => {
     assert.equal(lintFinding(overridden, contract).ok, true);
   });
 
-  it("runs DOM-free sharp visual probes (frame diff, WCAG contrast, crop & callout)", async () => {
+  it("runs DOM-free pure-JS visual probes (frame diff, WCAG contrast, crop & callout)", async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ux-critic-visual-"));
     try {
       const img1 = path.join(tmp, "before.png");
       const img2 = path.join(tmp, "after_same.png");
       const img3 = path.join(tmp, "after_changed.png");
 
-      const svg1 = `<svg width="400" height="200" xmlns="http://www.w3.org/2000/svg">
-        <rect width="400" height="200" fill="#ffffff" />
-        <rect x="20" y="20" width="160" height="50" fill="#cccccc" />
-        <rect x="220" y="20" width="160" height="50" fill="#111111" />
-      </svg>`;
-      const svg3 = `<svg width="400" height="200" xmlns="http://www.w3.org/2000/svg">
-        <rect width="400" height="200" fill="#ffffff" />
-        <rect x="20" y="20" width="160" height="50" fill="#cccccc" />
-        <rect x="220" y="20" width="160" height="50" fill="#111111" />
-        <rect x="50" y="100" width="250" height="70" fill="#2563eb" />
-      </svg>`;
+      const makeBase = () => {
+        const png = new PNG({ width: 400, height: 200 });
+        fillRect(png, 0, 0, 400, 200, [255, 255, 255]);
+        fillRect(png, 20, 20, 160, 50, [204, 204, 204]);
+        fillRect(png, 220, 20, 160, 50, [17, 17, 17]);
+        return png;
+      };
 
-      await sharp(Buffer.from(svg1)).png().toFile(img1);
-      await sharp(Buffer.from(svg1)).png().toFile(img2);
-      await sharp(Buffer.from(svg3)).png().toFile(img3);
+      writePng(makeBase(), img1);
+      writePng(makeBase(), img2);
+      const changedPng = makeBase();
+      fillRect(changedPng, 50, 100, 250, 70, [37, 99, 235]);
+      writePng(changedPng, img3);
 
       const frozen = await computeFrameDiff(img1, img2);
       assert.equal(frozen.likely_frozen, true);
@@ -236,7 +241,7 @@ describe("ux-critic Node/TS + sharp + Playwright suite", () => {
       const res = await cropAndAnnotate(img1, [20, 20, 100, 50], cropOut, 2, hlOut, "UX-001");
       assert.ok(fs.existsSync(res.crop_image));
       assert.ok(res.highlight_image && fs.existsSync(res.highlight_image));
-      const cropMeta = await sharp(cropOut).metadata();
+      const cropMeta = readPng(cropOut);
       assert.equal(cropMeta.width, 200);
       assert.equal(cropMeta.height, 100);
     } finally {

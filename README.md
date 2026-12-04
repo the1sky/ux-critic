@@ -1,6 +1,6 @@
 # ux-critic
 
-> **专给 AI Agent 使用的高品味「挑刺型」用户体验审查引擎（Node.js / TypeScript + `sharp` + Playwright + Agent Skill）**
+> **专给 AI Agent 使用的高品味「挑刺型」用户体验审查引擎（纯 Node.js / TypeScript + Playwright + Agent Skill，零原生编译依赖）**
 >
 > 像一位既懂产品品味、又爱破坏性挑刺的资深体验测试同学，支持 **Playwright Web 自动探针** 与 **Computer Use 跨应用协同评测（Desktop / Mobile Simulator / Native App）**，输出有铁证支撑的 **What / Why / How** 审查报告。
 
@@ -65,9 +65,9 @@ npm link
    - **Layer 1 · 普适体验底线**：150ms 即时反馈、容错零数据丢失、可读性与视觉完整性、诚实交互承诺、边界态体面兜底。
    - **Layer 2 · 5 轴动态语境校准（Stage 0 审题）**：沿 *用户熟手度 / 使用频次 / 操作风险 / 核心诉求 / 设备场景* 5 个正交维度动态调整评审标准与防误诊提醒（例如：高频 B 端工具不乱喷信息密度，高危操作严查有益摩擦）。
    - **Layer 3 · 项目级品味契约（`.ux-critic.toml`）**：可选声明本项目的目标人群、个人雷区（`pet_peeves`）以及 **有意取舍白名单（`intentional_tradeoffs`）**。
-2. **双驱动真机采集（原生 Node Playwright + `sharp` C++ 视觉探针）**
+2. **双驱动真机采集（原生 Node Playwright + 零原生依赖纯 JS 视觉探针）**
    - **Web 模式（Playwright Driver）**：一键抓取 Desktop (`1440×900`) + Mobile (`375×812`) 干净图 / 全页图 / Set-of-Mark 元素标号图、DOM 工艺指标（横向溢出、移动端 `<44px` 热区、WCAG 对比度、裁切无提示文本、圆角/字号离散度、泛化按钮、无 label 输入框）与自动化破坏性折磨（键盘焦点环、超长文本撑爆、提交 150ms 假死与连点探测）；支持自动回退使用本机已安装的 Google Chrome。
-   - **全应用模式（Computer Use 协同 + 无 DOM `sharp` 像素探针）**：配合 Codex / Claude Computer Use 评测桌面端、Electron、iOS/Android 模拟器或原生 App，通过 C++ libvips (`sharp`) 提供极速 `visual diff`（抓 150ms 假死）、`visual contrast`（截图局部 WCAG 对比度实测）与 `visual crop`（2× 放大与红框标注），并用 `step record` 持久化会话账本防长流程失忆。
+   - **全应用模式（Computer Use 协同 + 无 DOM 像素探针）**：配合 Codex / Claude Computer Use 评测桌面端、Electron、iOS/Android 模拟器或原生 App，基于纯 JS `pngjs`（零原生编译、零安装脚本）提供 `visual diff`（抓 150ms 假死）、`visual contrast`（截图局部 WCAG 对比度实测）与 `visual crop`（2× 放大与红框标注），并用 `step record` 持久化会话账本防长流程失忆。
 3. **毒舌质量检查器（Critique Linter）**
    - 确定性拦截“整体简洁美观 / 建议优化体验”等空话；强制校验 **证据链 + 双层 Why（用户心理 & 产品后果）+ Quick Win / Ideal Fix + 下游 Agent 可执行验收条件**。
 4. **双视图输出**
@@ -146,7 +146,7 @@ ux-critic/
 │   ├── taste_kernel.ts              # 三层品味透镜引擎
 │   ├── playbooks.ts                 # web / desktop / mobile / ai_native 破坏性剧本
 │   ├── web_driver.ts                # 原生 Node Playwright 探针 + SoM + 系统 Chrome 自动回退
-│   ├── visual_probes.ts             # C++ sharp 无 DOM 像素探针 (diff / contrast / crop)
+│   ├── visual_probes.ts             # 纯 JS pngjs 无 DOM 像素探针 (diff / contrast / crop)
 │   ├── linter.ts                    # Critique 质量检查器 (防废话 + 证据链 + 有意取舍保护)
 │   ├── ledger.ts                    # 持久化会话账本
 │   ├── reporter.ts                  # 双视图报告生成器 (report.md + report.json)
