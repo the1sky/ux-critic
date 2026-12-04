@@ -1,0 +1,40 @@
+# Layer 3 Project Taste Contract (.ux-critic.toml)
+# Place this at your repository root (or pass via --config) to customize ux-critic
+# for your specific product's positioning and deliberate design tradeoffs.
+
+summary = "面向研发团队的每日高频工单与发布控制台"
+target_user = "全栈工程师与 Tech Lead"
+platform = "web"
+reference_benchmarks = ["Linear", "Raycast", "Stripe Dashboard"]
+
+tone_notes = [
+  "克制、直接、零感叹号、按钮必须使用具体动词",
+  "报错必须交代原因与可执行的下一步补救措施",
+]
+
+pet_peeves = [
+  "弹窗里套弹窗",
+  "接口失败时把用户已经填好的表单清空",
+  "用纯灰低对比度字展示关键状态信息",
+]
+
+# 5-Axis Product Context (1..5)
+[axes]
+user_expertise = 4     # 1=首次访客 .. 5=专业熟手
+usage_frequency = 5    # 1=低频一次性 .. 5=每日高频
+action_risk = 4        # 1=低风险可逆 .. 5=高风险不可逆（发布/删环境）
+primary_intent = 1     # 1=极致效率清晰 .. 5=品牌情绪/转化
+mobility_context = 2   # 1=桌面专注 .. 5=移动碎片单手
+
+# Intentional Tradeoffs: deliberate decisions the critic must NOT blindly flag
+[[intentional_tradeoffs]]
+id = "DENSE-TABLE"
+rule = "工单列表刻意保持 36px 高密度单行展示以一屏展示更多记录"
+reason = "目标用户是每日高频筛选数十条工单的工程师，信息密度优先于大留白"
+keywords = ["表格太挤", "行高太小", "增加留白", "高密度列表"]
+
+[[intentional_tradeoffs]]
+id = "DEPLOY-CONFIRM"
+rule = "生产环境发布与回滚必须要求输入环境名二次确认"
+reason = "属于高风险不可逆操作，这是刻意设计的有益摩擦 (Good Friction)"
+keywords = ["二次确认繁琐", "发布确认步骤多", "去掉确认弹窗"]

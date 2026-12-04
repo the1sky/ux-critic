@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NovaFlow — 下一代赋能型协同平台</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f5f6f8;
+      color: #1f2937;
+    }
+    /* Deliberate flaw: kills keyboard focus indicator everywhere */
+    *:focus { outline: none; }
+
+    header {
+      background: #ffffff;
+      border-bottom: 1px solid #e5e7eb;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      /* Deliberate flaw: fixed min-width causes horizontal overflow on 375px mobile */
+      min-width: 520px;
+    }
+    .brand { font-size: 19px; font-weight: 700; color: #111827; }
+    .nav-actions { display: flex; gap: 10px; }
+    /* Deliberate flaw: 3 competing filled primary buttons above the fold + random radii */
+    .btn-primary {
+      background: #2563eb; color: #fff; border: none; padding: 8px 14px;
+      border-radius: 3px; font-size: 13px; cursor: pointer;
+    }
+    .btn-hot {
+      background: #e11d48; color: #fff; border: none; padding: 8px 14px;
+      border-radius: 17px; font-size: 13px; cursor: pointer;
+    }
+    .btn-green {
+      background: #059669; color: #fff; border: none; padding: 8px 14px;
+      border-radius: 9px; font-size: 13px; cursor: pointer;
+    }
+    /* Deliberate flaw: tiny mobile tap target */
+    .tiny-icon-btn {
+      width: 24px; height: 24px; padding: 0; font-size: 11px;
+      background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 5px; cursor: pointer;
+    }
+    main { max-width: 960px; margin: 24px auto; padding: 0 20px; }
+    .hero {
+      background: #fff; padding: 24px; border-radius: 14px; border: 1px solid #e5e7eb;
+      margin-bottom: 20px;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 26px; }
+    /* Deliberate flaw: low contrast light gray text (#b4bac2 on #ffffff -> ~1.9:1) */
+    .muted-hint { color: #b4bac2; font-size: 13px; margin: 0 0 16px; }
+    .form-row { display: flex; gap: 10px; align-items: center; }
+    input[type="text"] {
+      flex: 1; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px;
+    }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .card {
+      background: #fff; padding: 14px; border: 1px solid #e5e7eb; border-radius: 11px;
+    }
+    /* Deliberate flaw: clipped text without title/tooltip */
+    .card-title {
+      font-size: 15px; font-weight: 600; white-space: nowrap;
+      overflow: hidden; width: 150px; margin: 0 0 6px;
+    }
+    .card-meta { color: #9ca3af; font-size: 12px; }
+    .badge {
+      display: inline-block; padding: 2px 8px; font-size: 11px;
+      border-radius: 21px; background: #fef3c7; color: #92400e;
+    }
+    #error-box {
+      display: none; margin-top: 10px; padding: 8px 12px;
+      background: #fef2f2; color: #b91c1c; border-radius: 2px; font-size: 12px;
+    }
+    #projects-list { margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">NovaFlow Workspace</div>
+    <div class="nav-actions">
+      <button class="btn-primary" type="button">立即升级 Pro</button>
+      <button class="btn-hot" type="button">开启智能引擎</button>
+      <button class="btn-green" type="button">邀请团队</button>
+      <button class="tiny-icon-btn" type="button" aria-label="帮助">?</button>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <h1>全面赋能下一代数字化项目协同闭环</h1>
+      <p class="muted-hint">在这里高效管理您的所有项目资产与关键节点，点击下方快速创建并自动同步全链路数据。</p>
+      <form id="create-form">
+        <div class="form-row">
+          <!-- Deliberate flaw: unlabeled input -->
+          <input id="project-name" type="text" placeholder="输入项目名称..." />
+          <!-- Deliberate flaw: vague CTA label, no loading state, no double-submit guard -->
+          <button id="submit-btn" class="btn-primary" type="submit">提交</button>
+        </div>
+        <div id="error-box"></div>
+      </form>
+      <div id="projects-list"></div>
+    </section>
+
+    <section class="cards">
+      <div class="card">
+        <p class="card-title">2026年第四季度全渠道核心增长与留存攻坚项目规划表</p>
+        <span class="badge">进行中</span>
+        <p class="card-meta">最后更新: 2026-12-01</p>
+      </div>
+      <div class="card">
+        <p class="card-title">支付网关底层架构重构与容灾演练专项</p>
+        <span class="badge">待评审</span>
+        <p class="card-meta">最后更新: 2026-11-28</p>
+      </div>
+      <div class="card">
+        <p class="card-title">No Data</p>
+        <p class="card-meta">暂无更多内容</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById('create-form');
+    const input = document.getElementById('project-name');
+    const errBox = document.getElementById('error-box');
+    const list = document.getElementById('projects-list');
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = input.value.trim();
+      if (!val) {
+        // Deliberate flaw: technical jargon error
+        errBox.style.display = 'block';
+        errBox.textContent = 'Error 400: ERR_INVALID_PARAM_PROJECT_NAME_EMPTY';
+        return;
+      }
+      // Deliberate flaw: 1.2s silent delay with NO loading state and NO button disable -> double-click creates duplicates!
+      setTimeout(() => {
+        const div = document.createElement('div');
+        div.textContent = '已创建项目: ' + val;
+        list.appendChild(div);
+        // Deliberate flaw: silently wipes input even if user is editing
+        input.value = '';
+      }, 1200);
+    });
+  </script>
+</body>
+</html>
