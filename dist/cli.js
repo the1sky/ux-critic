@@ -97,7 +97,7 @@ const program = new Command();
 program
     .name("ux-critic")
     .description("High-taste, context-aware UX, Aesthetic (Impeccable) & AI-Slop (Unslop) audit engine.")
-    .version("0.4.0")
+    .version("0.4.1")
     .option("--sessions-dir <dir>", "Directory to store audit sessions (default: ./.ux-critic-sessions or $UX_CRITIC_SESSIONS_DIR).");
 // ---------------------------------------------------------------------------
 // audit command (1-command effortless default workflow!)

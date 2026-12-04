@@ -1,8 +1,8 @@
 # ux-critic
 
-> **专给 AI Agent 使用的高品味「挑刺型」用户体验审查引擎（纯 Node.js / TypeScript + Playwright + Agent Skill，零原生编译依赖）**
+> **专给 AI Agent 使用的高品味「挑刺型」用户体验、整体审美（Impeccable）与去 AI 味（Unslop）审查工具**
 >
-> 像一位既懂产品品味、又爱破坏性挑刺的资深体验测试同学，支持 **Playwright Web 自动探针** 与 **Computer Use 跨应用协同评测（Desktop / Mobile Simulator / Native App）**，输出有铁证支撑的 **What / Why / How** 审查报告。
+> **默认全检查，对人只需要说一句话**；既可作为独立 Agent Skill 开箱即用，也可搭配轻量纯 Node CLI 提供真实浏览器多视口截屏、DOM/AI 味硬探针与无 DOM 像素分析。
 
 ---
 
@@ -10,23 +10,20 @@
 
 > 环境要求：Node.js **20+**
 
-### 方式 1：`npm install -g` 直接安装（推荐）
+### 方式 1：一行命令装好 CLI + Skill（自动装给 Antigravity `agy` / Codex / Claude Code / Cursor）
 
 ```bash
 npm install -g github:the1sky/ux-critic && ux-critic setup
 ```
 
-> - `ux-critic setup` 会默认将 `ux-critic` Agent Skill 安装到 **`~/.agents/skills/ux-critic`** 与 **Antigravity (`agy`: `~/.gemini/config/skills/ux-critic`)**（若存在旧版 `~/.gemini/antigravity` 及 `~/.codex` / `~/.claude` / `~/.cursor` 也会自动同步安装），同时按需安装 Playwright Chromium。
-> - 本机已有 Google Chrome 或只用 Computer Use 无 DOM 探针？可直接跳过浏览器下载（Web 探针会自动回退使用本机 Chrome）：
+> - 默认自动安装 Skill 到 **`~/.agents/skills/ux-critic`** 与 **Antigravity (`agy`: `~/.gemini/config/skills/ux-critic`)**，并自动同步检测到的 `~/.gemini/antigravity`、`~/.codex`、`~/.claude`、`~/.cursor`。
+> - 本机已有 Google Chrome 或只想用 Computer Use / 纯 Skill 模式？加 `--no-browser` 跳过 Chromium 下载（Web 探针会自动回退使用本机 Chrome）：
 >   ```bash
->   ux-critic setup --no-browser
+>   npm install -g github:the1sky/ux-critic && ux-critic setup --no-browser
 >   ```
-> - 一次装给所有常见 Agent（Antigravity `agy` / Codex / Claude Code / Cursor / Agents）：
->   ```bash
->   ux-critic setup --agent all
->   ```
+> - 想一次装给所有常见 Agent：`ux-critic setup --agent all`
 
-### 方式 2：一行 `curl | bash` 全自动装好（CLI + Skill + Chromium）
+### 方式 2：一行 `curl | bash`
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/the1sky/ux-critic/main/install.sh | bash
@@ -34,140 +31,85 @@ curl -fsSL https://raw.githubusercontent.com/the1sky/ux-critic/main/install.sh |
 
 ### 方式 3：一句话甩给你的 AI Agent 自己装
 
-直接把下面这句话发给 **Codex / Claude Code / Cursor / Antigravity**：
+> 请帮我运行 `npm install -g github:the1sky/ux-critic && ux-critic setup --no-browser` 安装 ux-critic，以后我让你检查产品体验时，优先使用 ux-critic Skill 帮我做全检查。
 
-> 请帮我运行 `npm install -g github:the1sky/ux-critic && ux-critic setup` 安装 ux-critic，以后我让你检查产品体验时，优先使用 ux-critic Skill 帮我挑刺并给出 Why 和修改建议。
+---
 
-### 方式 4：免全局安装直接试用（`npx`）
+## 用法（对人只需要说一句话）
 
-```bash
-npx github:the1sky/ux-critic --help
-```
+装好 Skill 后，**你不需要记任何 CLI 命令或参数**，直接跟你的 Agent（Antigravity `agy` / Codex / Claude Code / Cursor）正常说话即可：
+
+### 默认模式：全检查（不特殊说明，4 大板块全开）
+只要发一句自然语言，Agent 会自动完成 **① 5 轴语境 + 界面模态审题 → ② 交互与边界挑刺 → ③ 🎨 整体审美评估（Impeccable 维度）→ ④ 🤖 AI 味体检（Unslop + Swap Test）**，并输出带证据链、双层 Why 和 Quick Win / Ideal Fix 的完整报告：
+
+- **测网页 / 本地开发页**：
+  > 用 `ux-critic` 帮我检查一下 `http://localhost:3000` 的体验。
+- **测当前正在写的项目（连带扫描源码）**：
+  > 用 `ux-critic` 检查当前项目的首页，把体验、审美和 AI 味问题都挑出来，给我 Why 和改法。
+- **测桌面 App / 手机模拟器（搭配 Computer Use）**：
+  > 用 `ux-critic` 帮我评测桌面上的 `<App 名称>` 的体验。
+- **直接发一张截图 / 设计稿**：
+  > 用 `ux-critic` 帮我挑刺这张界面截图。
+
+### 按需裁剪：只有明确说明时，才只查单项
+- > 用 `ux-critic` **只检查**这个页面有没有 AI 味，给我去味建议。
+- > 用 `ux-critic` **只评估**整体审美，给出具体设计调整方向。
+- > 用 `ux-critic` **只测** 375px 移动端适配和表单边界报错。
+
+> **无 CLI 也能用**：即使某个 Agent 环境没有终端或未安装全局 CLI，`ux-critic` Skill 也会自动无缝降级，直接调度宿主 Agent 自身的浏览器 / Computer Use / 看图 / 读代码能力按同一套高品味标准完成全检查；若本机装了 CLI，Skill 会自动在后台静默调用探针补齐多视口红框截图、150ms 帧差分和 DOM/AI 味硬数据。
+
+---
+
+## 核心能力
+
+1. **三层品味透镜 + 界面模态（绝不拿一把尺子量所有产品）**
+   - **Layer 1 · 普适体验底线**：150ms 即时反馈、容错零数据丢失、可读性与视觉完整性、诚实交互承诺、边界态兜底。
+   - **Layer 2 · 5 轴语境 + Impeccable 界面模态**：自动推断熟手度 / 使用频次 / 操作风险 / 核心诉求 / 设备场景 + 界面模态（`persuade` / `operate` / `read` / `experience`），避免拿 C 端落地页标准乱喷高频 B 端后台。
+   - **Layer 3 · 项目级品味契约（可选 `.ux-critic.toml`）**：在被测项目根目录放一份 [`.ux-critic.example.toml`](.ux-critic.example.toml)，声明团队雷区与 **有意取舍白名单（`intentional_tradeoffs`）**。
+2. **整体审美（Impeccable）+ AI 味专项体检（Unslop + Swap Test）**
+   - **整体审美**：按界面模态评估字阶对比、色彩克制、留白韵律与视觉噪音，用精准设计词汇（`distill / quieter / bolder / polish / clarify / delight`）给具体改法；支持自动桥接本机 `impeccable detect`。
+   - **AI 味专项**：Playwright 探针无需源码即可扫描紫蓝渐变、彩色发光阴影、卡片套卡片、大写 eyebrow、`01 //` 装饰编号、假 `LIVE` 徽章、Emoji 充当图标、中英文 AI 套话，并强制执行 **Swap Test（换名测试）**。
+3. **双驱动真机采集（Web Playwright + Computer Use 像素探针）**
+   - Web 端自动抓 Desktop (`1440×900`) + Mobile (`375×812`) 干净图 / Set-of-Mark 红框图、DOM 工艺体检与边界折磨（键盘焦点环、超长文本、150ms 提交假死）；
+   - 桌面 App / 原生模拟器端由纯 JS `pngjs`（零原生编译）提供无 DOM 帧差分、局部 WCAG 对比度实测与 2× 放大标注。
+
+---
 
 <details>
-<summary>源码本地开发</summary>
+<summary>进阶：开发者手动 CLI / CI 脚本调用</summary>
 
+```bash
+# 一行跑完：建会话 + 多视口截屏 + DOM/审美/AI味探针 + 边界折磨 + 出初始报告
+ux-critic audit localhost:3000 --preset saas --src ./src
+
+# 5 个内置预设：saas | landing | console | consumer | docs
+# 演练页面试跑：
+ux-critic audit demo/flawed_saas.html --preset saas --src demo/flawed_saas.html
+
+# 后续命令均可省略 <session_id>（默认作用于最新一次会话）：
+ux-critic assess aesthetic --file aesthetic.json
+ux-critic assess unslop --file unslop.json
+ux-critic finding add --file finding.json
+ux-critic finding lint
+ux-critic report render
+
+# 无 DOM 像素探针（配合 Computer Use）：
+ux-critic visual diff before.png after.png --out diff.png
+ux-critic visual contrast screen.png --box 120,420,260,36
+ux-critic visual crop screen.png --box 120,420,260,36 --out zoom.png --scale 2 --highlight-out callout.png --label "UX-001"
+```
+
+本地开发与测试：
 ```bash
 git clone https://github.com/the1sky/ux-critic.git
 cd ux-critic
 npm install
 npm test
-npm link
 ```
 
 </details>
 
 ---
-
-## 核心特性
-
-1. **三层品味透镜 + 界面模态（拒绝一把尺子量所有产品）**
-   - **Layer 1 · 普适体验底线**：150ms 即时反馈、容错零数据丢失、可读性与视觉完整性、诚实交互承诺、边界态体面兜底。
-   - **Layer 2 · 5 轴动态语境 + Impeccable 界面模态（Stage 0 审题）**：沿 *用户熟手度 / 使用频次 / 操作风险 / 核心诉求 / 设备场景* 5 轴 + *界面模态 (`persuade / operate / read / experience`)* 动态调整评审标准与防误诊提醒。
-   - **Layer 3 · 项目级品味契约（`.ux-critic.toml`）**：可选声明本项目的目标人群、个人雷区（`pet_peeves`）以及 **有意取舍白名单（`intentional_tradeoffs`）**。
-2. **整体审美（Impeccable）+ AI 味专项检测（Unslop + Swap Test）**
-   - **整体审美轨道**：按界面模态评估字阶对比、色彩克制、空间韵律与视觉噪音，输出精准设计动作词汇（`distill / quieter / bolder / polish / clarify / delight`）；支持 `ux-critic code detect` 扫描源码并自动桥接本机 `impeccable detect`。
-   - **AI 味运行时硬探针**：Playwright 无需源码即可在任意线上页面自动抓出紫蓝渐变、彩色发光阴影、卡片套卡片、装饰性大写 eyebrow、`01 //` 编号、假 `LIVE` 徽章、Emoji 充当图标、中英文 AI 营销套话（赋能/闭环/Seamless/Supercharge 等），配合 **Swap Test（换名测试）** 与 Unslop 分层改造顺序给出具体去 AI 味建议。
-3. **双驱动真机采集（原生 Node Playwright + 零原生依赖纯 JS 视觉探针）**
-   - **Web 模式（Playwright Driver）**：一键抓取 Desktop (`1440×900`) + Mobile (`375×812`) 干净图 / 全页图 / Set-of-Mark 元素标号图、DOM 工艺指标与自动化破坏性折磨；支持自动回退使用本机已安装的 Google Chrome。
-   - **全应用模式（Computer Use 协同 + 无 DOM 像素探针）**：配合 Codex / Claude / Antigravity Computer Use 评测桌面端、Electron、iOS/Android 模拟器或原生 App，基于纯 JS `pngjs` 提供 `visual diff`、`visual contrast` 与 `visual crop`。
-4. **毒舌质量检查器（Critique Linter） & 双视图报告**
-   - 确定性拦截“整体简洁美观 / 建议优化体验”等空话；强制校验 **证据链 + 双层 Why + Quick Win / Ideal Fix + 验收断言**。
-   - `report.md`（带 Stage 0 尺子、🎨 整体审美诊断卡、🤖 AI 味体检卡与证据链）+ `report.json`（含 `verification_checklist`，方便下游 Coding Agent 闭环修复）。
-
----
-
-## 快速上手
-
-### 1. 一行命令直接开测（最推荐）
-
-```bash
-# 最简用法：自动建会话 + 多视口截屏 + DOM/审美/AI味探针 + 边界折磨 + 出初始报告
-ux-critic audit localhost:3000
-
-# 带产品类型预设 (--preset: saas | landing | console | consumer | docs) + 本地源码扫描
-ux-critic audit localhost:3000 --preset saas --src ./src
-```
-
-跑完后若要追加深度审美/AI 味卡片或人工/Agent 挑刺，**所有后续命令都可省略 `<session_id>`（默认作用于最新一次会话）**：
-
-```bash
-ux-critic assess aesthetic --file aesthetic.json
-ux-critic assess unslop --file unslop.json
-ux-critic finding add --file finding.json
-ux-critic report render
-```
-
-> 仓库自带一个包含典型体验缺陷与 AI 味特征的演练页面，直接运行 `ux-critic audit demo/flawed_saas.html --preset saas --src demo/flawed_saas.html` 即可体验！
-
-<details>
-<summary>进阶：精细手动控制 5 轴参数</summary>
-
-```bash
-ux-critic session init --target "http://localhost:3000" --platform web --surface-mode operate \
-  --axis-expertise 3 --axis-frequency 5 --axis-risk 2 --axis-intent 1 --axis-mobility 3
-ux-critic web probe --viewports desktop,mobile --torture
-```
-
-</details>
-
-### 2. 评测桌面 App / 原生移动模拟器（搭配 Computer Use）
-
-完整协同协议见 [`skill/references/computer_use_protocol.md`](skill/references/computer_use_protocol.md)：
-
-```bash
-# 初始化并领取端专属破坏性测试剧本（支持 desktop / mobile / ai_native）
-ux-critic session init --target "MyDesktopApp" --platform desktop
-ux-critic playbook desktop --session <session_id>
-
-# Computer Use 操作前后截屏，自动运行 150ms 像素差分与假死检测
-ux-critic step record <session_id> --driver computer_use \
-  --action "点击右上角同步按钮" \
-  --expected "150ms 内出现加载指示" \
-  --actual "界面静止 2 秒后才刷新" \
-  --before before.png --after after.png --gap
-
-# 无 DOM 像素探针：局部对比度实测 & 2x 放大标注
-ux-critic visual contrast screen.png --box 120,420,260,36
-ux-critic visual crop screen.png --box 120,420,260,36 --out zoom.png --scale 2 --highlight-out callout.png --label "UX-001"
-```
-
-### 3. 配置项目级品味契约（Layer 3，可选）
-
-复制模板到被测项目根目录并按需修改：
-
-```bash
-cp .ux-critic.example.toml /path/to/your-project/.ux-critic.toml
-```
-
-在 `.ux-critic.toml` 中可配置 `axes`、`surface_mode`、`tone_notes`、`pet_peeves` 与 `intentional_tradeoffs`（被声明为有意取舍的设计不会被工具盲目误报）。
-
----
-
-## 目录结构
-
-```text
-ux-critic/
-├── package.json                                 # npm 全局 CLI 入口与配置
-├── tsconfig.json                                # TypeScript 编译配置
-├── install.sh                                   # 一行自动安装脚本
-├── src/
-│   ├── cli.ts                                   # Commander CLI 入口
-│   ├── models.ts                                # Zod Schema 与 TypeScript 类型
-│   ├── taste_kernel.ts                          # 三层品味透镜 + Surface Mode 引擎
-│   ├── playbooks.ts                             # 端专属 + Impeccable + Unslop 剧本
-│   ├── web_driver.ts                            # Playwright 探针 + 运行时 AI 味/审美检测 + 系统 Chrome 回退
-│   ├── code_bridge.ts                           # 源码静态 AI 味扫描 + 可选 impeccable CLI 桥接
-│   ├── visual_probes.ts                         # 纯 JS pngjs 无 DOM 像素探针 (diff / contrast / crop)
-│   ├── linter.ts                                # Critique 质量检查器 (防废话 + 证据链 + 有意取舍保护)
-│   ├── ledger.ts                                # 持久化会话账本
-│   ├── reporter.ts                              # 双视图报告生成器 (含审美/AI味卡片)
-│   └── setup_cmd.ts                             # 一键 Skill (含 agy) + Chromium 配置
-├── skill/                                       # 通用 Agent Skill (SKILL.md + references)
-├── demo/flawed_saas.html                        # 端到端体验 + AI 味演练页面
-├── tests/ux_critic.test.ts                      # Node 内置测试套件
-└── .ux-critic.example.toml                      # Layer 3 项目品味契约模板
-```
 
 ## Credits
 - Holistic aesthetic surface modes & design vocabulary inspired by [pbakaus/impeccable](https://github.com/pbakaus/impeccable) (Apache 2.0).
