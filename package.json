@@ -23,7 +23,7 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json && chmod +x dist/cli.js",
-    "prepare": "npm run build",
+    "prepublishOnly": "npm run build && npm test",
     "test": "npm run build && tsc -p tsconfig.test.json && node --test .test-dist/tests/ux_critic.test.js",
     "typecheck": "tsc --noEmit -p tsconfig.test.json"
   },
