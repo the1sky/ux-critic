@@ -13,8 +13,7 @@
 ### 方式 1：`npm install -g` 直接安装（推荐）
 
 ```bash
-npm install -g github:the1sky/ux-critic
-ux-critic setup
+npm install -g github:the1sky/ux-critic && ux-critic setup
 ```
 
 > - `ux-critic setup` 会自动将 `ux-critic` Agent Skill 安装到 `~/.agents/skills/ux-critic`（并自动检测 `~/.codex` / `~/.claude` / `~/.cursor`），同时按需安装 Playwright Chromium。
