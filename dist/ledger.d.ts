@@ -1,5 +1,5 @@
 /** Persistent JSON-backed session evidence ledger. */
-import { AestheticAssessment, AiSlopAssessment, AuditSession, Finding, ProductContext, ProjectTasteContract, StepRecord } from "./models.js";
+import { AestheticAssessment, AiSlopAssessment, AuditSession, CopyAuditAssessment, Finding, ProductContext, ProjectTasteContract, StepRecord } from "./models.js";
 export declare const DEFAULT_SESSIONS_DIR = ".ux-critic-sessions";
 export declare class SessionLedger {
     readonly rootDir: string;
@@ -20,5 +20,6 @@ export declare class SessionLedger {
     appendCodeProbe(sessionId: string, probeData: Record<string, unknown>): AuditSession;
     setAestheticAssessment(sessionId: string, assessment: AestheticAssessment): AuditSession;
     setAiSlopAssessment(sessionId: string, assessment: AiSlopAssessment): AuditSession;
+    setCopyAssessment(sessionId: string, assessment: CopyAuditAssessment): AuditSession;
     listSessions(): Array<Record<string, string | number>>;
 }

@@ -42,6 +42,12 @@ const STATIC_RULES = [
         pattern: /(?:全面赋能|数字化.*闭环|下一代|无缝集成|重塑未来|智能引擎|\bsupercharge\b|\bunlock the power\b|\bseamless(?:ly)?\b|\brevolutionize\b|\bnext-gen\b|\bgame-changer\b|\bai-powered\b)/i,
     },
     {
+        id: "COPY-BOTSPLAINING",
+        track: "copy_redundancy",
+        label: "疑似 Botsplaining 废话说明（在这里您可以/点击下方即可/Use this page to 等）",
+        pattern: /(?:在这里(?:您)?可以|点击(?:下方|此处|按钮)即可|欢迎来到|帮助您(?:快速|高效)|click\s+(?:here|below)\s+to|use\s+this\s+(?:page|section|button|panel)\s+to|get\s+started\s+by\s+clicking)/i,
+    },
+    {
         id: "AESTHETIC-OUTLINE-NONE",
         track: "aesthetic",
         label: "粗暴移除焦点环 (outline: none / outline-none)",

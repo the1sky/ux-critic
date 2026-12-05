@@ -170,6 +170,12 @@ export function buildPlaybook(context) {
         title: "AI 味专项检测与换名测试 (Swap Test)",
         how: "结合 `ai_slop_signals` 探针与截图逐项核查紫蓝发光渐变、卡片套卡片、大写 eyebrow、`01 //` 装饰编号、假 LIVE 绿点、Emoji 充当图标、AI 营销套话；再做 Swap Test（把品牌名换成竞品名是否毫无违和感），执行 `ux-critic assess unslop` 记录结论与分步去 AI 味建议。",
         look_for: "千篇一律的 AI 模板结构、过度装饰的无信息槽位、中英文自嗨空话（赋能/闭环/Seamless/Supercharge）、换个 Logo 就能冒充任何产品。",
+    }, {
+        id: "COPY-DELETE-TEST",
+        stage: "Stage 1: Copy Economy & Redundancy (Delete Test)",
+        title: "重复与非必要文字体检（删字测试）",
+        how: "结合 `copy_redundancy_signals` 探针与界面逐句做「删字测试」：若把某句副标题、说明文案、caption 或标签删掉，用户依然不会迷茫或犯错，即判为冗余文字并列出「原文 → 删/改后」清单；同时严守底线，绝不建议删除必要的表单 label、高危后果说明与格式约束。",
+        look_for: "副标题复读主标题（Echo Subtitle）、解释显而易见按钮的 Botsplaining 废话（在这里您可以/点击下方即可）、Label 与 Placeholder 机械复读、同屏重复说明文案、无信息增量的中英双语硬拼标签。",
     });
     return items;
 }

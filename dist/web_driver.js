@@ -429,6 +429,126 @@ const DOM_TELEMETRY_SCRIPT = `
     chromatic_accent_buckets: chromaticAccents.size,
   };
 
+  // --- Copy Redundancy & Unnecessary Text (Delete Test) Runtime Probe ---
+  function textTokens(str) {
+    const clean = (str || '').toLowerCase().replace(/[\\s\\p{P}\\p{S}]+/gu, ' ').trim();
+    const tokens = new Set();
+    for (const word of clean.split(' ')) {
+      if (!word) continue;
+      if (/^[a-z0-9]+$/.test(word)) {
+        if (word.length >= 3) tokens.add(word);
+      } else {
+        // CJK bigrams for accurate Chinese semantic overlap
+        for (let i = 0; i < word.length - 1; i++) {
+          tokens.add(word.slice(i, i + 2));
+        }
+      }
+    }
+    return tokens;
+  }
+
+  function tokenOverlap(aStr, bStr) {
+    const a = textTokens(aStr);
+    const b = textTokens(bStr);
+    if (a.size < 2 || b.size < 2) return 0;
+    let common = 0;
+    for (const t of a) {
+      if (b.has(t)) common += 1;
+    }
+    return common / Math.min(a.size, b.size);
+  }
+
+  const echoSubtitles = [];
+  const headingEls = Array.from(document.querySelectorAll('h1, h2, h3')).filter(isVisible);
+  for (const hEl of headingEls.slice(0, 12)) {
+    const hText = (hEl.innerText || '').trim();
+    const next = hEl.nextElementSibling;
+    if (next && isVisible(next) && /^(P|DIV|SPAN)$/.test(next.tagName)) {
+      const subText = (next.innerText || '').trim().split('\\n')[0].trim();
+      if (subText.length >= 8 && subText.length <= 160) {
+        const overlap = tokenOverlap(hText, subText);
+        if (overlap >= 0.4 && echoSubtitles.length < 8) {
+          echoSubtitles.push({
+            heading: hText.slice(0, 60),
+            subtitle: subText.slice(0, 90),
+            selector: selectorHint(next),
+            overlap_ratio: Math.round(overlap * 100) / 100,
+          });
+        }
+      }
+    }
+  }
+
+  const botsplainingRe = /(?:在这里(?:您)?(?:可以|无缝|高效)|点击(?:下方|此处|按钮)即可|欢迎来到|帮助您(?:快速|高效)|请点击下方|click\\s+(?:here|below)\\s+to|use\\s+this\\s+(?:page|section|button|panel)\\s+to|welcome\\s+to|effortlessly\\s+manage|get\\s+started\\s+by\\s+clicking)/i;
+  const botsplainingPhrases = [];
+  const copyCounts = new Map();
+  const copySelectors = new Map();
+
+  for (const el of allEls.slice(0, 600)) {
+    if (el.children.length > 0) continue;
+    const txt = (el.innerText || '').trim().replace(/\\s+/g, ' ');
+    if (!txt || txt.length < 6) continue;
+    if (botsplainingRe.test(txt) && botsplainingPhrases.length < 10) {
+      botsplainingPhrases.push({ selector: selectorHint(el), text: txt.slice(0, 100) });
+    }
+    if (txt.length >= 8 && txt.length <= 120 && !/^\\d+[\\s/:-]\\d+/.test(txt)) {
+      const key = txt.toLowerCase();
+      copyCounts.set(key, (copyCounts.get(key) || 0) + 1);
+      if (!copySelectors.has(key)) copySelectors.set(key, { text: txt, selector: selectorHint(el) });
+    }
+  }
+
+  const duplicateCopyBlocks = [];
+  for (const [key, count] of copyCounts.entries()) {
+    if (count >= 2 && duplicateCopyBlocks.length < 8) {
+      const info = copySelectors.get(key);
+      duplicateCopyBlocks.push({ text: info.text, count, first_selector: info.selector });
+    }
+  }
+
+  const labelPlaceholderEchoes = [];
+  for (const inp of inputs) {
+    const ph = (inp.getAttribute('placeholder') || '').trim();
+    if (!ph) continue;
+    let labelText = '';
+    if (inp.id) {
+      const lbl = document.querySelector('label[for="' + CSS.escape(inp.id) + '"]');
+      if (lbl) labelText = (lbl.innerText || '').trim();
+    }
+    if (!labelText) {
+      const wrapped = inp.closest('label');
+      if (wrapped) labelText = (wrapped.innerText || '').trim();
+    }
+    if (!labelText) continue;
+    const cleanLbl = labelText.replace(/[*:：\\s]+/g, '').toLowerCase();
+    const cleanPh = ph.replace(/^(?:请?输入(?:您的)?|请?填写(?:您的)?|enter\\s+(?:your\\s+)?|type\\s+(?:your\\s+)?)/i, '').replace(/[.。…\\s]+$/g, '').toLowerCase();
+    if (cleanLbl.length >= 2 && (cleanPh === cleanLbl || cleanPh.includes(cleanLbl))) {
+      labelPlaceholderEchoes.push({
+        selector: selectorHint(inp),
+        label: labelText.slice(0, 40),
+        placeholder: ph.slice(0, 60),
+      });
+    }
+  }
+
+  let redundancyScore = 0;
+  if (echoSubtitles.length > 0) redundancyScore += 25;
+  if (botsplainingPhrases.length >= 2) redundancyScore += 30;
+  else if (botsplainingPhrases.length === 1) redundancyScore += 18;
+  if (duplicateCopyBlocks.length > 0) redundancyScore += 20;
+  if (labelPlaceholderEchoes.length > 0) redundancyScore += 15;
+  redundancyScore = Math.min(100, redundancyScore);
+
+  const copyRedundancySignals = {
+    redundancy_score_raw: redundancyScore,
+    bloat_level_hint:
+      redundancyScore >= 55 ? 'severe' : redundancyScore >= 30 ? 'bloated' : redundancyScore > 0 ? 'mild' : 'lean',
+    echo_subtitles: echoSubtitles,
+    botsplaining_phrases: botsplainingPhrases,
+    label_placeholder_echoes: labelPlaceholderEchoes,
+    duplicate_copy_blocks: duplicateCopyBlocks,
+  };
+
   return {
     title: document.title,
     url: window.location.href,
@@ -455,6 +575,7 @@ const DOM_TELEMETRY_SCRIPT = `
     },
     ai_slop_signals: aiSlopSignals,
     aesthetic_signals: aestheticSignals,
+    copy_redundancy_signals: copyRedundancySignals,
   };
 }
 `;
@@ -701,6 +822,20 @@ export async function runWebProbe(options) {
             const aes = telemetry.aesthetic_signals;
             if (aes && aes.chromatic_accent_buckets >= 4) {
                 autoRedFlags.push(`[${vpName}][aesthetic] 页面高饱和强调色过多（${aes.chromatic_accent_buckets} 类色相），疑似色彩缺乏克制与主次`);
+            }
+            const copySig = telemetry.copy_redundancy_signals;
+            if (copySig && copySig.redundancy_score_raw >= 15) {
+                const copyHits = [];
+                if (copySig.echo_subtitles?.length)
+                    copyHits.push(`副标题复读主标题(${copySig.echo_subtitles.length})`);
+                if (copySig.botsplaining_phrases?.length)
+                    copyHits.push(`Botsplaining 废话(${copySig.botsplaining_phrases.length})`);
+                if (copySig.label_placeholder_echoes?.length) {
+                    copyHits.push(`Label/Placeholder 复读(${copySig.label_placeholder_echoes.length})`);
+                }
+                if (copySig.duplicate_copy_blocks?.length)
+                    copyHits.push(`同屏重复文案(${copySig.duplicate_copy_blocks.length})`);
+                autoRedFlags.push(`[${vpName}][copy_redundancy] 文案冗余初筛分 ${copySig.redundancy_score_raw}/100 (${copySig.bloat_level_hint})：命中 ${copyHits.join("、")}`);
             }
             if (consoleErrors.length > 0 || pageErrors.length > 0 || failedRequests.length > 0) {
                 autoRedFlags.push(`[${vpName}] 运行时异常: ${consoleErrors.length} console errors, ${pageErrors.length} page errors, ${failedRequests.length} HTTP>=400`);

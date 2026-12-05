@@ -130,7 +130,9 @@ export function discoverCompanionSkills(homeDir, cwd) {
         return null;
     };
     const imp = findFirst(["impeccable"]);
-    const uns = findFirst(["unslop", "unslop-ui", "ui-unslop", "unslop-anything"]);
+    const uns = findFirst(["unslop", "ui-unslop", "unslop-anything"]);
+    const unsUi = findFirst(["unslop-ui"]);
+    const uxw = findFirst(["ux-writing", "ux-writing-skill", "stop-slop-zh", "stop-slop"]);
     return {
         impeccable: imp
             ? {
@@ -150,13 +152,39 @@ export function discoverCompanionSkills(homeDir, cwd) {
                 installed: true,
                 skill_name: uns.name,
                 skill_path: uns.filePath,
-                action_required: `MUST load native skill '${uns.name}' (${uns.filePath}) for AI-slop audit (Swap Test) AND de-slop remediation passes before editing UI code.`,
+                action_required: `MUST load native skill '${uns.name}' (${uns.filePath}) for visual AI-slop audit (Swap Test) AND 9-pass de-slop remediation before editing UI code.`,
             }
             : {
                 installed: false,
                 skill_name: null,
                 skill_path: null,
                 action_required: "Not installed locally — fall back to built-in references/aesthetic_and_unslop.md.",
+            },
+        unslop_ui: unsUi
+            ? {
+                installed: true,
+                skill_name: unsUi.name,
+                skill_path: unsUi.filePath,
+                action_required: `MUST load native skill '${unsUi.name}' (${unsUi.filePath}) for surgical removal of redundant UI copy, repeated subtitles, botsplaining, and decorative labels.`,
+            }
+            : {
+                installed: false,
+                skill_name: null,
+                skill_path: null,
+                action_required: "Optional (install felipebasurto/unslop-ui for dedicated UI copy pruning) — fall back to built-in Delete Test rules.",
+            },
+        ux_writing: uxw
+            ? {
+                installed: true,
+                skill_name: uxw.name,
+                skill_path: uxw.filePath,
+                action_required: `MUST load native skill '${uxw.name}' (${uxw.filePath}) when rewriting or tightening UI microcopy and error/empty-state text.`,
+            }
+            : {
+                installed: false,
+                skill_name: null,
+                skill_path: null,
+                action_required: "Optional (install content-designer/ux-writing-skill or stop-slop-zh) — fall back to built-in Delete Test & microcopy rubric.",
             },
     };
 }

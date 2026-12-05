@@ -8,6 +8,7 @@ export const CategorySchema = z.enum([
     "visual_craft",
     "aesthetic",
     "ai_slop",
+    "copy_redundancy",
     "interaction_feedback",
     "microcopy",
     "cognitive_load",
@@ -127,6 +128,23 @@ export const AiSlopAssessmentSchema = z.object({
     summary_advice: z.string().min(10),
     updated_at: z.string().default(() => new Date().toISOString()),
 });
+export const CopyCutCandidateSchema = z.object({
+    location: z.string().min(2),
+    original: z.string().min(2),
+    action: z.enum(["delete", "trim", "merge"]),
+    suggested: z.string().default(""),
+    why_unnecessary: z.string().min(6),
+});
+export const CopyAuditAssessmentSchema = z.object({
+    bloat_level: z.enum(["lean", "mild", "bloated", "severe"]),
+    summary_verdict: z.string().min(10),
+    cut_candidates: z.array(CopyCutCandidateSchema).default([]),
+    preserved_critical_copy: z
+        .array(z.string())
+        .default([])
+        .describe("Critical labels, risk warnings, or format constraints intentionally kept intact."),
+    updated_at: z.string().default(() => new Date().toISOString()),
+});
 export const AuditSessionSchema = z.object({
     session_id: z.string(),
     created_at: z.string().default(() => new Date().toISOString()),
@@ -139,4 +157,5 @@ export const AuditSessionSchema = z.object({
     code_probes: z.array(z.record(z.string(), z.unknown())).default([]),
     aesthetic_assessment: AestheticAssessmentSchema.nullable().default(null),
     ai_slop_assessment: AiSlopAssessmentSchema.nullable().default(null),
+    copy_assessment: CopyAuditAssessmentSchema.nullable().default(null),
 });

@@ -60,6 +60,7 @@ export function buildReportJson(session: AuditSession): Record<string, any> {
     active_taste_lens: lens,
     aesthetic_assessment: session.aesthetic_assessment,
     ai_slop_assessment: session.ai_slop_assessment,
+    copy_assessment: session.copy_assessment,
     lint_status: lint,
     summary: {
       total_findings: sortedFindings.length,
@@ -171,6 +172,37 @@ export function renderReportMarkdown(session: AuditSession): string {
       lines.push(`- **建议改造顺序 (Unslop Passes)**: ${u.recommended_passes.map((p) => `\`${p}\``).join(" → ")}`);
     }
     lines.push(`- **总体去味建议**: ${u.summary_advice}`);
+    lines.push("");
+  }
+
+  // Dedicated Copy Economy / Redundancy (Delete Test) Assessment Card
+  if (session.copy_assessment) {
+    const c = session.copy_assessment;
+    const bloatBadge: Record<string, string> = {
+      lean: "🟢 LEAN（精炼克制）",
+      mild: "🟡 MILD（轻度冗余）",
+      bloated: "🟠 BLOATED（明显啰嗦/复读）",
+      severe: "🔴 SEVERE（重度 Botsplaining / 废话堆砌）",
+    };
+    lines.push("## ✍️ 文字精简与去冗余体检（删字测试 / Delete Test）");
+    lines.push("");
+    lines.push(`- **文案冗余等级**: ${bloatBadge[c.bloat_level] ?? c.bloat_level}`);
+    lines.push(`- **整体判断**: ${c.summary_verdict}`);
+    if (c.cut_candidates.length > 0) {
+      lines.push("");
+      lines.push("| 位置 | 原文 | 建议动作 | 删/改后 | 为什么非必要 |");
+      lines.push("| :--- | :--- | :--- | :--- | :--- |");
+      for (const item of c.cut_candidates) {
+        const sug = item.action === "delete" && !item.suggested ? "*(直接删除)*" : item.suggested.replaceAll("|", "/");
+        lines.push(
+          `| ${item.location.replaceAll("|", "/")} | ${item.original.replaceAll("|", "/")} | \`${item.action}\` | ${sug} | ${item.why_unnecessary.replaceAll("|", "/")} |`,
+        );
+      }
+    }
+    if (c.preserved_critical_copy.length > 0) {
+      lines.push("");
+      lines.push(`- **已保护的必要安心信息（切勿误删）**: ${c.preserved_critical_copy.join("；")}`);
+    }
     lines.push("");
   }
 

@@ -6,7 +6,7 @@ export declare const SurfaceModeSchema: z.ZodEnum<["auto", "persuade", "operate"
 export type SurfaceMode = z.infer<typeof SurfaceModeSchema>;
 export declare const SeveritySchema: z.ZodEnum<["P0_BLOCKER", "P1_FRICTION", "P2_CRAFT", "NITPICK"]>;
 export type Severity = z.infer<typeof SeveritySchema>;
-export declare const CategorySchema: z.ZodEnum<["clarity", "visual_craft", "aesthetic", "ai_slop", "interaction_feedback", "microcopy", "cognitive_load", "edge_case", "responsive", "accessibility"]>;
+export declare const CategorySchema: z.ZodEnum<["clarity", "visual_craft", "aesthetic", "ai_slop", "copy_redundancy", "interaction_feedback", "microcopy", "cognitive_load", "edge_case", "responsive", "accessibility"]>;
 export type Category = z.infer<typeof CategorySchema>;
 export declare const ContextAxesSchema: z.ZodObject<{
     user_expertise: z.ZodDefault<z.ZodNumber>;
@@ -262,7 +262,7 @@ export type Recommendation = z.infer<typeof RecommendationSchema>;
 export declare const FindingSchema: z.ZodObject<{
     id: z.ZodString;
     severity: z.ZodEnum<["P0_BLOCKER", "P1_FRICTION", "P2_CRAFT", "NITPICK"]>;
-    category: z.ZodEnum<["clarity", "visual_craft", "aesthetic", "ai_slop", "interaction_feedback", "microcopy", "cognitive_load", "edge_case", "responsive", "accessibility"]>;
+    category: z.ZodEnum<["clarity", "visual_craft", "aesthetic", "ai_slop", "copy_redundancy", "interaction_feedback", "microcopy", "cognitive_load", "edge_case", "responsive", "accessibility"]>;
     taste_principle: z.ZodString;
     viewport: z.ZodDefault<z.ZodString>;
     context_link: z.ZodDefault<z.ZodString>;
@@ -316,7 +316,7 @@ export declare const FindingSchema: z.ZodObject<{
     id: string;
     viewport: string;
     severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
-    category: "ai_slop" | "aesthetic" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
+    category: "ai_slop" | "aesthetic" | "copy_redundancy" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
     taste_principle: string;
     context_link: string;
     evidence: {
@@ -342,7 +342,7 @@ export declare const FindingSchema: z.ZodObject<{
 }, {
     id: string;
     severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
-    category: "ai_slop" | "aesthetic" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
+    category: "ai_slop" | "aesthetic" | "copy_redundancy" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
     taste_principle: string;
     evidence: {
         repro_steps?: string[] | undefined;
@@ -429,6 +429,76 @@ export declare const AiSlopAssessmentSchema: z.ZodObject<{
     recommended_passes?: string[] | undefined;
 }>;
 export type AiSlopAssessment = z.infer<typeof AiSlopAssessmentSchema>;
+export declare const CopyCutCandidateSchema: z.ZodObject<{
+    location: z.ZodString;
+    original: z.ZodString;
+    action: z.ZodEnum<["delete", "trim", "merge"]>;
+    suggested: z.ZodDefault<z.ZodString>;
+    why_unnecessary: z.ZodString;
+}, "strip", z.ZodTypeAny, {
+    action: "trim" | "delete" | "merge";
+    location: string;
+    original: string;
+    suggested: string;
+    why_unnecessary: string;
+}, {
+    action: "trim" | "delete" | "merge";
+    location: string;
+    original: string;
+    why_unnecessary: string;
+    suggested?: string | undefined;
+}>;
+export type CopyCutCandidate = z.infer<typeof CopyCutCandidateSchema>;
+export declare const CopyAuditAssessmentSchema: z.ZodObject<{
+    bloat_level: z.ZodEnum<["lean", "mild", "bloated", "severe"]>;
+    summary_verdict: z.ZodString;
+    cut_candidates: z.ZodDefault<z.ZodArray<z.ZodObject<{
+        location: z.ZodString;
+        original: z.ZodString;
+        action: z.ZodEnum<["delete", "trim", "merge"]>;
+        suggested: z.ZodDefault<z.ZodString>;
+        why_unnecessary: z.ZodString;
+    }, "strip", z.ZodTypeAny, {
+        action: "trim" | "delete" | "merge";
+        location: string;
+        original: string;
+        suggested: string;
+        why_unnecessary: string;
+    }, {
+        action: "trim" | "delete" | "merge";
+        location: string;
+        original: string;
+        why_unnecessary: string;
+        suggested?: string | undefined;
+    }>, "many">>;
+    preserved_critical_copy: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+    updated_at: z.ZodDefault<z.ZodString>;
+}, "strip", z.ZodTypeAny, {
+    updated_at: string;
+    bloat_level: "mild" | "lean" | "bloated" | "severe";
+    summary_verdict: string;
+    cut_candidates: {
+        action: "trim" | "delete" | "merge";
+        location: string;
+        original: string;
+        suggested: string;
+        why_unnecessary: string;
+    }[];
+    preserved_critical_copy: string[];
+}, {
+    bloat_level: "mild" | "lean" | "bloated" | "severe";
+    summary_verdict: string;
+    updated_at?: string | undefined;
+    cut_candidates?: {
+        action: "trim" | "delete" | "merge";
+        location: string;
+        original: string;
+        why_unnecessary: string;
+        suggested?: string | undefined;
+    }[] | undefined;
+    preserved_critical_copy?: string[] | undefined;
+}>;
+export type CopyAuditAssessment = z.infer<typeof CopyAuditAssessmentSchema>;
 export declare const AuditSessionSchema: z.ZodObject<{
     session_id: z.ZodString;
     created_at: z.ZodDefault<z.ZodString>;
@@ -602,7 +672,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
     findings: z.ZodDefault<z.ZodArray<z.ZodObject<{
         id: z.ZodString;
         severity: z.ZodEnum<["P0_BLOCKER", "P1_FRICTION", "P2_CRAFT", "NITPICK"]>;
-        category: z.ZodEnum<["clarity", "visual_craft", "aesthetic", "ai_slop", "interaction_feedback", "microcopy", "cognitive_load", "edge_case", "responsive", "accessibility"]>;
+        category: z.ZodEnum<["clarity", "visual_craft", "aesthetic", "ai_slop", "copy_redundancy", "interaction_feedback", "microcopy", "cognitive_load", "edge_case", "responsive", "accessibility"]>;
         taste_principle: z.ZodString;
         viewport: z.ZodDefault<z.ZodString>;
         context_link: z.ZodDefault<z.ZodString>;
@@ -656,7 +726,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
         id: string;
         viewport: string;
         severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
-        category: "ai_slop" | "aesthetic" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
+        category: "ai_slop" | "aesthetic" | "copy_redundancy" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
         taste_principle: string;
         context_link: string;
         evidence: {
@@ -682,7 +752,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
     }, {
         id: string;
         severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
-        category: "ai_slop" | "aesthetic" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
+        category: "ai_slop" | "aesthetic" | "copy_redundancy" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
         taste_principle: string;
         evidence: {
             repro_steps?: string[] | undefined;
@@ -768,6 +838,55 @@ export declare const AuditSessionSchema: z.ZodObject<{
         direction_anchor?: string | undefined;
         recommended_passes?: string[] | undefined;
     }>>>;
+    copy_assessment: z.ZodDefault<z.ZodNullable<z.ZodObject<{
+        bloat_level: z.ZodEnum<["lean", "mild", "bloated", "severe"]>;
+        summary_verdict: z.ZodString;
+        cut_candidates: z.ZodDefault<z.ZodArray<z.ZodObject<{
+            location: z.ZodString;
+            original: z.ZodString;
+            action: z.ZodEnum<["delete", "trim", "merge"]>;
+            suggested: z.ZodDefault<z.ZodString>;
+            why_unnecessary: z.ZodString;
+        }, "strip", z.ZodTypeAny, {
+            action: "trim" | "delete" | "merge";
+            location: string;
+            original: string;
+            suggested: string;
+            why_unnecessary: string;
+        }, {
+            action: "trim" | "delete" | "merge";
+            location: string;
+            original: string;
+            why_unnecessary: string;
+            suggested?: string | undefined;
+        }>, "many">>;
+        preserved_critical_copy: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+        updated_at: z.ZodDefault<z.ZodString>;
+    }, "strip", z.ZodTypeAny, {
+        updated_at: string;
+        bloat_level: "mild" | "lean" | "bloated" | "severe";
+        summary_verdict: string;
+        cut_candidates: {
+            action: "trim" | "delete" | "merge";
+            location: string;
+            original: string;
+            suggested: string;
+            why_unnecessary: string;
+        }[];
+        preserved_critical_copy: string[];
+    }, {
+        bloat_level: "mild" | "lean" | "bloated" | "severe";
+        summary_verdict: string;
+        updated_at?: string | undefined;
+        cut_candidates?: {
+            action: "trim" | "delete" | "merge";
+            location: string;
+            original: string;
+            why_unnecessary: string;
+            suggested?: string | undefined;
+        }[] | undefined;
+        preserved_critical_copy?: string[] | undefined;
+    }>>>;
 }, "strip", z.ZodTypeAny, {
     created_at: string;
     updated_at: string;
@@ -826,7 +945,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
         id: string;
         viewport: string;
         severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
-        category: "ai_slop" | "aesthetic" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
+        category: "ai_slop" | "aesthetic" | "copy_redundancy" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
         taste_principle: string;
         context_link: string;
         evidence: {
@@ -872,6 +991,19 @@ export declare const AuditSessionSchema: z.ZodObject<{
         direction_anchor: string;
         recommended_passes: string[];
         summary_advice: string;
+    } | null;
+    copy_assessment: {
+        updated_at: string;
+        bloat_level: "mild" | "lean" | "bloated" | "severe";
+        summary_verdict: string;
+        cut_candidates: {
+            action: "trim" | "delete" | "merge";
+            location: string;
+            original: string;
+            suggested: string;
+            why_unnecessary: string;
+        }[];
+        preserved_critical_copy: string[];
     } | null;
 }, {
     session_id: string;
@@ -930,7 +1062,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
     findings?: {
         id: string;
         severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
-        category: "ai_slop" | "aesthetic" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
+        category: "ai_slop" | "aesthetic" | "copy_redundancy" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
         taste_principle: string;
         evidence: {
             repro_steps?: string[] | undefined;
@@ -977,6 +1109,19 @@ export declare const AuditSessionSchema: z.ZodObject<{
         tells_detected?: string[] | undefined;
         direction_anchor?: string | undefined;
         recommended_passes?: string[] | undefined;
+    } | null | undefined;
+    copy_assessment?: {
+        bloat_level: "mild" | "lean" | "bloated" | "severe";
+        summary_verdict: string;
+        updated_at?: string | undefined;
+        cut_candidates?: {
+            action: "trim" | "delete" | "merge";
+            location: string;
+            original: string;
+            why_unnecessary: string;
+            suggested?: string | undefined;
+        }[] | undefined;
+        preserved_critical_copy?: string[] | undefined;
     } | null | undefined;
 }>;
 export type AuditSession = z.infer<typeof AuditSessionSchema>;

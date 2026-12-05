@@ -33,6 +33,7 @@ export interface ActiveTasteLens {
     resolved_surface_mode: Exclude<SurfaceMode, "auto">;
     surface_mode_guidance: (typeof SURFACE_MODE_PROFILES)[Exclude<SurfaceMode, "auto">];
     ai_slop_calibration_note: string;
+    copy_economy_guidance: string;
     axes_summary: Record<string, string>;
     dimension_weights: Record<string, number>;
     layer1_universal_hygiene: typeof UNIVERSAL_HYGIENE_RULES;

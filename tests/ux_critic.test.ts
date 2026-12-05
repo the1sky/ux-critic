@@ -363,13 +363,26 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
       assert.ok(slop.ai_buzzwords.length >= 3);
       assert.ok(desktopTel.aesthetic_signals.chromatic_accent_buckets >= 3);
 
-      // 2b. Static code detect on demo/flawed_saas.html
+      // Verify runtime Copy Economy & Redundancy (Delete Test) probe caught demo copy bloat!
+      const copySig = desktopTel.copy_redundancy_signals;
+      assert.ok(copySig, "Expected copy_redundancy_signals in desktop telemetry");
+      assert.ok(copySig.redundancy_score_raw >= 30, `Expected high copy redundancy score, got ${copySig.redundancy_score_raw}`);
+      assert.ok(copySig.echo_subtitles.length >= 1, "Expected echo subtitle under H1 to be caught");
+      assert.ok(copySig.botsplaining_phrases.length >= 1, "Expected botsplaining filler phrase to be caught");
+      assert.ok(copySig.label_placeholder_echoes.length >= 1, "Expected label/placeholder echo to be caught");
+      assert.ok(copySig.duplicate_copy_blocks.length >= 1, "Expected duplicated card copy blocks to be caught");
+
+      // 2b. Static code detect on demo/flawed_saas.html (including COPY-BOTSPLAINING)
       const rCode = runCli(["--sessions-dir", sessionsDir, "code", "detect", sid, "--src", DEMO_HTML]);
       assert.equal(rCode.status, 0, rCode.stderr);
       const codeData = JSON.parse(rCode.stdout);
-      assert.ok(codeData.builtin_static_findings_count >= 3);
+      assert.ok(codeData.builtin_static_findings_count >= 4);
+      assert.ok(
+        codeData.matches.some((f: { rule_id: string }) => f.rule_id === "COPY-BOTSPLAINING"),
+        "Expected COPY-BOTSPLAINING static rule match",
+      );
 
-      // 2c. Record Impeccable Aesthetic & Unslop AI-Slop assessment cards
+      // 2c. Record Impeccable Aesthetic, Unslop AI-Slop & Copy Redundancy assessment cards
       const rAes = runCli([
         "--sessions-dir",
         sessionsDir,
@@ -405,6 +418,37 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
         }),
       ]);
       assert.equal(rUnslop.status, 0, rUnslop.stderr);
+
+      const rCopy = runCli([
+        "--sessions-dir",
+        sessionsDir,
+        "assess",
+        "copy",
+        sid,
+        "--json",
+        JSON.stringify({
+          bloat_level: "severe",
+          summary_verdict: "页面存在明显的复读机副标题、保姆式点击提示与卡片重复说明，建议直接砍掉冗余副标与重复引导句。",
+          cut_candidates: [
+            {
+              location: "Hero H1 下方副标题",
+              original: "项目管理工作台：在这里您可以集中管理项目进度并查看任务工作台",
+              action: "delete",
+              suggested: "",
+              why_unnecessary: "与主标题「项目管理工作台」高度同义复读，删掉不损失任何信息。",
+            },
+            {
+              location: "负责人邮箱输入框 placeholder",
+              original: "请输入负责人邮箱",
+              action: "trim",
+              suggested: "name@company.com",
+              why_unnecessary: "复读上方 label；改为格式示例更有用，同时保留可见 label 不误删。",
+            },
+          ],
+          preserved_critical_copy: ["负责人邮箱可见 <label>", "高风险删除确认提示"],
+        }),
+      ]);
+      assert.equal(rCopy.status, 0, rCopy.stderr);
 
       // 3. Computer Use step record reusing captured screenshots
       const beforeImg = desktopTorture.submit_feedback_torture.before_screenshot as string;
@@ -476,6 +520,8 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
       assert.match(mdText, /整体审美诊断/);
       assert.match(mdText, /AI 味专项体检/);
       assert.match(mdText, /Swap Test/);
+      assert.match(mdText, /文字精简与去冗余体检/);
+      assert.match(mdText, /name@company\.com/);
       assert.match(mdText, /UX-001/);
       assert.match(mdText, /Quick Win/);
     } finally {
@@ -505,7 +551,8 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
       assert.equal(data.platform, "web");
       assert.equal(data.surface_mode, "operate");
       assert.ok(data.ai_slop_overview.slop_score_raw >= 50);
-      assert.ok(data.code_probe_summary.builtin_static_findings_count >= 3);
+      assert.ok(data.copy_redundancy_overview.redundancy_score_raw >= 30);
+      assert.ok(data.code_probe_summary.builtin_static_findings_count >= 4);
       assert.ok(fs.existsSync(data.reports.markdown));
 
       // Follow-up commands omit session_id and automatically target latest session!
@@ -528,7 +575,7 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
     }
   });
 
-  it("discovers locally installed impeccable and unslop companion skills for mandatory handoff", () => {
+  it("discovers all 4 independent companion skills (impeccable, unslop, unslop-ui, ux-writing)", () => {
     const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), "ux-critic-companion-"));
     const fakeCwd = fs.mkdtempSync(path.join(os.tmpdir(), "ux-critic-cwd-"));
     try {
@@ -536,23 +583,38 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
       const absent = discoverCompanionSkills(fakeHome, fakeCwd);
       assert.equal(absent.impeccable.installed, false);
       assert.equal(absent.unslop.installed, false);
+      assert.equal(absent.unslop_ui.installed, false);
+      assert.equal(absent.ux_writing.installed, false);
 
-      // Install native impeccable + unslop-ui into Antigravity global skills dir
+      // Install all 4 companion skills across global & workspace dirs
       const impPath = path.join(fakeHome, ".gemini", "config", "skills", "impeccable", "SKILL.md");
-      const unsPath = path.join(fakeHome, ".gemini", "config", "skills", "unslop-ui", "SKILL.md");
-      fs.mkdirSync(path.dirname(impPath), { recursive: true });
-      fs.mkdirSync(path.dirname(unsPath), { recursive: true });
-      fs.writeFileSync(impPath, "# impeccable\n");
-      fs.writeFileSync(unsPath, "# unslop-ui\n");
+      const unsPath = path.join(fakeHome, ".gemini", "config", "skills", "unslop", "SKILL.md");
+      const unsUiPath = path.join(fakeHome, ".agents", "skills", "unslop-ui", "SKILL.md");
+      const uxwPath = path.join(fakeCwd, ".agents", "skills", "stop-slop-zh", "SKILL.md");
+      for (const p of [impPath, unsPath, unsUiPath, uxwPath]) {
+        fs.mkdirSync(path.dirname(p), { recursive: true });
+        fs.writeFileSync(p, `# ${path.basename(path.dirname(p))}\n`);
+      }
 
       const found = discoverCompanionSkills(fakeHome, fakeCwd);
       assert.equal(found.impeccable.installed, true);
       assert.equal(found.impeccable.skill_path, impPath);
       assert.match(found.impeccable.action_required, /MUST load native skill/);
+
       assert.equal(found.unslop.installed, true);
-      assert.equal(found.unslop.skill_name, "unslop-ui");
+      assert.equal(found.unslop.skill_name, "unslop");
       assert.equal(found.unslop.skill_path, unsPath);
       assert.match(found.unslop.action_required, /MUST load native skill/);
+
+      assert.equal(found.unslop_ui.installed, true);
+      assert.equal(found.unslop_ui.skill_name, "unslop-ui");
+      assert.equal(found.unslop_ui.skill_path, unsUiPath);
+      assert.match(found.unslop_ui.action_required, /MUST load native skill/);
+
+      assert.equal(found.ux_writing.installed, true);
+      assert.equal(found.ux_writing.skill_name, "stop-slop-zh");
+      assert.equal(found.ux_writing.skill_path, uxwPath);
+      assert.match(found.ux_writing.action_required, /MUST load native skill/);
     } finally {
       fs.rmSync(fakeHome, { recursive: true, force: true });
       fs.rmSync(fakeCwd, { recursive: true, force: true });

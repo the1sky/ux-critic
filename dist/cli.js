@@ -7,7 +7,7 @@ import { Command, InvalidArgumentError } from "commander";
 import { runCodeDetect } from "./code_bridge.js";
 import { SessionLedger } from "./ledger.js";
 import { lintFinding, lintSession } from "./linter.js";
-import { AestheticAssessmentSchema, AiSlopAssessmentSchema, ContextAxesSchema, FindingSchema, PlatformTypeSchema, ProductContextSchema, StepRecordSchema, SurfaceModeSchema, } from "./models.js";
+import { AestheticAssessmentSchema, AiSlopAssessmentSchema, ContextAxesSchema, CopyAuditAssessmentSchema, FindingSchema, PlatformTypeSchema, ProductContextSchema, StepRecordSchema, SurfaceModeSchema, } from "./models.js";
 import { buildPlaybook } from "./playbooks.js";
 import { buildReportJson, renderReportMarkdown, writeReports } from "./reporter.js";
 import { discoverCompanionSkills, installPlaywrightChromium, installSkillFiles } from "./setup_cmd.js";
@@ -96,15 +96,15 @@ function resolvePresetOrAxes(opts) {
 const program = new Command();
 program
     .name("ux-critic")
-    .description("High-taste, context-aware UX, Aesthetic (Impeccable) & AI-Slop (Unslop) audit engine.")
-    .version("0.4.2")
+    .description("High-taste, context-aware UX, Aesthetic (Impeccable), AI-Slop (Unslop) & Copy Economy audit engine.")
+    .version("0.5.0")
     .option("--sessions-dir <dir>", "Directory to store audit sessions (default: ./.ux-critic-sessions or $UX_CRITIC_SESSIONS_DIR).");
 // ---------------------------------------------------------------------------
 // audit command (1-command effortless default workflow!)
 // ---------------------------------------------------------------------------
 program
     .command("audit <target>")
-    .description("One-command audit: init session + auto Web/AI-slop/aesthetic probe + optional code scan + render report.")
+    .description("One-command audit: init session + auto Web/AI-slop/aesthetic/copy probe + optional code scan + render report.")
     .option("--preset <name>", "Quick context preset: saas | landing | console | consumer | docs")
     .option("--platform <platform>", "Platform: web | desktop | mobile | ai_native (auto-detected from target)")
     .option("--surface-mode <mode>", "Impeccable surface mode: auto | persuade | operate | read | experience", "auto")
@@ -164,6 +164,7 @@ program
     const companionSkills = discoverCompanionSkills();
     const screenshots = {};
     let aiSlopOverview = null;
+    let copyRedundancyOverview = null;
     if (webProbe?.viewports) {
         for (const [vp, vpData] of Object.entries(webProbe.viewports)) {
             screenshots[vp] = vpData.screenshots;
@@ -173,6 +174,9 @@ program
                     slop_level_hint: vpData.telemetry.ai_slop_signals.slop_level_hint,
                     ai_buzzwords: vpData.telemetry.ai_slop_signals.ai_buzzwords,
                 };
+            }
+            if (!copyRedundancyOverview && vpData.telemetry?.copy_redundancy_signals) {
+                copyRedundancyOverview = vpData.telemetry.copy_redundancy_signals;
             }
         }
     }
@@ -185,6 +189,7 @@ program
         reports: files,
         auto_red_flags: webProbe?.auto_red_flags ?? [],
         ai_slop_overview: aiSlopOverview,
+        copy_redundancy_overview: copyRedundancyOverview,
         screenshots,
         code_probe_summary: codeProbe
             ? {
@@ -195,8 +200,8 @@ program
             : null,
         playbook: platform === "web" ? undefined : buildPlaybook(updated.context),
         next_steps: [
-            "若 companion_skills 中 impeccable 或 unslop 为 installed=true，必须先读取对应 skill_path 再做审美/AI味评审与代码修复",
-            "查看 screenshots 中的截图与 auto_red_flags，按 SKILL.md 模板输出完整报告（含协同技能状态回执）",
+            "若 companion_skills 中 impeccable / unslop / unslop_ui / ux_writing 为 installed=true，必须先读取对应 skill_path 再做审美/AI味/文案精简评审与代码修复",
+            "查看 screenshots、auto_red_flags 与 copy_redundancy_overview，按 SKILL.md 模板输出完整报告（含协同技能状态回执与删字对照表）",
         ],
     });
 });
@@ -560,6 +565,23 @@ assessCmd
     const assessment = AiSlopAssessmentSchema.parse(payload);
     ledger.setAiSlopAssessment(s.session_id, assessment);
     emit({ saved: true, session_id: s.session_id, ai_slop_assessment: assessment });
+});
+assessCmd
+    .command("copy [sessionId]")
+    .description("Record Copy Economy / Redundancy (Delete Test) audit and cut-candidates table (defaults to latest session).")
+    .option("--file <path>", "Path to JSON file containing CopyAuditAssessment payload.")
+    .option("--json <payload>", "Inline JSON string containing CopyAuditAssessment payload.")
+    .action((sessionId, opts) => {
+    if (!opts.file && !opts.json) {
+        throw new Error("Provide either --file <path.json> or --json '<payload>'.");
+    }
+    const raw = opts.file ? fs.readFileSync(opts.file, "utf-8") : String(opts.json);
+    const payload = JSON.parse(raw);
+    const ledger = getLedger(program);
+    const s = ledger.load(sessionId);
+    const assessment = CopyAuditAssessmentSchema.parse(payload);
+    ledger.setCopyAssessment(s.session_id, assessment);
+    emit({ saved: true, session_id: s.session_id, copy_assessment: assessment });
 });
 // ---------------------------------------------------------------------------
 // report group

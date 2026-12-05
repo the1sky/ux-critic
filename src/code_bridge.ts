@@ -9,7 +9,7 @@ const IGNORE_DIRS = new Set(["node_modules", ".git", "dist", ".next", "build", "
 
 interface StaticRule {
   id: string;
-  track: "ai_slop" | "aesthetic";
+  track: "ai_slop" | "aesthetic" | "copy_redundancy";
   label: string;
   pattern: RegExp;
 }
@@ -50,6 +50,12 @@ const STATIC_RULES: StaticRule[] = [
     track: "ai_slop",
     label: "高频 AI 营销套话（赋能/闭环/下一代/Seamless/Supercharge 等）",
     pattern: /(?:全面赋能|数字化.*闭环|下一代|无缝集成|重塑未来|智能引擎|\bsupercharge\b|\bunlock the power\b|\bseamless(?:ly)?\b|\brevolutionize\b|\bnext-gen\b|\bgame-changer\b|\bai-powered\b)/i,
+  },
+  {
+    id: "COPY-BOTSPLAINING",
+    track: "copy_redundancy",
+    label: "疑似 Botsplaining 废话说明（在这里您可以/点击下方即可/Use this page to 等）",
+    pattern: /(?:在这里(?:您)?可以|点击(?:下方|此处|按钮)即可|欢迎来到|帮助您(?:快速|高效)|click\s+(?:here|below)\s+to|use\s+this\s+(?:page|section|button|panel)\s+to|get\s+started\s+by\s+clicking)/i,
   },
   {
     id: "AESTHETIC-OUTLINE-NONE",
@@ -131,7 +137,7 @@ export function runCodeDetect(srcDir: string): Record<string, unknown> {
 
   const matches: Array<{
     rule_id: string;
-    track: "ai_slop" | "aesthetic";
+    track: "ai_slop" | "aesthetic" | "copy_redundancy";
     label: string;
     file: string;
     line: number;

@@ -117,6 +117,12 @@ export class SessionLedger {
         this.save(session);
         return session;
     }
+    setCopyAssessment(sessionId, assessment) {
+        const session = this.load(sessionId);
+        session.copy_assessment = assessment;
+        this.save(session);
+        return session;
+    }
     listSessions() {
         if (!fs.existsSync(this.rootDir))
             return [];

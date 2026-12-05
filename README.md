@@ -1,8 +1,8 @@
 # ux-critic
 
-> **专给 AI Agent 使用的高品味「挑刺型」用户体验、整体审美（Impeccable）与去 AI 味（Unslop）审查工具**
+> **专给 AI Agent 使用的高品味「挑刺型」用户体验、整体审美（Impeccable）、去 AI 味（Unslop）与文案精简（删字测试）审查工具**
 >
-> **默认全检查，对人只需要说一句话**；既可作为独立 Agent Skill 开箱即用，也可搭配轻量纯 Node CLI 提供真实浏览器多视口截屏、DOM/AI 味硬探针与无 DOM 像素分析。
+> **默认全检查，对人只需要说一句话**；既可作为独立 Agent Skill 开箱即用，也可搭配轻量纯 Node CLI 提供真实浏览器多视口截屏、DOM/AI 味/冗余文案硬探针与无 DOM 像素分析。
 
 ---
 
@@ -39,24 +39,25 @@ curl -fsSL https://raw.githubusercontent.com/the1sky/ux-critic/main/install.sh |
 
 装好 Skill 后，**你不需要记任何 CLI 命令或参数**，直接跟你的 Agent（Antigravity `agy` / Codex / Claude Code / Cursor）正常说话即可：
 
-### 默认模式：全检查（不特殊说明，4 大板块全开）
-只要发一句自然语言，Agent 会自动完成 **① 5 轴语境 + 界面模态审题 → ② 交互与边界挑刺 → ③ 🎨 整体审美评估（Impeccable 维度）→ ④ 🤖 AI 味体检（Unslop + Swap Test）**，并输出带证据链、双层 Why 和 Quick Win / Ideal Fix 的完整报告：
+### 默认模式：全检查（不特殊说明，5 大板块全开）
+只要发一句自然语言，Agent 会自动完成 **① 5 轴语境 + 界面模态审题 → ② 交互与边界挑刺 → ③ 🎨 整体审美评估（Impeccable）→ ④ 🤖 AI 味体检（Unslop + Swap Test）→ ⑤ ✍️ 文字精简与去冗余（删字测试 / Delete Test）**，并输出带证据链、双层 Why、可删文案清单和 Quick Win / Ideal Fix 的完整报告：
 
 - **测网页 / 本地开发页**：
   > 用 `ux-critic` 帮我检查一下 `http://localhost:3000` 的体验。
 - **测当前正在写的项目（连带扫描源码）**：
-  > 用 `ux-critic` 检查当前项目的首页，把体验、审美和 AI 味问题都挑出来，给我 Why 和改法。
+  > 用 `ux-critic` 检查当前项目的首页，把体验、审美、AI 味和多余文字问题都挑出来，给我 Why 和改法。
 - **测桌面 App / 手机模拟器（搭配 Computer Use）**：
   > 用 `ux-critic` 帮我评测桌面上的 `<App 名称>` 的体验。
 - **直接发一张截图 / 设计稿**：
   > 用 `ux-critic` 帮我挑刺这张界面截图。
 
 ### 按需裁剪：只有明确说明时，才只查单项
+- > 用 `ux-critic` **只检查**这个页面有没有多余/重复文字，给我一份删字清单。
 - > 用 `ux-critic` **只检查**这个页面有没有 AI 味，给我去味建议。
 - > 用 `ux-critic` **只评估**整体审美，给出具体设计调整方向。
 - > 用 `ux-critic` **只测** 375px 移动端适配和表单边界报错。
 
-> **无 CLI 也能用**：即使某个 Agent 环境没有终端或未安装全局 CLI，`ux-critic` Skill 也会自动无缝降级，直接调度宿主 Agent 自身的浏览器 / Computer Use / 看图 / 读代码能力按同一套高品味标准完成全检查；若本机装了 CLI，Skill 会自动在后台静默调用探针补齐多视口红框截图、150ms 帧差分和 DOM/AI 味硬数据。
+> **无 CLI 也能用**：即使某个 Agent 环境没有终端或未安装全局 CLI，`ux-critic` Skill 也会自动无缝降级，直接调度宿主 Agent 自身的浏览器 / Computer Use / 看图 / 读代码能力按同一套高品味标准完成全检查；若本机装了 CLI，Skill 会自动在后台静默调用探针补齐多视口红框截图、150ms 帧差分和 DOM/AI 味/冗余文案硬数据。
 
 ---
 
@@ -66,10 +67,13 @@ curl -fsSL https://raw.githubusercontent.com/the1sky/ux-critic/main/install.sh |
    - **Layer 1 · 普适体验底线**：150ms 即时反馈、容错零数据丢失、可读性与视觉完整性、诚实交互承诺、边界态兜底。
    - **Layer 2 · 5 轴语境 + Impeccable 界面模态**：自动推断熟手度 / 使用频次 / 操作风险 / 核心诉求 / 设备场景 + 界面模态（`persuade` / `operate` / `read` / `experience`），避免拿 C 端落地页标准乱喷高频 B 端后台。
    - **Layer 3 · 项目级品味契约（可选 `.ux-critic.toml`）**：在被测项目根目录放一份 [`.ux-critic.example.toml`](.ux-critic.example.toml)，声明团队雷区与 **有意取舍白名单（`intentional_tradeoffs`）**。
-2. **整体审美（Impeccable）+ AI 味专项体检（Unslop + Swap Test）**
+2. **整体审美（Impeccable）+ AI 味体检（Unslop）+ 文字精简（删字测试 / Delete Test）**
    - **整体审美**：按界面模态评估字阶对比、色彩克制、留白韵律与视觉噪音，用精准设计词汇（`distill / quieter / bolder / polish / clarify / delight`）给具体改法；支持自动桥接本机 `impeccable detect`。
    - **AI 味专项**：Playwright 探针无需源码即可扫描紫蓝渐变、彩色发光阴影、卡片套卡片、大写 eyebrow、`01 //` 装饰编号、假 `LIVE` 徽章、Emoji 充当图标、中英文 AI 套话，并强制执行 **Swap Test（换名测试）**。
-3. **双驱动真机采集（Web Playwright + Computer Use 像素探针）**
+   - **文字精简与去冗余（删字测试）**：自动扫描复读机副标题（Echo Subtitles）、保姆式废话引导（Botsplaining）、Label/Placeholder 复读、重复文案块与装饰性双语标签，逐条给出“删除/精简/改写”对照表；同时内置**防误删红线**（严禁删可见表单 `<label>`、高风险后果警告、格式限制与无障碍名称）。
+3. **本机原生协同技能优先联动（4 槽位自动探测）**
+   - 评审与修复前自动探测本机已安装的 **`impeccable`**、**`unslop`**（视觉重设计）、**`unslop-ui`**（`felipebasurto/unslop-ui`，专注手术刀式裁剪 UI 冗余文案）及 **`ux-writing` / `stop-slop-zh`**（微文案/中文去废话），存在即强制优先加载原生 Skill，未安装则自动用内置标准兜底。
+4. **双驱动真机采集（Web Playwright + Computer Use 像素探针）**
    - Web 端自动抓 Desktop (`1440×900`) + Mobile (`375×812`) 干净图 / Set-of-Mark 红框图、DOM 工艺体检与边界折磨（键盘焦点环、超长文本、150ms 提交假死）；
    - 桌面 App / 原生模拟器端由纯 JS `pngjs`（零原生编译）提供无 DOM 帧差分、局部 WCAG 对比度实测与 2× 放大标注。
 
@@ -79,7 +83,7 @@ curl -fsSL https://raw.githubusercontent.com/the1sky/ux-critic/main/install.sh |
 <summary>进阶：开发者手动 CLI / CI 脚本调用</summary>
 
 ```bash
-# 一行跑完：建会话 + 多视口截屏 + DOM/审美/AI味探针 + 边界折磨 + 出初始报告
+# 一行跑完：建会话 + 多视口截屏 + DOM/审美/AI味/冗余文案探针 + 边界折磨 + 出初始报告
 ux-critic audit localhost:3000 --preset saas --src ./src
 
 # 5 个内置预设：saas | landing | console | consumer | docs
@@ -89,6 +93,7 @@ ux-critic audit demo/flawed_saas.html --preset saas --src demo/flawed_saas.html
 # 后续命令均可省略 <session_id>（默认作用于最新一次会话）：
 ux-critic assess aesthetic --file aesthetic.json
 ux-critic assess unslop --file unslop.json
+ux-critic assess copy --file copy.json
 ux-critic finding add --file finding.json
 ux-critic finding lint
 ux-critic report render
@@ -113,4 +118,5 @@ npm test
 
 ## Credits
 - Holistic aesthetic surface modes & design vocabulary inspired by [pbakaus/impeccable](https://github.com/pbakaus/impeccable) (Apache 2.0).
-- AI slop detection tells, Swap Test & pass-based remediation inspired by [heydamir/unslop](https://github.com/heydamir/unslop) (CC BY 4.0) and [felipebasurto/unslop-ui](https://github.com/felipebasurto/unslop-ui).
+- AI slop detection tells, Swap Test & pass-based remediation inspired by [heydamir/unslop](https://github.com/heydamir/unslop) (CC BY 4.0).
+- Surgical UI copy pruning & anti-over-deletion guardrails inspired by [felipebasurto/unslop-ui](https://github.com/felipebasurto/unslop-ui) and [content-designer/ux-writing-skill](https://github.com/content-designer/ux-writing-skill).

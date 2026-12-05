@@ -230,11 +230,15 @@ export function buildActiveTasteLens(context, contract) {
     const aiSlopNote = resolvedSurface === "experience"
         ? "当前为 Experience 模态：允许大胆视觉张力，但仍需严查「千篇一律的 AI 紫蓝渐变/发光卡片/自嗨套话」与缺乏产品专属气质（Swap Test）。"
         : `当前为 ${resolvedSurface} 模态：严查紫蓝发光渐变、卡片套卡片、无意义大写 eyebrow / 01 // 编号、假 LIVE 绿点、Emoji 冒充图标、以及中英文 AI 营销套话（赋能/闭环/Seamless/Supercharge 等）。`;
+    const copyEconomyGuidance = axes.action_risk >= 4
+        ? "执行「删字测试 (Delete Test)」清理副标题复读、Botsplaining 废话与同屏重复说明；但因属于高风险操作，严禁删掉影响范围说明、关键条款或防呆确认提示。"
+        : "对所有副标题、说明文案、胶囊标签执行「删字测试 (Delete Test)」：删掉后用户不会迷茫或犯错的文字一律删减；同时必须保留可见表单 label、格式/单位约束与无障碍名称。";
     const weights = {
         clarity: axes.user_expertise <= 2 || axes.primary_intent >= 4 ? 5 : 3,
         visual_craft: 4,
         aesthetic: resolvedSurface === "persuade" || resolvedSurface === "experience" ? 5 : 4,
         ai_slop: 5,
+        copy_redundancy: resolvedSurface === "operate" || axes.usage_frequency >= 4 ? 5 : 4,
         interaction_feedback: axes.usage_frequency >= 4 || axes.action_risk >= 4 ? 5 : 4,
         microcopy: axes.user_expertise <= 2 || axes.action_risk >= 4 ? 5 : 4,
         cognitive_load: axes.usage_frequency >= 4 || axes.user_expertise <= 2 ? 5 : 4,
@@ -248,6 +252,7 @@ export function buildActiveTasteLens(context, contract) {
         resolved_surface_mode: resolvedSurface,
         surface_mode_guidance: surfaceGuidance,
         ai_slop_calibration_note: aiSlopNote,
+        copy_economy_guidance: copyEconomyGuidance,
         axes_summary: {
             user_expertise: axisLabel(axes.user_expertise, "首次访客/新手", "混合用户", "专业熟手"),
             usage_frequency: axisLabel(axes.usage_frequency, "低频/一次性", "中频", "每日高频"),

@@ -20,4 +20,6 @@ export interface CompanionSkillInfo {
 export declare function discoverCompanionSkills(homeDir?: string | null, cwd?: string | null): {
     impeccable: CompanionSkillInfo;
     unslop: CompanionSkillInfo;
+    unslop_ui: CompanionSkillInfo;
+    ux_writing: CompanionSkillInfo;
 };

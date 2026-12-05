@@ -8,6 +8,7 @@ import {
   AiSlopAssessment,
   AuditSession,
   AuditSessionSchema,
+  CopyAuditAssessment,
   Finding,
   ProductContext,
   ProjectTasteContract,
@@ -144,6 +145,13 @@ export class SessionLedger {
   setAiSlopAssessment(sessionId: string, assessment: AiSlopAssessment): AuditSession {
     const session = this.load(sessionId);
     session.ai_slop_assessment = assessment;
+    this.save(session);
+    return session;
+  }
+
+  setCopyAssessment(sessionId: string, assessment: CopyAuditAssessment): AuditSession {
+    const session = this.load(sessionId);
+    session.copy_assessment = assessment;
     this.save(session);
     return session;
   }
