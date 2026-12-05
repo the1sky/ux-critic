@@ -61,6 +61,7 @@ export function buildReportJson(session: AuditSession): Record<string, any> {
     aesthetic_assessment: session.aesthetic_assessment,
     ai_slop_assessment: session.ai_slop_assessment,
     copy_assessment: session.copy_assessment,
+    flow_assessment: session.flow_assessment,
     lint_status: lint,
     summary: {
       total_findings: sortedFindings.length,
@@ -202,6 +203,47 @@ export function renderReportMarkdown(session: AuditSession): string {
     if (c.preserved_critical_copy.length > 0) {
       lines.push("");
       lines.push(`- **已保护的必要安心信息（切勿误删）**: ${c.preserved_critical_copy.join("；")}`);
+    }
+    lines.push("");
+  }
+
+  // Dedicated Logical Coherence & Flow Continuity Assessment Card
+  if (session.flow_assessment) {
+    const fl = session.flow_assessment;
+    const coherenceBadge: Record<string, string> = {
+      coherent: "🟢 COHERENT（主链路闭环顺滑、前后一致）",
+      minor_gaps: "🟡 MINOR GAPS（存在局部衔接摩擦或术语轻微漂移）",
+      fragmented: "🟠 FRAGMENTED（多处状态脱节、假控件或死胡同）",
+      broken: "🔴 BROKEN（核心链路断裂 / 假功能壳子严重）",
+    };
+    const statusIcon: Record<string, string> = {
+      coherent: "✅ 连贯",
+      friction: "⚠️ 摩擦",
+      broken: "❌ 断裂",
+    };
+    lines.push("## 🔗 逻辑连贯性与任务闭环体检（Flow Coherence）");
+    lines.push("");
+    lines.push(`- **连贯性等级**: ${coherenceBadge[fl.coherence_level] ?? fl.coherence_level}`);
+    lines.push(`- **整体判断**: ${fl.summary_verdict}`);
+    if (fl.journeys_tested.length > 0) {
+      lines.push("");
+      lines.push("| 核心链路 | 入口承诺 | 合理预期 | 实测落点 | 判定 | 断裂类型 |");
+      lines.push("| :--- | :--- | :--- | :--- | :--- | :--- |");
+      for (const j of fl.journeys_tested) {
+        lines.push(
+          `| ${j.journey.replaceAll("|", "/")} | ${j.step_entry.replaceAll("|", "/")} | ${j.expected_outcome.replaceAll("|", "/")} | ${j.actual_outcome.replaceAll("|", "/")} | ${statusIcon[j.status] ?? j.status} | \`${j.break_type}\` |`,
+        );
+      }
+    }
+    if (fl.terminology_conflicts.length > 0) {
+      lines.push("");
+      lines.push(`- **跨屏术语/概念分裂**: ${fl.terminology_conflicts.join("；")}`);
+    }
+    if (fl.broken_controls_or_dead_ends.length > 0) {
+      lines.push(`- **假控件 / 死胡同 / 前置逻辑漏洞**: ${fl.broken_controls_or_dead_ends.join("；")}`);
+    }
+    if (fl.persistence_and_navigation_note) {
+      lines.push(`- **刷新持久化与回退表现**: ${fl.persistence_and_navigation_note}`);
     }
     lines.push("");
   }

@@ -377,17 +377,40 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
       assert.ok(copySig.label_placeholder_echoes.length >= 1, "Expected label/placeholder echo to be caught");
       assert.ok(copySig.duplicate_copy_blocks.length >= 1, "Expected duplicated card copy blocks to be caught");
 
-      // 2b. Static code detect on demo/flawed_saas.html (including COPY-BOTSPLAINING)
+      // Verify runtime Flow Coherence probe caught dead link, noop batch-delete, count mismatch, and reload data loss!
+      const flowSig = desktopTel.flow_coherence_signals;
+      assert.ok(flowSig, "Expected flow_coherence_signals in desktop telemetry");
+      assert.ok(flowSig.coherence_risk_score_raw >= 50, `Expected high flow coherence risk, got ${flowSig.coherence_risk_score_raw}`);
+      assert.ok(flowSig.dead_links.length >= 1, "Expected dead href='#' link to be caught");
+      assert.ok(flowSig.noop_controls.length >= 1, "Expected inline void(0) noop button to be caught");
+      assert.ok(flowSig.precondition_suspects.length >= 1, "Expected batch-delete enabled with 0 checked to be caught");
+      assert.ok(flowSig.count_mismatch_suspects.length >= 1, "Expected '共 5 个项目' vs 3 cards mismatch to be caught");
+      assert.equal(desktopTorture.reload_persistence_check.tested, true);
+      assert.equal(desktopTorture.reload_persistence_check.persisted_after_reload, false);
+
+      // 2b. Static code detect on demo/flawed_saas.html (including COPY-BOTSPLAINING & FLOW-* rules)
       const rCode = runCli(["--sessions-dir", sessionsDir, "code", "detect", sid, "--src", DEMO_HTML]);
       assert.equal(rCode.status, 0, rCode.stderr);
       const codeData = JSON.parse(rCode.stdout);
-      assert.ok(codeData.builtin_static_findings_count >= 4);
+      assert.ok(codeData.builtin_static_findings_count >= 7);
       assert.ok(
         codeData.matches.some((f: { rule_id: string }) => f.rule_id === "COPY-BOTSPLAINING"),
         "Expected COPY-BOTSPLAINING static rule match",
       );
+      assert.ok(
+        codeData.matches.some((f: { rule_id: string }) => f.rule_id === "FLOW-DEAD-HREF"),
+        "Expected FLOW-DEAD-HREF static rule match",
+      );
+      assert.ok(
+        codeData.matches.some((f: { rule_id: string }) => f.rule_id === "FLOW-NOOP-HANDLER"),
+        "Expected FLOW-NOOP-HANDLER static rule match",
+      );
+      assert.ok(
+        codeData.matches.some((f: { rule_id: string }) => f.rule_id === "FLOW-TODO-ALERT"),
+        "Expected FLOW-TODO-ALERT static rule match",
+      );
 
-      // 2c. Record Impeccable Aesthetic, Unslop AI-Slop & Copy Redundancy assessment cards
+      // 2c. Record Impeccable Aesthetic, Unslop AI-Slop, Copy Redundancy & Flow Coherence assessment cards
       const rAes = runCli([
         "--sessions-dir",
         sessionsDir,
@@ -454,6 +477,41 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
         }),
       ]);
       assert.equal(rCopy.status, 0, rCopy.stderr);
+
+      const rFlow = runCli([
+        "--sessions-dir",
+        sessionsDir,
+        "assess",
+        "flow",
+        sid,
+        "--json",
+        JSON.stringify({
+          coherence_level: "broken",
+          summary_verdict: "页面存在多处假功能空壳、列表计数与卡片数量自相矛盾，且新建项目刷新即丢失，端到端闭环严重断裂。",
+          journeys_tested: [
+            {
+              journey: "创建项目 → 刷新持久化",
+              step_entry: "输入项目名并点击提交",
+              expected_outcome: "项目写入列表、计数递增且刷新后依然保留",
+              actual_outcome: "1.2s 后插入列表但未更新「共 5 个项目」，刷新后数据彻底消失",
+              status: "broken",
+              break_type: "state_drift",
+            },
+            {
+              journey: "导出报告与批量删除",
+              step_entry: "点击「导出 PDF 报告」与「批量删除」",
+              expected_outcome: "导出下载文件；未选中条目时批量删除应处于禁用态",
+              actual_outcome: "导出为死链 href='#'；0 选中时批量删除依然可点且为 onclick='void(0)' 空壳",
+              status: "broken",
+              break_type: "fake_control",
+            },
+          ],
+          terminology_conflicts: ["顶部称「项目资产」，列表称「项目」，第 3 卡却写「No Data」"],
+          broken_controls_or_dead_ends: ["导出 PDF 报告 (href='#')", "批量删除 (void(0) 且未做选中前置校验)", "同步外部日历 (TODO alert)"],
+          persistence_and_navigation_note: "reload_persistence_check 实测新建记录刷新即消失，缺乏状态持久化。",
+        }),
+      ]);
+      assert.equal(rFlow.status, 0, rFlow.stderr);
 
       // 3. Computer Use step record reusing captured screenshots
       const beforeImg = desktopTorture.submit_feedback_torture.before_screenshot as string;
@@ -527,6 +585,8 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
       assert.match(mdText, /Swap Test/);
       assert.match(mdText, /文字精简与去冗余体检/);
       assert.match(mdText, /name@company\.com/);
+      assert.match(mdText, /逻辑连贯性与任务闭环体检/);
+      assert.match(mdText, /fake_control/);
       assert.match(mdText, /UX-001/);
       assert.match(mdText, /Quick Win/);
     } finally {
@@ -557,7 +617,8 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
       assert.equal(data.surface_mode, "operate");
       assert.ok(data.ai_slop_overview.slop_score_raw >= 50);
       assert.ok(data.copy_redundancy_overview.redundancy_score_raw >= 30);
-      assert.ok(data.code_probe_summary.builtin_static_findings_count >= 4);
+      assert.ok(data.flow_coherence_overview.coherence_risk_score_raw >= 50);
+      assert.ok(data.code_probe_summary.builtin_static_findings_count >= 7);
       assert.ok(fs.existsSync(data.reports.markdown));
 
       // Follow-up commands omit session_id and automatically target latest session!

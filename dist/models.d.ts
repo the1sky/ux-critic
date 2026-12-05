@@ -6,7 +6,7 @@ export declare const SurfaceModeSchema: z.ZodEnum<["auto", "persuade", "operate"
 export type SurfaceMode = z.infer<typeof SurfaceModeSchema>;
 export declare const SeveritySchema: z.ZodEnum<["P0_BLOCKER", "P1_FRICTION", "P2_CRAFT", "NITPICK"]>;
 export type Severity = z.infer<typeof SeveritySchema>;
-export declare const CategorySchema: z.ZodEnum<["clarity", "visual_craft", "aesthetic", "ai_slop", "copy_redundancy", "interaction_feedback", "microcopy", "cognitive_load", "edge_case", "responsive", "accessibility"]>;
+export declare const CategorySchema: z.ZodEnum<["clarity", "visual_craft", "aesthetic", "ai_slop", "copy_redundancy", "flow_coherence", "interaction_feedback", "microcopy", "cognitive_load", "edge_case", "responsive", "accessibility"]>;
 export type Category = z.infer<typeof CategorySchema>;
 export declare const ContextAxesSchema: z.ZodObject<{
     user_expertise: z.ZodDefault<z.ZodNumber>;
@@ -262,7 +262,7 @@ export type Recommendation = z.infer<typeof RecommendationSchema>;
 export declare const FindingSchema: z.ZodObject<{
     id: z.ZodString;
     severity: z.ZodEnum<["P0_BLOCKER", "P1_FRICTION", "P2_CRAFT", "NITPICK"]>;
-    category: z.ZodEnum<["clarity", "visual_craft", "aesthetic", "ai_slop", "copy_redundancy", "interaction_feedback", "microcopy", "cognitive_load", "edge_case", "responsive", "accessibility"]>;
+    category: z.ZodEnum<["clarity", "visual_craft", "aesthetic", "ai_slop", "copy_redundancy", "flow_coherence", "interaction_feedback", "microcopy", "cognitive_load", "edge_case", "responsive", "accessibility"]>;
     taste_principle: z.ZodString;
     viewport: z.ZodDefault<z.ZodString>;
     context_link: z.ZodDefault<z.ZodString>;
@@ -316,7 +316,7 @@ export declare const FindingSchema: z.ZodObject<{
     id: string;
     viewport: string;
     severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
-    category: "ai_slop" | "aesthetic" | "copy_redundancy" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
+    category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
     taste_principle: string;
     context_link: string;
     evidence: {
@@ -342,7 +342,7 @@ export declare const FindingSchema: z.ZodObject<{
 }, {
     id: string;
     severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
-    category: "ai_slop" | "aesthetic" | "copy_redundancy" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
+    category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
     taste_principle: string;
     evidence: {
         repro_steps?: string[] | undefined;
@@ -499,6 +499,90 @@ export declare const CopyAuditAssessmentSchema: z.ZodObject<{
     preserved_critical_copy?: string[] | undefined;
 }>;
 export type CopyAuditAssessment = z.infer<typeof CopyAuditAssessmentSchema>;
+export declare const FlowJourneyCheckSchema: z.ZodObject<{
+    journey: z.ZodString;
+    step_entry: z.ZodString;
+    expected_outcome: z.ZodString;
+    actual_outcome: z.ZodString;
+    status: z.ZodEnum<["coherent", "friction", "broken"]>;
+    break_type: z.ZodDefault<z.ZodEnum<["none", "fake_control", "state_drift", "terminology_drift", "dead_end", "precondition_bug"]>>;
+}, "strip", z.ZodTypeAny, {
+    status: "coherent" | "friction" | "broken";
+    journey: string;
+    step_entry: string;
+    expected_outcome: string;
+    actual_outcome: string;
+    break_type: "none" | "fake_control" | "state_drift" | "terminology_drift" | "dead_end" | "precondition_bug";
+}, {
+    status: "coherent" | "friction" | "broken";
+    journey: string;
+    step_entry: string;
+    expected_outcome: string;
+    actual_outcome: string;
+    break_type?: "none" | "fake_control" | "state_drift" | "terminology_drift" | "dead_end" | "precondition_bug" | undefined;
+}>;
+export type FlowJourneyCheck = z.infer<typeof FlowJourneyCheckSchema>;
+export declare const FlowCoherenceAssessmentSchema: z.ZodObject<{
+    coherence_level: z.ZodEnum<["coherent", "minor_gaps", "fragmented", "broken"]>;
+    summary_verdict: z.ZodString;
+    journeys_tested: z.ZodDefault<z.ZodArray<z.ZodObject<{
+        journey: z.ZodString;
+        step_entry: z.ZodString;
+        expected_outcome: z.ZodString;
+        actual_outcome: z.ZodString;
+        status: z.ZodEnum<["coherent", "friction", "broken"]>;
+        break_type: z.ZodDefault<z.ZodEnum<["none", "fake_control", "state_drift", "terminology_drift", "dead_end", "precondition_bug"]>>;
+    }, "strip", z.ZodTypeAny, {
+        status: "coherent" | "friction" | "broken";
+        journey: string;
+        step_entry: string;
+        expected_outcome: string;
+        actual_outcome: string;
+        break_type: "none" | "fake_control" | "state_drift" | "terminology_drift" | "dead_end" | "precondition_bug";
+    }, {
+        status: "coherent" | "friction" | "broken";
+        journey: string;
+        step_entry: string;
+        expected_outcome: string;
+        actual_outcome: string;
+        break_type?: "none" | "fake_control" | "state_drift" | "terminology_drift" | "dead_end" | "precondition_bug" | undefined;
+    }>, "many">>;
+    terminology_conflicts: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+    broken_controls_or_dead_ends: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+    persistence_and_navigation_note: z.ZodDefault<z.ZodString>;
+    updated_at: z.ZodDefault<z.ZodString>;
+}, "strip", z.ZodTypeAny, {
+    updated_at: string;
+    summary_verdict: string;
+    coherence_level: "coherent" | "broken" | "minor_gaps" | "fragmented";
+    journeys_tested: {
+        status: "coherent" | "friction" | "broken";
+        journey: string;
+        step_entry: string;
+        expected_outcome: string;
+        actual_outcome: string;
+        break_type: "none" | "fake_control" | "state_drift" | "terminology_drift" | "dead_end" | "precondition_bug";
+    }[];
+    terminology_conflicts: string[];
+    broken_controls_or_dead_ends: string[];
+    persistence_and_navigation_note: string;
+}, {
+    summary_verdict: string;
+    coherence_level: "coherent" | "broken" | "minor_gaps" | "fragmented";
+    updated_at?: string | undefined;
+    journeys_tested?: {
+        status: "coherent" | "friction" | "broken";
+        journey: string;
+        step_entry: string;
+        expected_outcome: string;
+        actual_outcome: string;
+        break_type?: "none" | "fake_control" | "state_drift" | "terminology_drift" | "dead_end" | "precondition_bug" | undefined;
+    }[] | undefined;
+    terminology_conflicts?: string[] | undefined;
+    broken_controls_or_dead_ends?: string[] | undefined;
+    persistence_and_navigation_note?: string | undefined;
+}>;
+export type FlowCoherenceAssessment = z.infer<typeof FlowCoherenceAssessmentSchema>;
 export declare const AuditSessionSchema: z.ZodObject<{
     session_id: z.ZodString;
     created_at: z.ZodDefault<z.ZodString>;
@@ -672,7 +756,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
     findings: z.ZodDefault<z.ZodArray<z.ZodObject<{
         id: z.ZodString;
         severity: z.ZodEnum<["P0_BLOCKER", "P1_FRICTION", "P2_CRAFT", "NITPICK"]>;
-        category: z.ZodEnum<["clarity", "visual_craft", "aesthetic", "ai_slop", "copy_redundancy", "interaction_feedback", "microcopy", "cognitive_load", "edge_case", "responsive", "accessibility"]>;
+        category: z.ZodEnum<["clarity", "visual_craft", "aesthetic", "ai_slop", "copy_redundancy", "flow_coherence", "interaction_feedback", "microcopy", "cognitive_load", "edge_case", "responsive", "accessibility"]>;
         taste_principle: z.ZodString;
         viewport: z.ZodDefault<z.ZodString>;
         context_link: z.ZodDefault<z.ZodString>;
@@ -726,7 +810,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
         id: string;
         viewport: string;
         severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
-        category: "ai_slop" | "aesthetic" | "copy_redundancy" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
+        category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
         taste_principle: string;
         context_link: string;
         evidence: {
@@ -752,7 +836,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
     }, {
         id: string;
         severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
-        category: "ai_slop" | "aesthetic" | "copy_redundancy" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
+        category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
         taste_principle: string;
         evidence: {
             repro_steps?: string[] | undefined;
@@ -887,6 +971,66 @@ export declare const AuditSessionSchema: z.ZodObject<{
         }[] | undefined;
         preserved_critical_copy?: string[] | undefined;
     }>>>;
+    flow_assessment: z.ZodDefault<z.ZodNullable<z.ZodObject<{
+        coherence_level: z.ZodEnum<["coherent", "minor_gaps", "fragmented", "broken"]>;
+        summary_verdict: z.ZodString;
+        journeys_tested: z.ZodDefault<z.ZodArray<z.ZodObject<{
+            journey: z.ZodString;
+            step_entry: z.ZodString;
+            expected_outcome: z.ZodString;
+            actual_outcome: z.ZodString;
+            status: z.ZodEnum<["coherent", "friction", "broken"]>;
+            break_type: z.ZodDefault<z.ZodEnum<["none", "fake_control", "state_drift", "terminology_drift", "dead_end", "precondition_bug"]>>;
+        }, "strip", z.ZodTypeAny, {
+            status: "coherent" | "friction" | "broken";
+            journey: string;
+            step_entry: string;
+            expected_outcome: string;
+            actual_outcome: string;
+            break_type: "none" | "fake_control" | "state_drift" | "terminology_drift" | "dead_end" | "precondition_bug";
+        }, {
+            status: "coherent" | "friction" | "broken";
+            journey: string;
+            step_entry: string;
+            expected_outcome: string;
+            actual_outcome: string;
+            break_type?: "none" | "fake_control" | "state_drift" | "terminology_drift" | "dead_end" | "precondition_bug" | undefined;
+        }>, "many">>;
+        terminology_conflicts: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+        broken_controls_or_dead_ends: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+        persistence_and_navigation_note: z.ZodDefault<z.ZodString>;
+        updated_at: z.ZodDefault<z.ZodString>;
+    }, "strip", z.ZodTypeAny, {
+        updated_at: string;
+        summary_verdict: string;
+        coherence_level: "coherent" | "broken" | "minor_gaps" | "fragmented";
+        journeys_tested: {
+            status: "coherent" | "friction" | "broken";
+            journey: string;
+            step_entry: string;
+            expected_outcome: string;
+            actual_outcome: string;
+            break_type: "none" | "fake_control" | "state_drift" | "terminology_drift" | "dead_end" | "precondition_bug";
+        }[];
+        terminology_conflicts: string[];
+        broken_controls_or_dead_ends: string[];
+        persistence_and_navigation_note: string;
+    }, {
+        summary_verdict: string;
+        coherence_level: "coherent" | "broken" | "minor_gaps" | "fragmented";
+        updated_at?: string | undefined;
+        journeys_tested?: {
+            status: "coherent" | "friction" | "broken";
+            journey: string;
+            step_entry: string;
+            expected_outcome: string;
+            actual_outcome: string;
+            break_type?: "none" | "fake_control" | "state_drift" | "terminology_drift" | "dead_end" | "precondition_bug" | undefined;
+        }[] | undefined;
+        terminology_conflicts?: string[] | undefined;
+        broken_controls_or_dead_ends?: string[] | undefined;
+        persistence_and_navigation_note?: string | undefined;
+    }>>>;
 }, "strip", z.ZodTypeAny, {
     created_at: string;
     updated_at: string;
@@ -945,7 +1089,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
         id: string;
         viewport: string;
         severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
-        category: "ai_slop" | "aesthetic" | "copy_redundancy" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
+        category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
         taste_principle: string;
         context_link: string;
         evidence: {
@@ -1005,6 +1149,22 @@ export declare const AuditSessionSchema: z.ZodObject<{
         }[];
         preserved_critical_copy: string[];
     } | null;
+    flow_assessment: {
+        updated_at: string;
+        summary_verdict: string;
+        coherence_level: "coherent" | "broken" | "minor_gaps" | "fragmented";
+        journeys_tested: {
+            status: "coherent" | "friction" | "broken";
+            journey: string;
+            step_entry: string;
+            expected_outcome: string;
+            actual_outcome: string;
+            break_type: "none" | "fake_control" | "state_drift" | "terminology_drift" | "dead_end" | "precondition_bug";
+        }[];
+        terminology_conflicts: string[];
+        broken_controls_or_dead_ends: string[];
+        persistence_and_navigation_note: string;
+    } | null;
 }, {
     session_id: string;
     context: {
@@ -1062,7 +1222,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
     findings?: {
         id: string;
         severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
-        category: "ai_slop" | "aesthetic" | "copy_redundancy" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
+        category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
         taste_principle: string;
         evidence: {
             repro_steps?: string[] | undefined;
@@ -1122,6 +1282,22 @@ export declare const AuditSessionSchema: z.ZodObject<{
             suggested?: string | undefined;
         }[] | undefined;
         preserved_critical_copy?: string[] | undefined;
+    } | null | undefined;
+    flow_assessment?: {
+        summary_verdict: string;
+        coherence_level: "coherent" | "broken" | "minor_gaps" | "fragmented";
+        updated_at?: string | undefined;
+        journeys_tested?: {
+            status: "coherent" | "friction" | "broken";
+            journey: string;
+            step_entry: string;
+            expected_outcome: string;
+            actual_outcome: string;
+            break_type?: "none" | "fake_control" | "state_drift" | "terminology_drift" | "dead_end" | "precondition_bug" | undefined;
+        }[] | undefined;
+        terminology_conflicts?: string[] | undefined;
+        broken_controls_or_dead_ends?: string[] | undefined;
+        persistence_and_navigation_note?: string | undefined;
     } | null | undefined;
 }>;
 export type AuditSession = z.infer<typeof AuditSessionSchema>;

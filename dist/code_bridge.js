@@ -48,6 +48,24 @@ const STATIC_RULES = [
         pattern: /(?:在这里(?:您)?可以|点击(?:下方|此处|按钮)即可|欢迎来到|帮助您(?:快速|高效)|click\s+(?:here|below)\s+to|use\s+this\s+(?:page|section|button|panel)\s+to|get\s+started\s+by\s+clicking)/i,
     },
     {
+        id: "FLOW-NOOP-HANDLER",
+        track: "flow_coherence",
+        label: "疑似空壳交互（空 onClick/onChange 或 inline void(0)/return false）",
+        pattern: /(?:on(?:Click|Change|Submit)\s*=\s*\{\s*\(\s*\)\s*=>\s*\{\s*(?:\/\*[\s\S]*?\*\/\s*)?\}\s*\}|onclick\s*=\s*["']\s*(?:void\s*\(\s*0\s*\)|return\s+false;?)\s*["'])/i,
+    },
+    {
+        id: "FLOW-DEAD-HREF",
+        track: "flow_coherence",
+        label: "疑似死链入口（href='#' / javascript:void(0)）",
+        pattern: /\bhref\s*=\s*["'](?:#|javascript:\s*void\s*\(\s*0\s*\);?)["']/i,
+    },
+    {
+        id: "FLOW-TODO-ALERT",
+        track: "flow_coherence",
+        label: "疑似未落地占位弹窗（TODO / 敬请期待 / 功能开发中）",
+        pattern: /alert\s*\([^)]*(?:TODO|FIXME|coming\s+soon|not\s+implemented|未实现|敬请期待|功能开发中)/i,
+    },
+    {
         id: "AESTHETIC-OUTLINE-NONE",
         track: "aesthetic",
         label: "粗暴移除焦点环 (outline: none / outline-none)",

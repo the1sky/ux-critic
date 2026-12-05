@@ -10,6 +10,7 @@ import {
   AuditSessionSchema,
   CopyAuditAssessment,
   Finding,
+  FlowCoherenceAssessment,
   ProductContext,
   ProjectTasteContract,
   StepRecord,
@@ -152,6 +153,13 @@ export class SessionLedger {
   setCopyAssessment(sessionId: string, assessment: CopyAuditAssessment): AuditSession {
     const session = this.load(sessionId);
     session.copy_assessment = assessment;
+    this.save(session);
+    return session;
+  }
+
+  setFlowAssessment(sessionId: string, assessment: FlowCoherenceAssessment): AuditSession {
+    const session = this.load(sessionId);
+    session.flow_assessment = assessment;
     this.save(session);
     return session;
   }

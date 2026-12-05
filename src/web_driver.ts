@@ -558,6 +558,105 @@ const DOM_TELEMETRY_SCRIPT = `
     duplicate_copy_blocks: duplicateCopyBlocks,
   };
 
+  // --- Logical Coherence & Flow Continuity Runtime Probe ---
+  const deadLinks = [];
+  const noopControls = [];
+  const preconditionSuspects = [];
+  const countMismatchSuspects = [];
+
+  for (const a of Array.from(document.querySelectorAll('a')).filter(isVisible)) {
+    const rawHref = (a.getAttribute('href') || '').trim();
+    if (rawHref === '' || rawHref === '#' || /^javascript:\\s*(?:void\\s*\\(\\s*0\\s*\\)|;?)\\s*$/i.test(rawHref)) {
+      if (deadLinks.length < 10) {
+        deadLinks.push({
+          selector: selectorHint(a),
+          text: (a.innerText || a.getAttribute('aria-label') || '').trim().slice(0, 50),
+          href: rawHref || '(empty)',
+        });
+      }
+    }
+  }
+
+  const checkedCount = document.querySelectorAll('input[type="checkbox"]:checked').length;
+  const batchActionRe = /(?:批量删除|批量操作|批量导出|删除选中|移除选中|delete\\s+selected|bulk\\s+(?:delete|remove|export|action))/i;
+  for (const ctrl of interactives) {
+    const inlineOnClick = (ctrl.getAttribute('onclick') || '').trim();
+    if (inlineOnClick && /^(?:void\\s*\\(\\s*0\\s*\\)|return\\s+false;?)$/i.test(inlineOnClick)) {
+      if (noopControls.length < 10) {
+        noopControls.push({
+          selector: selectorHint(ctrl),
+          text: (ctrl.innerText || ctrl.getAttribute('aria-label') || '').trim().slice(0, 50),
+          onclick: inlineOnClick,
+        });
+      }
+    }
+    const label = (ctrl.innerText || ctrl.getAttribute('aria-label') || '').trim();
+    const isDisabled = Boolean(ctrl.disabled) || ctrl.getAttribute('aria-disabled') === 'true';
+    if (checkedCount === 0 && !isDisabled && batchActionRe.test(label) && preconditionSuspects.length < 8) {
+      preconditionSuspects.push({
+        selector: selectorHint(ctrl),
+        text: label.slice(0, 50),
+        reason: '0 items checked/selected, yet batch action control is enabled',
+      });
+    }
+  }
+
+  const countRe = /(?:共\\s*(\\d+)\\s*(?:个|条|项|位)|(?:total|all)\\s*[:：]?\\s*(\\d+)\\s+(?:items?|projects?|tasks?|records?)|(\\d+)\\s+(?:projects?|items?|tasks?))/i;
+  for (const el of allEls.slice(0, 400)) {
+    if (el.children.length > 1) continue;
+    const txt = (el.innerText || '').trim();
+    if (!txt || txt.length > 60) continue;
+    const m = txt.match(countRe);
+    if (!m) continue;
+    const claimed = Number.parseInt(m[1] || m[2] || m[3] || '0', 10);
+    if (!Number.isFinite(claimed) || claimed < 1 || claimed > 50) continue;
+
+    // Look for an adjacent or sibling list/cards container
+    const candidates = [
+      el.nextElementSibling,
+      el.parentElement ? el.parentElement.nextElementSibling : null,
+    ].filter(Boolean);
+    for (const container of candidates) {
+      if (!isVisible(container)) continue;
+      const items = Array.from(
+        container.querySelectorAll(':scope > li, :scope > tr, :scope > .card, :scope > article, :scope > [role="listitem"]'),
+      ).filter(isVisible);
+      if (items.length > 0 && items.length !== claimed && countMismatchSuspects.length < 6) {
+        countMismatchSuspects.push({
+          selector: selectorHint(el),
+          claimed_text: txt,
+          claimed_count: claimed,
+          visible_items_count: items.length,
+          container_selector: selectorHint(container),
+        });
+        break;
+      }
+    }
+  }
+
+  let coherenceRiskScore = 0;
+  if (deadLinks.length > 0) coherenceRiskScore += 20;
+  if (noopControls.length > 0) coherenceRiskScore += 25;
+  if (preconditionSuspects.length > 0) coherenceRiskScore += 25;
+  if (countMismatchSuspects.length > 0) coherenceRiskScore += 25;
+  coherenceRiskScore = Math.min(100, coherenceRiskScore);
+
+  const flowCoherenceSignals = {
+    coherence_risk_score_raw: coherenceRiskScore,
+    coherence_hint:
+      coherenceRiskScore >= 50
+        ? 'broken'
+        : coherenceRiskScore >= 25
+          ? 'fragmented'
+          : coherenceRiskScore > 0
+            ? 'minor_gaps'
+            : 'coherent',
+    dead_links: deadLinks,
+    noop_controls: noopControls,
+    precondition_suspects: preconditionSuspects,
+    count_mismatch_suspects: countMismatchSuspects,
+  };
+
   return {
     title: document.title,
     url: window.location.href,
@@ -585,6 +684,7 @@ const DOM_TELEMETRY_SCRIPT = `
     ai_slop_signals: aiSlopSignals,
     aesthetic_signals: aestheticSignals,
     copy_redundancy_signals: copyRedundancySignals,
+    flow_coherence_signals: flowCoherenceSignals,
   };
 }
 `;
@@ -727,6 +827,52 @@ async function runTortureSuite(page: Page, framesDir: string, prefix: string): P
     }
   }
   results.submit_feedback_torture = submitResult;
+
+  // 4. Reload persistence coherence check (only if long-text submit actually rendered into DOM)
+  let reloadPersistence: Record<string, unknown> = {
+    tested: false,
+    reason: "submit_or_text_not_triggered",
+  };
+  if (longTextResult.tested && submitResult.tested) {
+    try {
+      // Allow up to 1.4s for delayed async DOM insertion (e.g., 1.2s simulated request)
+      let appearedBeforeReload = false;
+      for (let attempt = 0; attempt < 7; attempt++) {
+        const hasText = (await page.evaluate(
+          (needle: string) => (document.body?.innerText || "").includes(needle),
+          stressString,
+        )) as boolean;
+        if (hasText) {
+          appearedBeforeReload = true;
+          break;
+        }
+        await page.waitForTimeout(220);
+      }
+
+      if (appearedBeforeReload) {
+        await page.reload({ waitUntil: "networkidle", timeout: 15000 });
+        await page.waitForTimeout(200);
+        const persistedAfterReload = (await page.evaluate(
+          (needle: string) => (document.body?.innerText || "").includes(needle),
+          stressString,
+        )) as boolean;
+        reloadPersistence = {
+          tested: true,
+          appeared_before_reload: true,
+          persisted_after_reload: persistedAfterReload,
+        };
+      } else {
+        reloadPersistence = {
+          tested: false,
+          appeared_before_reload: false,
+          reason: "submitted_text_not_rendered_in_dom",
+        };
+      }
+    } catch (err) {
+      reloadPersistence = { tested: false, error: String(err) };
+    }
+  }
+  results.reload_persistence_check = reloadPersistence;
 
   return results;
 }
@@ -882,6 +1028,21 @@ export async function runWebProbe(options: {
           `[${vpName}][copy_redundancy] 文案冗余初筛分 ${copySig.redundancy_score_raw}/100 (${copySig.bloat_level_hint})：命中 ${copyHits.join("、")}`,
         );
       }
+      const flowSig = telemetry.flow_coherence_signals;
+      if (flowSig && flowSig.coherence_risk_score_raw >= 15) {
+        const flowHits: string[] = [];
+        if (flowSig.dead_links?.length) flowHits.push(`死链入口(${flowSig.dead_links.length})`);
+        if (flowSig.noop_controls?.length) flowHits.push(`空壳控件(${flowSig.noop_controls.length})`);
+        if (flowSig.precondition_suspects?.length) {
+          flowHits.push(`前置条件失控/0选中可批量操作(${flowSig.precondition_suspects.length})`);
+        }
+        if (flowSig.count_mismatch_suspects?.length) {
+          flowHits.push(`计数与实际列表条数冲突(${flowSig.count_mismatch_suspects.length})`);
+        }
+        autoRedFlags.push(
+          `[${vpName}][flow_coherence] 逻辑连贯性风险分 ${flowSig.coherence_risk_score_raw}/100 (${flowSig.coherence_hint})：命中 ${flowHits.join("、")}`,
+        );
+      }
       if (consoleErrors.length > 0 || pageErrors.length > 0 || failedRequests.length > 0) {
         autoRedFlags.push(
           `[${vpName}] 运行时异常: ${consoleErrors.length} console errors, ${pageErrors.length} page errors, ${failedRequests.length} HTTP>=400`,
@@ -907,6 +1068,12 @@ export async function runWebProbe(options: {
               `[${vpName}][torture] 快速双击提交按钮未被禁用且触发了 ${sub.non_get_requests_fired} 次非 GET 请求（重复提交隐患）`,
             );
           }
+        }
+        const reload = torture.reload_persistence_check as Record<string, any> | undefined;
+        if (reload?.tested && reload.persisted_after_reload === false) {
+          autoRedFlags.push(
+            `[${vpName}][flow_coherence] 提交创建的新内容在刷新页面（reload）后消失，疑似未做持久化或状态脱节`,
+          );
         }
       }
 

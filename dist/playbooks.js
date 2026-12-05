@@ -176,6 +176,12 @@ export function buildPlaybook(context) {
         title: "重复与非必要文字体检（删字测试）",
         how: "结合 `copy_redundancy_signals` 探针与界面逐句做「删字测试」：若把某句副标题、说明文案、caption 或标签删掉，用户依然不会迷茫或犯错，即判为冗余文字并列出「原文 → 删/改后」清单；同时严守底线，绝不建议删除必要的表单 label、高危后果说明与格式约束。",
         look_for: "副标题复读主标题（Echo Subtitle）、解释显而易见按钮的 Botsplaining 废话（在这里您可以/点击下方即可）、Label 与 Placeholder 机械复读、同屏重复说明文案、无信息增量的中英双语硬拼标签。",
+    }, {
+        id: "FLOW-COHERENCE-WALK",
+        stage: "Stage 2: End-to-End Logical Coherence & Flow Continuity",
+        title: "逻辑连贯性与端到端任务闭环走查",
+        how: "走通 1–3 条核心主链路（入口 → 创建/修改 → 刷新与返回核对持久化/计数 → 取消/删除逃生口），结合 `flow_coherence_signals` 与源码核查每个控件背后是否真实接通状态，执行 `ux-critic assess flow` 输出链路核对表。",
+        look_for: "假功能空壳（空 onClick / 死链 href='#' / TODO 弹窗）、跨屏或刷新后状态脱节、列表计数徽章与实际条目打架、同一概念在不同页面/弹窗叫法分裂、进入二级页无返回出口、0 选中却可点批量删除等前置逻辑失控。",
     });
     return items;
 }

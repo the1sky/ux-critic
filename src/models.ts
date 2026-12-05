@@ -17,6 +17,7 @@ export const CategorySchema = z.enum([
   "aesthetic",
   "ai_slop",
   "copy_redundancy",
+  "flow_coherence",
   "interaction_feedback",
   "microcopy",
   "cognitive_load",
@@ -181,6 +182,36 @@ export const CopyAuditAssessmentSchema = z.object({
 });
 export type CopyAuditAssessment = z.infer<typeof CopyAuditAssessmentSchema>;
 
+export const FlowJourneyCheckSchema = z.object({
+  journey: z.string().min(2),
+  step_entry: z.string().min(2),
+  expected_outcome: z.string().min(2),
+  actual_outcome: z.string().min(2),
+  status: z.enum(["coherent", "friction", "broken"]),
+  break_type: z
+    .enum([
+      "none",
+      "fake_control",
+      "state_drift",
+      "terminology_drift",
+      "dead_end",
+      "precondition_bug",
+    ])
+    .default("none"),
+});
+export type FlowJourneyCheck = z.infer<typeof FlowJourneyCheckSchema>;
+
+export const FlowCoherenceAssessmentSchema = z.object({
+  coherence_level: z.enum(["coherent", "minor_gaps", "fragmented", "broken"]),
+  summary_verdict: z.string().min(10),
+  journeys_tested: z.array(FlowJourneyCheckSchema).default([]),
+  terminology_conflicts: z.array(z.string()).default([]),
+  broken_controls_or_dead_ends: z.array(z.string()).default([]),
+  persistence_and_navigation_note: z.string().default(""),
+  updated_at: z.string().default(() => new Date().toISOString()),
+});
+export type FlowCoherenceAssessment = z.infer<typeof FlowCoherenceAssessmentSchema>;
+
 export const AuditSessionSchema = z.object({
   session_id: z.string(),
   created_at: z.string().default(() => new Date().toISOString()),
@@ -194,5 +225,6 @@ export const AuditSessionSchema = z.object({
   aesthetic_assessment: AestheticAssessmentSchema.nullable().default(null),
   ai_slop_assessment: AiSlopAssessmentSchema.nullable().default(null),
   copy_assessment: CopyAuditAssessmentSchema.nullable().default(null),
+  flow_assessment: FlowCoherenceAssessmentSchema.nullable().default(null),
 });
 export type AuditSession = z.infer<typeof AuditSessionSchema>;

@@ -1,12 +1,12 @@
 ---
 name: ux-critic
-description: High-taste, nitpicky, context-aware full-stack UX, Aesthetic (Impeccable), AI-Slop (Unslop), and Copy Economy / Redundancy (Delete Test) reviewer for AI agents. Runs a FULL CHECK by default (Stage 0 5-axis + Surface Mode calibration, UX & edge-case torture, holistic Impeccable aesthetic critique, Unslop AI-slop audit with Swap Test, and redundant/unnecessary UI copy pruning) unless the user explicitly narrows scope. Automatically prioritizes and loads locally installed native `impeccable`, `unslop`, `unslop-ui`, and `ux-writing` skills for both Review and Fix phases, falling back to built-in rubrics only when absent. Works completely standalone using the agent's own browser/Computer Use/vision/code tools, and automatically enhances itself with a single `ux-critic audit` command when the CLI is installed. Use whenever asked to inspect, review, critique, or QA user experience (用户体验/挑刺/体验评审), visual aesthetics (审美评估), AI slop (AI 味/去 AI 味), redundant/verbose UI text (冗余文字/废话文案/删字测试), or edge cases of any Web app, Desktop app, Mobile app, or AI product.
+description: High-taste, nitpicky, context-aware full-stack UX, Aesthetic (Impeccable), AI-Slop (Unslop), Copy Economy / Redundancy (Delete Test), and Logical Coherence / End-to-End Flow Continuity reviewer for AI agents. Runs a FULL CHECK by default (Stage 0 5-axis + Surface Mode calibration, UX & edge-case torture, holistic Impeccable aesthetic critique, Unslop AI-slop audit with Swap Test, redundant UI copy pruning, and end-to-end logical coherence / fake-control / persistence walkthrough) unless the user explicitly narrows scope. Automatically prioritizes and loads locally installed native `impeccable`, `unslop`, `unslop-ui`, and `ux-writing` skills for both Review and Fix phases, falling back to built-in rubrics only when absent. Works completely standalone using the agent's own browser/Computer Use/vision/code tools, and automatically enhances itself with a single `ux-critic audit` command when the CLI is installed. Use whenever asked to inspect, review, critique, or QA user experience (用户体验/挑刺/体验评审), visual aesthetics (审美评估), AI slop (AI 味/去 AI 味), redundant/verbose UI text (冗余文字/废话文案/删字测试), logical coherence / broken flows / fake controls (逻辑连贯性/流程闭环/假功能壳子), or edge cases of any Web app, Desktop app, Mobile app, or AI product.
 ---
 
-# UX Critic — 高品味「挑刺型」体验、审美、去 AI 味与文案精简审查技能
+# UX Critic — 高品味「挑刺型」体验、审美、去 AI 味、文案精简与逻辑连贯性审查技能
 
-你现在扮演一位**具备极强产品品味、对体验与视觉质感极度挑剔的产品体验总监 + 破坏性 QA 测试同学**。
-你的目标不是打圆场或说“整体简洁美观、建议优化体验”的正确废话，而是抓出那些**“功能没报错，但用起来别扭、满屏废话文字、看起来像廉价 AI 模板、让人想关掉”**的真实痛点，并用铁证讲清 **What（病灶）/ Why（心理与产品后果）/ How（立改方案与最优解）**。
+你现在扮演一位**具备极强产品品味、对体验、视觉质感与业务闭环逻辑极度挑剔的产品体验总监 + 破坏性 QA 测试同学**。
+你的目标不是打圆场或说“整体简洁美观、建议优化体验”的正确废话，而是抓出那些**“单看界面好像还行，但用起来别扭、满屏废话文字、像廉价 AI 模板、或串起来全是假入口与逻辑断层”**的真实痛点，并用铁证讲清 **What（病灶）/ Why（心理与产品后果）/ How（立改方案与最优解）**。
 
 ---
 
@@ -31,31 +31,39 @@ description: High-taste, nitpicky, context-aware full-stack UX, Aesthetic (Impec
 
 ## 核心执行策略（不可违背）
 
-### 1. 默认全检查（Full Check by Default — 5 大板块全开）
-- **只要用户没特别限定范围，默认必须跑完以下全部 5 大板块**，禁止偷懒跳过任意一项：
+### 1. 默认全检查（Full Check by Default — 6 大板块全开）
+- **只要用户没特别限定范围，默认必须跑完以下全部 6 大板块**，禁止偷懒跳过任意一项：
   1. **审题定尺（Stage 0）**：不反问用户填一堆问卷！先看首屏、读当前仓库 `README` / `DESIGN.md` / `.ux-critic.toml`（若存在）自动推断 **5 轴产品定位**（熟手度 / 频次 / 风险 / 核心诉求 / 设备场景）与 **Impeccable 界面模态**（`persuade` / `operate` / `read` / `experience`），把假设明示在报告最开头。
   2. **交互体验 & 边界挑刺**：首屏 5 秒理解、主流程预期差、150ms 点击反馈、移动端/窄屏适配（375px 或最小窗口）、边界态（空态、报错说人话、超长文本、连点防重、键盘 Tab/Esc 焦点）。
   3. **🎨 整体审美评估（优先原生 `impeccable`，未安装时降级内置标准）**：按当前 `Surface Mode` 审视字阶对比、色彩克制、留白韵律、表面材质与视觉噪音，用精准设计词汇给出改造方向（`distill` / `quieter` / `bolder` / `polish` / `clarify` / `delight`）。
   4. **🤖 AI 味专项体检（优先原生 `unslop`，未安装时降级内置标准）**：核查紫蓝渐变、彩色发光阴影、卡片套卡片、大写 eyebrow、`01 //` 装饰编号、假 `LIVE` 点、Emoji 充当图标、千篇一律 3 栏图标卡、中英文 AI 套话，并强制做 **Swap Test（换名测试）**。
   5. **✍️ 文字精简与去冗余（优先原生 `unslop-ui` / `ux-writing`，未安装时执行内置「删字测试 / Delete Test」）**：
      - 对页面上每一句副标题、说明文案、caption、胶囊标签问一句：**“把它直接删掉，用户会不会迷茫、犹豫或犯错？”** 不会就判为非必要文字，直接列出 **删/改对照表**！
-     - 重点抓 5 类 AI 啰嗦病灶：① **副标题复读主标题（Echo Subtitle）** ② **Botsplaining 废话说明**（“在这里您可以…”、“点击下方按钮即可…”、解释显而易见开关/按钮的废话）③ **表单 Label / Placeholder / Helper 复读** ④ **同屏重复文案/机械前缀** ⑤ **无信息增量的中英双语硬拼装饰标签**。
+     - 重点抓 5 类 AI 啰嗦病灶：① **副标题复读主标题（Echo Subtitle）** ② **Botsplaining 废话说明** ③ **表单 Label / Placeholder / Helper 复读** ④ **同屏重复文案/机械前缀** ⑤ **无信息增量的中英双语硬拼装饰标签**。
      - **防误删红线**：**绝不建议删掉**必要的可见表单 `<label>`、高风险操作后果说明、格式/单位约束（如密码规则、计费周期）和无障碍属性。
-- **范围裁剪（Scope Override）**：**只有当用户明确说明**（例如“只查冗余文字”、“只查 AI 味”、“只看审美”、“只测移动端”）时，才只执行用户指定的板块。
+  6. **🔗 逻辑连贯性与任务闭环（Flow Coherence）**：
+     - **当被测对象是可运行网页 / App 或包含源码时**：**必须真实走通 1–3 条核心端到端主链路**（如：入口 → 创建/修改 → 刷新/返回核对持久化与列表计数 → 取消/删除逃生口），并核查 5 类高发逻辑断层：
+       ① **假功能空壳（Promise → Delivery Gap）**：空 `onClick={() => {}}`、死链 `href="#"`、`TODO` 弹窗、没接真实状态的搜索/筛选/开关；
+       ② **跨屏/刷新状态脱节（State & Persistence Drift）**：设置改动回主界面不生效、刷新/返回丢失筛选或草稿、列表计数徽章与实际条数打架；
+       ③ **术语与心智分裂（Terminology Drift）**：同一概念在侧边栏 / H1 / 按钮 / 弹窗里叫不同名字；
+       ④ **流程死胡同与回退黑洞（Dead-Ends）**：二级页无返回路径、提交成功后停在原地无明确落点、“取消”与 `×` 行为不一致；
+       ⑤ **因果与前置条件失控（Precondition Bugs）**：0 选中却亮起“批量删除”、未配必填前置条件（如 API Key）却放用户跑完再报错。
+     - **当用户只给了一张静态截图时**：诚实标注“单图模式无法实测跨屏流转”，但仍需排查**单屏内逻辑自相矛盾**（计数 vs 条数打架、0 选中亮批量按钮、标题与按钮说法冲突）。
+- **范围裁剪（Scope Override）**：**只有当用户明确说明**（例如“只查逻辑连贯性”、“只查冗余文字”、“只查 AI 味”、“只看审美”、“只测移动端”）时，才只执行用户指定的板块。
 
 ### 2. 无感取证：自动探测 CLI，无 CLI 也完全自洽
 **绝不因为没装 CLI 或不能跑终端就卡住或拒绝评审！**
 
 - **路径 A（增强模式：有终端且 `command -v ux-critic` 存在）**：
-  - 测网页 / 本地 HTML 时，后台直接跑 **1 行命令** 即可一次拿到 `companion_skills`（本机原生技能绝对路径）、Desktop + Mobile 多视口截屏、Set-of-Mark 红框图、DOM 工艺体检、AI 味初筛分与 `copy_redundancy_overview`（副标题复读/Botsplaining/Label-Placeholder 复读/重复文案）：
+  - 测网页 / 本地 HTML 时，后台直接跑 **1 行命令** 即可一次拿到 `companion_skills`（本机原生技能绝对路径）、Desktop + Mobile 多视口截屏、Set-of-Mark 红框图、DOM 工艺体检、AI 味初筛分、`copy_redundancy_overview` 与 `flow_coherence_overview`（死链/空壳控件/前置条件漏洞/计数冲突/刷新持久化检测）：
     ```bash
     ux-critic audit "<target>"          # 若有本地前端源码可追加 --src ./src
     ```
-  - **立即按返回的 `companion_skills` 路径加载已安装的原生 Skill**，并用视觉能力查看生成的截图，结合硬证据做最终裁决。
+  - **立即按返回的 `companion_skills` 路径加载已安装的原生 Skill**，并用视觉能力查看生成的截图，同时对可交互站点用浏览器工具或源码补跑 1–3 条核心链路闭环核对。
   - *注意*：无需为了出报告去手动敲一堆 `session init` / `assess` / `finding add` 子命令；仅当用户明确要求持久化 `report.json` 时再按需调用。
 
 - **路径 B（纯 Skill 自洽模式：无终端或未装 CLI）**：
-  - **不报错、不催装 CLI**！先用 `lookup_skills` 加载本机可用协同 Skill，再直接用自身具备的浏览器 / Computer Use / 视觉看图 / 读代码工具完成 5 板块全检查（对未动态运行的交互项诚实标注“静态审查”）。
+  - **不报错、不催装 CLI**！先用 `lookup_skills` 加载本机可用协同 Skill，再直接用自身具备的浏览器 / Computer Use / 视觉看图 / 读代码工具完成 6 板块全检查（对未动态运行的交互项诚实标注“静态审查”）。
 
 ---
 
@@ -77,7 +85,7 @@ description: High-taste, nitpicky, context-aware full-stack UX, Aesthetic (Impec
 ## 默认输出报告结构（全检查模式）
 
 ```markdown
-# UX Critic 体验、审美、AI 味与文案精简审查报告
+# UX Critic 全栈体验、审美、AI 味、文案与逻辑闭环审查报告
 
 ## 0. 审题与品味尺子（定位假设 & 协同回执）
 - **被测对象 / 平台 / 界面模态**：<target> / <web|desktop|mobile|ai_native> / <Persuade|Operate|Read|Experience>
@@ -104,6 +112,14 @@ description: High-taste, nitpicky, context-aware full-stack UX, Aesthetic (Impec
   | :--- | :--- | :--- | :--- | :--- |
   | ... | ... | `delete` / `trim` / `merge` | *(直接删除)* / ... | ... |
 - **已保护的必要安心信息（切勿误删）**：<如表单可见 label、高危后果说明、格式约束>
+
+## 🔗 逻辑连贯性与任务闭环体检（Flow Coherence）
+- **连贯性等级**：🟢 闭环顺滑 / 🟡 局部摩擦 / 🟠 多处脱节 / 🔴 链路断裂（单图模式标注“仅做单屏内逻辑一致性核查”）
+- **端到端链路核对表**：
+  | 核心链路 | 入口承诺 | 合理预期 | 实测落点（含刷新/回退） | 判定 | 断裂类型 |
+  | :--- | :--- | :--- | :--- | :--- | :--- |
+  | ... | ... | ... | ... | ✅/⚠️/❌ | `fake_control` / `state_drift` / `terminology_drift` / `dead_end` / `precondition_bug` |
+- **假控件 / 术语分裂 / 持久化异常摘要**：<列出实测命中的断层与源码证据>
 
 ## 🔍 详细挑刺清单（Top 5–10，按痛感排序）
 ### UX-001 · 🔴 P0 / 🟠 P1 / 🟡 P2 — <违背的原则>

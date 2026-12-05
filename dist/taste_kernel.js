@@ -233,12 +233,16 @@ export function buildActiveTasteLens(context, contract) {
     const copyEconomyGuidance = axes.action_risk >= 4
         ? "执行「删字测试 (Delete Test)」清理副标题复读、Botsplaining 废话与同屏重复说明；但因属于高风险操作，严禁删掉影响范围说明、关键条款或防呆确认提示。"
         : "对所有副标题、说明文案、胶囊标签执行「删字测试 (Delete Test)」：删掉后用户不会迷茫或犯错的文字一律删减；同时必须保留可见表单 label、格式/单位约束与无障碍名称。";
+    const flowCoherenceGuidance = resolvedSurface === "operate" || axes.action_risk >= 3
+        ? "必须走通 1–3 条核心端到端主链路（入口 → 创建/修改 → 刷新/返回核对持久化与计数 → 删除/取消闭环），严查假功能空壳（noop/死链）、跨屏状态脱节、术语分裂、流程死胡同与前置条件失控（如 0 选中却可批量删除）。"
+        : "核查页面承诺与实际落点是否一致（无死链、无假入口、术语前后统一、表单或转化步骤有明确返回与成功落点）；若仅审静态截图，则重点查单屏内数据/术语/前置逻辑自相矛盾。";
     const weights = {
         clarity: axes.user_expertise <= 2 || axes.primary_intent >= 4 ? 5 : 3,
         visual_craft: 4,
         aesthetic: resolvedSurface === "persuade" || resolvedSurface === "experience" ? 5 : 4,
         ai_slop: 5,
         copy_redundancy: resolvedSurface === "operate" || axes.usage_frequency >= 4 ? 5 : 4,
+        flow_coherence: resolvedSurface === "operate" || axes.action_risk >= 3 ? 5 : 4,
         interaction_feedback: axes.usage_frequency >= 4 || axes.action_risk >= 4 ? 5 : 4,
         microcopy: axes.user_expertise <= 2 || axes.action_risk >= 4 ? 5 : 4,
         cognitive_load: axes.usage_frequency >= 4 || axes.user_expertise <= 2 ? 5 : 4,
@@ -253,6 +257,7 @@ export function buildActiveTasteLens(context, contract) {
         surface_mode_guidance: surfaceGuidance,
         ai_slop_calibration_note: aiSlopNote,
         copy_economy_guidance: copyEconomyGuidance,
+        flow_coherence_guidance: flowCoherenceGuidance,
         axes_summary: {
             user_expertise: axisLabel(axes.user_expertise, "首次访客/新手", "混合用户", "专业熟手"),
             usage_frequency: axisLabel(axes.usage_frequency, "低频/一次性", "中频", "每日高频"),

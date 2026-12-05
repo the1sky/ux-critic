@@ -1,6 +1,6 @@
 {
   "name": "ux-critic",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "High-taste, context-aware UX audit engine and agent toolkit supporting Playwright Web probes, Computer Use workflows, and zero-native DOM-free visual probes.",
   "type": "module",
   "license": "MIT",

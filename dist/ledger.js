@@ -123,6 +123,12 @@ export class SessionLedger {
         this.save(session);
         return session;
     }
+    setFlowAssessment(sessionId, assessment) {
+        const session = this.load(sessionId);
+        session.flow_assessment = assessment;
+        this.save(session);
+        return session;
+    }
     listSessions() {
         if (!fs.existsSync(this.rootDir))
             return [];
