@@ -33,6 +33,22 @@ curl -fsSL https://raw.githubusercontent.com/the1sky/ux-critic/main/install.sh |
 
 > 请帮我运行 `npm install -g github:the1sky/ux-critic && ux-critic setup --no-browser` 安装 ux-critic，以后我让你检查产品体验时，优先使用 ux-critic Skill 帮我做全检查。
 
+<details>
+<summary>可选增强：搭配 4 个专业协同 Skill（不装也能直接用，装了评审与修复时自动优先联动）</summary>
+
+`ux-critic` 单装即可通过内置标准完成 5 轨全检查。如果你希望让 Agent 在**大面积审美重构、彻底去 AI 味、批量删减多余 UI 文字**时质量再上一档，可以按优先级选装以下本机 Skill（装到 `~/.gemini/config/skills/` 或 `~/.agents/skills/` 后，`ux-critic` 会自动探测并优先加载）：
+
+| 推荐度 | 协同 Skill | 擅长领域 | 仓库地址 |
+| :--- | :--- | :--- | :--- |
+| ⭐ **最推荐** | **`impeccable`** | 整体审美评估、设计系统/Token 与视觉布局重构 | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) |
+| ⭐ **最推荐** | **`unslop-ui`** | 手术刀式裁剪 AI 页面多余/复读文字、Botsplaining 与无用装饰 | [felipebasurto/unslop-ui](https://github.com/felipebasurto/unslop-ui) |
+| ➕ **按需选装** | **`unslop`** | 整页重度 AI 模板的 9-pass 分层视觉翻新与 Swap Test | [heydamir/unslop](https://github.com/heydamir/unslop) |
+| ➕ **按需选装** | **`ux-writing` / `stop-slop-zh`** | 微文案、报错/空态引导与中文去废话改写 | [content-designer/ux-writing-skill](https://github.com/content-designer/ux-writing-skill) |
+
+> 也可以直接让你的 Agent 帮你装，例如：“帮我把 `pbakaus/impeccable` 和 `felipebasurto/unslop-ui` 装到我的全局 skills 目录，之后和 `ux-critic` 联动使用。”
+
+</details>
+
 ---
 
 ## 用法（对人只需要说一句话）

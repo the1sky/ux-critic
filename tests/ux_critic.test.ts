@@ -281,6 +281,11 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
           path.join(fakeHome, ".codex", "skills", "ux-critic", "references", "computer_use_protocol.md"),
         ),
       );
+      assert.ok("companion_skills" in data);
+      assert.equal(data.companion_skills.impeccable.recommended_priority, "recommended");
+      assert.equal(data.companion_skills.unslop_ui.recommended_priority, "recommended");
+      assert.match(data.companion_skills.unslop_ui.repo_url, /felipebasurto\/unslop-ui/);
+      assert.equal(typeof data.optional_enhancements_note, "string");
     } finally {
       fs.rmSync(fakeHome, { recursive: true, force: true });
     }

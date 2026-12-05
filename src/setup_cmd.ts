@@ -134,6 +134,8 @@ export interface CompanionSkillInfo {
   installed: boolean;
   skill_name: string | null;
   skill_path: string | null;
+  recommended_priority: "recommended" | "optional";
+  repo_url: string;
   action_required: string;
 }
 
@@ -184,52 +186,68 @@ export function discoverCompanionSkills(
           installed: true,
           skill_name: imp.name,
           skill_path: imp.filePath,
+          recommended_priority: "recommended",
+          repo_url: "https://github.com/pbakaus/impeccable",
           action_required: `MUST load native skill '${imp.name}' (${imp.filePath}) for holistic aesthetic review AND visual/token/layout fixes before editing UI code.`,
         }
       : {
           installed: false,
           skill_name: null,
           skill_path: null,
-          action_required: "Not installed locally — fall back to built-in references/aesthetic_and_unslop.md.",
+          recommended_priority: "recommended",
+          repo_url: "https://github.com/pbakaus/impeccable",
+          action_required: "Not installed locally — fall back to built-in references/aesthetic_and_unslop.md. Optional upgrade: https://github.com/pbakaus/impeccable",
         },
     unslop: uns
       ? {
           installed: true,
           skill_name: uns.name,
           skill_path: uns.filePath,
+          recommended_priority: "optional",
+          repo_url: "https://github.com/heydamir/unslop",
           action_required: `MUST load native skill '${uns.name}' (${uns.filePath}) for visual AI-slop audit (Swap Test) AND 9-pass de-slop remediation before editing UI code.`,
         }
       : {
           installed: false,
           skill_name: null,
           skill_path: null,
-          action_required: "Not installed locally — fall back to built-in references/aesthetic_and_unslop.md.",
+          recommended_priority: "optional",
+          repo_url: "https://github.com/heydamir/unslop",
+          action_required: "Not installed locally — fall back to built-in references/aesthetic_and_unslop.md. Optional upgrade: https://github.com/heydamir/unslop",
         },
     unslop_ui: unsUi
       ? {
           installed: true,
           skill_name: unsUi.name,
           skill_path: unsUi.filePath,
+          recommended_priority: "recommended",
+          repo_url: "https://github.com/felipebasurto/unslop-ui",
           action_required: `MUST load native skill '${unsUi.name}' (${unsUi.filePath}) for surgical removal of redundant UI copy, repeated subtitles, botsplaining, and decorative labels.`,
         }
       : {
           installed: false,
           skill_name: null,
           skill_path: null,
-          action_required: "Optional (install felipebasurto/unslop-ui for dedicated UI copy pruning) — fall back to built-in Delete Test rules.",
+          recommended_priority: "recommended",
+          repo_url: "https://github.com/felipebasurto/unslop-ui",
+          action_required: "Optional upgrade for dedicated UI copy pruning (https://github.com/felipebasurto/unslop-ui) — fall back to built-in Delete Test rules.",
         },
     ux_writing: uxw
       ? {
           installed: true,
           skill_name: uxw.name,
           skill_path: uxw.filePath,
+          recommended_priority: "optional",
+          repo_url: "https://github.com/content-designer/ux-writing-skill",
           action_required: `MUST load native skill '${uxw.name}' (${uxw.filePath}) when rewriting or tightening UI microcopy and error/empty-state text.`,
         }
       : {
           installed: false,
           skill_name: null,
           skill_path: null,
-          action_required: "Optional (install content-designer/ux-writing-skill or stop-slop-zh) — fall back to built-in Delete Test & microcopy rubric.",
+          recommended_priority: "optional",
+          repo_url: "https://github.com/content-designer/ux-writing-skill",
+          action_required: "Optional upgrade for microcopy / Chinese de-fluff (https://github.com/content-designer/ux-writing-skill or stop-slop-zh) — fall back to built-in Delete Test & microcopy rubric.",
         },
   };
 }

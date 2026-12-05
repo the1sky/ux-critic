@@ -624,7 +624,18 @@ program
         dryRun: Boolean(opts.dryRun),
     });
     const browser = opts.browser ? installPlaywrightChromium(Boolean(opts.dryRun)) : { skipped: true };
-    emit({ skill, browser });
+    const companionSkills = discoverCompanionSkills(opts.homeDir ?? null);
+    const missingRecommended = Object.entries(companionSkills)
+        .filter(([, info]) => !info.installed && info.recommended_priority === "recommended")
+        .map(([slot, info]) => `${slot} (${info.repo_url})`);
+    emit({
+        skill,
+        browser,
+        companion_skills: companionSkills,
+        optional_enhancements_note: missingRecommended.length > 0
+            ? `ux-critic 已可独立完成全检查；若希望在审美重构与删减多余文字时自动联动更强的原生技能，可选装：${missingRecommended.join("、")}。`
+            : "已检测到推荐的本机协同技能，评审与修复时将自动优先联动。",
+    });
     if (opts.browser && !opts.dryRun && !browser.ok) {
         process.exit(1);
     }

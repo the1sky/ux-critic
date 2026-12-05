@@ -15,6 +15,8 @@ export interface CompanionSkillInfo {
     installed: boolean;
     skill_name: string | null;
     skill_path: string | null;
+    recommended_priority: "recommended" | "optional";
+    repo_url: string;
     action_required: string;
 }
 export declare function discoverCompanionSkills(homeDir?: string | null, cwd?: string | null): {
