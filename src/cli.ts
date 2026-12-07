@@ -143,7 +143,7 @@ const program = new Command();
 program
   .name("ux-critic")
   .description("High-taste, context-aware UX, Aesthetic (Impeccable), AI-Slop (Unslop), Copy Economy & Flow Coherence audit engine.")
-  .version("0.7.0")
+  .version("0.8.0")
   .option(
     "--sessions-dir <dir>",
     "Directory to store audit sessions (default: ./.ux-critic-sessions or $UX_CRITIC_SESSIONS_DIR).",
@@ -154,7 +154,7 @@ program
 // ---------------------------------------------------------------------------
 program
   .command("audit <target>")
-  .description("One-command audit: init session + auto Web/AI-slop/aesthetic/copy/flow probe + optional code scan + render report.")
+  .description("One-command audit: init session + auto Web/AI-slop/aesthetic/copy/flow probe + optional code scan + render MD/JSON/HTML reports.")
   .option("--preset <name>", "Quick context preset: saas | landing | console | consumer | docs")
   .option("--platform <platform>", "Platform: web | desktop | mobile | ai_native (auto-detected from target)")
   .option("--surface-mode <mode>", "Impeccable surface mode: auto | persuade | operate | read | experience", "auto")
@@ -273,7 +273,8 @@ program
       next_steps: [
         "若 companion_skills 中 impeccable / unslop / unslop_ui / ux_writing 为 installed=true，必须先读取对应 skill_path 再做审美/AI味/文案精简评审与代码修复",
         "对可交互页面/App 走通 1–3 条核心端到端主链路（含刷新/回退持久化与跨屏术语核对），结合 flow_coherence_overview 输出链路闭环核对表",
-        "查看 screenshots、auto_red_flags 与 copy_redundancy_overview，按 SKILL.md 模板输出完整报告（含协同技能状态回执、删字对照表与链路连贯性表）",
+        "若 Top P0/P1 涉及视觉/双主题/景深/删字/动效/交互反馈，按 references/visual_preview_protocol.md 生成可点击的「改前 vs 改后」单文件交互预演 HTML（或输出到 <session_dir>/preview.html 与 report.html 联动）",
+        "查看 screenshots、reports.html、auto_red_flags 与 copy_redundancy_overview，按 SKILL.md 模板输出完整报告",
       ],
     });
   });
@@ -700,11 +701,11 @@ assessCmd
 // ---------------------------------------------------------------------------
 const reportCmd = program
   .command("report")
-  .description("Render dual-view UX audit reports (JSON for Agents + Markdown for Humans).");
+  .description("Render multi-view UX audit reports (JSON for Agents + Markdown + Visual offline report.html for Humans).");
 
 reportCmd
   .command("render [sessionId]")
-  .description("Generate report.md and report.json for the session (defaults to latest session).")
+  .description("Generate report.md, report.json, and visual report.html for the session (defaults to latest session).")
   .option("--out-dir <dir>", "Output directory (defaults to session directory).")
   .option("--stdout-md", "Print Markdown report directly to stdout instead of JSON summary.", false)
   .action((sessionId: string | undefined, opts) => {

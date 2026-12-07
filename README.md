@@ -94,6 +94,9 @@ curl -fsSL https://raw.githubusercontent.com/the1sky/ux-critic/main/install.sh |
 4. **双驱动真机采集（Web Playwright + Computer Use 像素探针）**
    - Web 端自动抓 Desktop (`1440×900`) + Mobile (`375×812`) 干净图 / Set-of-Mark 红框图、DOM 工艺体检与边界折磨（键盘焦点环、超长文本、150ms 提交假死、刷新持久化）；
    - 桌面 App / 原生模拟器端由纯 JS `pngjs`（零原生编译）提供无 DOM 帧差分、局部 WCAG 对比度实测与 2× 放大标注。
+5. **可视化报告 (`report.html`) + 交互式「改前 vs 改后」预演**
+   - `ux-critic audit` 与 `ux-critic report render` 自动生成离线可打开的 **`report.html`**（内嵌实拍截图放大预览、浅/暗主题切换、红绿删字 Diff、链路状态表与严重度筛选）；
+   - 面对视觉、双主题、景深、删字、动效或交互反馈问题时，Skill 默认同步生成**可上手点击的「改前 Before vs 改后 After」单文件交互预演 HTML**，让你先直观看到改后样子、亲手试完动效和手感再拍板改代码。
 
 ---
 

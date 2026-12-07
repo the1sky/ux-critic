@@ -57,7 +57,7 @@ description: High-taste, nitpicky, context-aware full-stack UX, Aesthetic (Impec
 **绝不因为没装 CLI 或不能跑终端就卡住或拒绝评审！**
 
 - **路径 A（增强模式：有终端且 `command -v ux-critic` 存在）**：
-  - 测网页 / 本地 HTML 时，后台直接跑 **1 行命令** 即可一次拿到 `companion_skills`（本机原生技能绝对路径）、Desktop + Mobile 多视口截屏、Set-of-Mark 红框图、DOM 工艺体检、AI 味初筛分、`copy_redundancy_overview`、`flow_coherence_overview` 与源码级静态扫描（含硬挂载面板动效缺失 `missing_transition_motion`、同容器选中态分裂、未定义 CSS Token 静默回退检测）：
+  - 测网页 / 本地 HTML 时，后台直接跑 **1 行命令** 即可一次拿到 `companion_skills`（本机原生技能绝对路径）、Desktop + Mobile 多视口截屏、Set-of-Mark 红框图、DOM 工艺体检、AI 味初筛分、`copy_redundancy_overview`、`flow_coherence_overview`、源码级静态扫描（含硬挂载面板动效缺失 `missing_transition_motion`、同容器选中态分裂、未定义 CSS Token 静默回退检测），并自动生成图文可视化的 **`report.html`**（内嵌实拍截图与红绿删字 Diff）：
     ```bash
     ux-critic audit "<target>"          # 若有本地前端源码可追加 --src ./src
     ```
@@ -66,6 +66,15 @@ description: High-taste, nitpicky, context-aware full-stack UX, Aesthetic (Impec
 
 - **路径 B（纯 Skill 自洽模式：无终端或未装 CLI）**：
   - **不报错、不催装 CLI**！先用 `lookup_skills` 加载本机可用协同 Skill，再直接用自身具备的浏览器 / Computer Use / 视觉看图 / 读代码工具完成 6 板块全检查（对未动态运行的交互项诚实标注“静态审查”）。
+
+### 3. 可视化交付：交互式「改前 vs 改后」改造预演（直观优先）
+- 纯文字很难直观传达视觉层次、双主题对比、删字后的清爽度、动态显隐动效和点击手感。
+- **默认规则**：只要本次 Top P0/P1 问题涉及**视觉审美、双主题/同辈选中态、空间景深、删字测试、动态态切滑动效或交互反馈**（且用户未明确要求“只要纯文字”），**必须同步生成一份单文件、零依赖、可点击的交互式「改前 Before vs 改后 After」预演 HTML**（遵守 `references/visual_preview_protocol.md`）：
+  - 只聚焦最核心的 **Top 3–5 个局部对比卡片**（尽量复用目标项目真实样式 Token，不重写整个应用）；
+  - 顶部自带 **`左右对照 / 仅看改前 / 仅看改后`** 与 **`☀️ 浅色 / 🌙 暗色`** 模拟产品双主题开关；
+  - 左右两边都可真实上手点击（左边复现原版坏交互/硬挂载/脏底/假控件，右边体验改后的丝滑过渡/0ms 防重/悬浮景深/删字 Diff/可撤销闭环）；
+  - 在支持 HTML Artifact 的环境中（如 Antigravity），直接作为独立 UserFacing `.html` Artifact 交付给用户点开体验；在 CLI 会话目录中也可同步写入 `<session_dir>/preview.html`（`report.html` 会自动链接它）。
+  - **先看预演、再改正式代码**：让用户先眼见为实、试完手感拍板，再执行正式源码改造！
 
 ---
 
@@ -80,7 +89,7 @@ description: High-taste, nitpicky, context-aware full-stack UX, Aesthetic (Impec
 5. **尊重项目有意取舍**：若项目存在 `.ux-critic.toml` 或 `DESIGN.md` 且声明了 `intentional_tradeoffs`，不要盲目误报。
 6. **宁缺毋滥（Signal over Noise）**：详细挑刺清单收敛在最扎眼的 **Top 5–10 条**，按 `🔴 P0` → `🟠 P1` → `🟡 P2` → `⚪ Nitpick` 排序。
 
-详细兜底评判标准见：`references/taste_rubric.md` 与 `references/aesthetic_and_unslop.md`。
+详细兜底评判标准见：`references/taste_rubric.md`、`references/aesthetic_and_unslop.md` 与 `references/visual_preview_protocol.md`。
 
 ---
 

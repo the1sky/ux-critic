@@ -281,6 +281,11 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
           path.join(fakeHome, ".codex", "skills", "ux-critic", "references", "computer_use_protocol.md"),
         ),
       );
+      assert.ok(
+        fs.existsSync(
+          path.join(fakeHome, ".gemini", "config", "skills", "ux-critic", "references", "visual_preview_protocol.md"),
+        ),
+      );
       assert.ok("companion_skills" in data);
       assert.equal(data.companion_skills.impeccable.recommended_priority, "recommended");
       assert.equal(data.companion_skills.unslop_ui.recommended_priority, "recommended");
@@ -578,6 +583,7 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
       const repInfo = JSON.parse(rRep.stdout);
       assert.ok(fs.existsSync(repInfo.files.markdown));
       assert.ok(fs.existsSync(repInfo.files.json));
+      assert.ok(fs.existsSync(repInfo.files.html));
       const mdText = fs.readFileSync(repInfo.files.markdown, "utf-8");
       assert.match(mdText, /Stage 0 语境契约/);
       assert.match(mdText, /整体审美诊断/);
@@ -589,6 +595,13 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
       assert.match(mdText, /fake_control/);
       assert.match(mdText, /UX-001/);
       assert.match(mdText, /Quick Win/);
+
+      const htmlText = fs.readFileSync(repInfo.files.html, "utf-8");
+      assert.match(htmlText, /data:image\/png;base64,/);
+      assert.match(htmlText, /切换暗色主题/);
+      assert.match(htmlText, /diff-del/);
+      assert.match(htmlText, /逻辑连贯性与任务闭环体检/);
+      assert.match(htmlText, /UX-001/);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
@@ -620,6 +633,7 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
       assert.ok(data.flow_coherence_overview.coherence_risk_score_raw >= 50);
       assert.ok(data.code_probe_summary.builtin_static_findings_count >= 7);
       assert.ok(fs.existsSync(data.reports.markdown));
+      assert.ok(fs.existsSync(data.reports.html));
 
       // Follow-up commands omit session_id and automatically target latest session!
       const rFind = runCli([
