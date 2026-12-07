@@ -143,7 +143,7 @@ const program = new Command();
 program
   .name("ux-critic")
   .description("High-taste, context-aware UX, Aesthetic (Impeccable), AI-Slop (Unslop), Copy Economy & Flow Coherence audit engine.")
-  .version("0.6.0")
+  .version("0.7.0")
   .option(
     "--sessions-dir <dir>",
     "Directory to store audit sessions (default: ./.ux-critic-sessions or $UX_CRITIC_SESSIONS_DIR).",
@@ -260,6 +260,12 @@ program
         ? {
             files_scanned: codeProbe.files_scanned,
             builtin_static_findings_count: codeProbe.builtin_static_findings_count,
+            counts_by_rule: codeProbe.counts_by_rule ?? {},
+            structural_highlights: Array.isArray(codeProbe.matches)
+              ? (codeProbe.matches as Array<Record<string, unknown>>)
+                  .filter((m) => /^(?:MOTION-|THEME-|FLOW-)/.test(String(m.rule_id || "")))
+                  .slice(0, 12)
+              : [],
             impeccable_cli_available: (codeProbe.impeccable_cli as Record<string, unknown>)?.available ?? false,
           }
         : null,

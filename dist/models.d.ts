@@ -316,7 +316,7 @@ export declare const FindingSchema: z.ZodObject<{
     id: string;
     viewport: string;
     severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
-    category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
+    category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "interaction_feedback" | "clarity" | "visual_craft" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
     taste_principle: string;
     context_link: string;
     evidence: {
@@ -342,7 +342,7 @@ export declare const FindingSchema: z.ZodObject<{
 }, {
     id: string;
     severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
-    category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
+    category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "interaction_feedback" | "clarity" | "visual_craft" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
     taste_principle: string;
     evidence: {
         repro_steps?: string[] | undefined;
@@ -810,7 +810,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
         id: string;
         viewport: string;
         severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
-        category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
+        category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "interaction_feedback" | "clarity" | "visual_craft" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
         taste_principle: string;
         context_link: string;
         evidence: {
@@ -836,7 +836,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
     }, {
         id: string;
         severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
-        category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
+        category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "interaction_feedback" | "clarity" | "visual_craft" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
         taste_principle: string;
         evidence: {
             repro_steps?: string[] | undefined;
@@ -1089,7 +1089,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
         id: string;
         viewport: string;
         severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
-        category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
+        category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "interaction_feedback" | "clarity" | "visual_craft" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
         taste_principle: string;
         context_link: string;
         evidence: {
@@ -1222,7 +1222,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
     findings?: {
         id: string;
         severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
-        category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "clarity" | "visual_craft" | "interaction_feedback" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
+        category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "interaction_feedback" | "clarity" | "visual_craft" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
         taste_principle: string;
         evidence: {
             repro_steps?: string[] | undefined;

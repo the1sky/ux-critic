@@ -34,8 +34,10 @@ description: High-taste, nitpicky, context-aware full-stack UX, Aesthetic (Impec
 ### 1. 默认全检查（Full Check by Default — 6 大板块全开）
 - **只要用户没特别限定范围，默认必须跑完以下全部 6 大板块**，禁止偷懒跳过任意一项：
   1. **审题定尺（Stage 0）**：不反问用户填一堆问卷！先看首屏、读当前仓库 `README` / `DESIGN.md` / `.ux-critic.toml`（若存在）自动推断 **5 轴产品定位**（熟手度 / 频次 / 风险 / 核心诉求 / 设备场景）与 **Impeccable 界面模态**（`persuade` / `operate` / `read` / `experience`），把假设明示在报告最开头。
-  2. **交互体验 & 边界挑刺**：首屏 5 秒理解、主流程预期差、150ms 点击反馈、移动端/窄屏适配（375px 或最小窗口）、边界态（空态、报错说人话、超长文本、连点防重、键盘 Tab/Esc 焦点）。
-  3. **🎨 整体审美评估（优先原生 `impeccable`，未安装时降级内置标准）**：按当前 `Surface Mode` 审视字阶对比、色彩克制、留白韵律、表面材质与视觉噪音，用精准设计词汇给出改造方向（`distill` / `quieter` / `bolder` / `polish` / `clarify` / `delight`）。
+  2. **交互体验、边界与动态显隐动效挑刺**：首屏 5 秒理解、主流程预期差、150ms 点击反馈、移动端/窄屏适配（375px 或最小窗口）、边界态（空态、报错说人话、超长文本、连点防重、键盘 Tab/Esc 焦点）；**强制检查动态态切滑动效（State-Transition Motion Audit）**：即使在原生桌面端或无录屏的静态源码审查中，也必须主动检索侧栏/信息栏/抽屉/弹窗/折叠区的条件硬挂载（`{open && <Panel />}`）与宽度瞬移，凡缺少平滑缓动（`opacity` + `transform`/宽度过渡 + 收起态 `inert`/`aria-hidden` + `prefers-reduced-motion`）一律判为体验短板。
+  3. **🎨 整体审美、双主题与空间景深评估（优先原生 `impeccable`，未安装时降级内置标准）**：按当前 `Surface Mode` 审视字阶对比、色彩克制、留白韵律、表面材质与视觉噪音，用精准设计词汇给出改造方向（`distill` / `quieter` / `bolder` / `polish` / `clarify` / `delight`）；**必须补齐两项防盲区铁律**：
+     - **双主题与同辈选中态比对**：禁止仅凭单主题（只看暗色或只看浅色）下结论；必须跨文件对比同容器内相邻控件的选中态（如侧栏固定入口 vs 下方列表项 `.is-active`），专抓浅色下 `accent-soft` 脏底 + 重灰边框导致的割裂感。
+     - **空间景深与反教条化扁平**：区分「框架导航栏」与「独立语义信息卡/浮层」的立体悬浮层次；禁止为机械套用旧文档的 flat/recessed 规范而把本应具备悬浮质感的信息面板压扁成与底色糊成一片的灰块——文档规范与视觉层次冲突时，必须明示权衡交由用户拍板，严禁擅自降级扁平化。
   4. **🤖 AI 味专项体检（优先原生 `unslop`，未安装时降级内置标准）**：核查紫蓝渐变、彩色发光阴影、卡片套卡片、大写 eyebrow、`01 //` 装饰编号、假 `LIVE` 点、Emoji 充当图标、千篇一律 3 栏图标卡、中英文 AI 套话，并强制做 **Swap Test（换名测试）**。
   5. **✍️ 文字精简与去冗余（优先原生 `unslop-ui` / `ux-writing`，未安装时执行内置「删字测试 / Delete Test」）**：
      - 对页面上每一句副标题、说明文案、caption、胶囊标签问一句：**“把它直接删掉，用户会不会迷茫、犹豫或犯错？”** 不会就判为非必要文字，直接列出 **删/改对照表**！
@@ -55,7 +57,7 @@ description: High-taste, nitpicky, context-aware full-stack UX, Aesthetic (Impec
 **绝不因为没装 CLI 或不能跑终端就卡住或拒绝评审！**
 
 - **路径 A（增强模式：有终端且 `command -v ux-critic` 存在）**：
-  - 测网页 / 本地 HTML 时，后台直接跑 **1 行命令** 即可一次拿到 `companion_skills`（本机原生技能绝对路径）、Desktop + Mobile 多视口截屏、Set-of-Mark 红框图、DOM 工艺体检、AI 味初筛分、`copy_redundancy_overview` 与 `flow_coherence_overview`（死链/空壳控件/前置条件漏洞/计数冲突/刷新持久化检测）：
+  - 测网页 / 本地 HTML 时，后台直接跑 **1 行命令** 即可一次拿到 `companion_skills`（本机原生技能绝对路径）、Desktop + Mobile 多视口截屏、Set-of-Mark 红框图、DOM 工艺体检、AI 味初筛分、`copy_redundancy_overview`、`flow_coherence_overview` 与源码级静态扫描（含硬挂载面板动效缺失 `missing_transition_motion`、同容器选中态分裂、未定义 CSS Token 静默回退检测）：
     ```bash
     ux-critic audit "<target>"          # 若有本地前端源码可追加 --src ./src
     ```

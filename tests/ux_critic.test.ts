@@ -686,4 +686,89 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
       fs.rmSync(fakeCwd, { recursive: true, force: true });
     }
   });
+
+  it("detects hard-mounted panels (missing_transition_motion), peer active-state splits, and undefined CSS token fallbacks across files", async () => {
+    const { runCodeDetect } = await import("../src/code_bridge.js");
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ux-critic-static-v07-"));
+    try {
+      // 1. TSX with one un-animated hard-mounted panel AND one animated panel (should NOT false-positive!)
+      fs.writeFileSync(
+        path.join(tmp, "App.tsx"),
+        `
+        export function Shell({ isOpen, showDrawer }: { isOpen: boolean; showDrawer: boolean }) {
+          return (
+            <div>
+              {isOpen && <InfoPanel className="info-rail" />}
+              {showDrawer && <SettingsDrawer className="smooth-drawer" />}
+              <AnimatePresence>
+                {isOpen && <ConfirmModal />}
+              </AnimatePresence>
+            </div>
+          );
+        }
+        `,
+      );
+
+      // 2. Two separate CSS files with split active-state styles inside the same sidebar container + undefined token fallback
+      fs.writeFileSync(
+        path.join(tmp, "tokens.css"),
+        `
+        :root {
+          --surface-active: #eef2ff;
+          --accent-soft: #e0e7ff;
+        }
+        .smooth-drawer {
+          transition: transform 200ms ease-out, opacity 200ms ease-out;
+        }
+        .sidebar-pinned.is-active {
+          background-color: var(--accent-soft);
+          border: 1px solid #9ca3af;
+        }
+        `,
+      );
+
+      fs.writeFileSync(
+        path.join(tmp, "list.css"),
+        `
+        .sidebar-session-item.is-active {
+          background-color: var(--surface-active);
+          border-color: transparent;
+        }
+        .status-ok {
+          color: var(--status-success, #16a34a);
+          background: var(--surface-active, #ffffff);
+        }
+        .status-err {
+          color: var(--status-danger, #dc2626);
+        }
+        `,
+      );
+
+      const res = runCodeDetect(tmp) as {
+        counts_by_rule: Record<string, number>;
+        matches: Array<{ rule_id: string; code?: string; snippet: string }>;
+      };
+
+      // Hard-mounted InfoPanel MUST be caught, while smooth-drawer & AnimatePresence ConfirmModal must NOT!
+      const motionMatches = res.matches.filter((m) => m.rule_id === "MOTION-HARD-MOUNT-PANEL");
+      assert.equal(motionMatches.length, 1, `Expected exactly 1 hard-mount match, got ${JSON.stringify(motionMatches)}`);
+      assert.equal(motionMatches[0].code, "missing_transition_motion");
+      assert.match(motionMatches[0].snippet, /InfoPanel/);
+
+      // Cross-file peer active-state split inside sidebar MUST be caught
+      const splitMatches = res.matches.filter((m) => m.rule_id === "THEME-ACTIVE-STATE-SPLIT");
+      assert.equal(splitMatches.length, 1, `Expected peer active-state split match, got ${JSON.stringify(splitMatches)}`);
+      assert.match(splitMatches[0].snippet, /sidebar-pinned/);
+      assert.match(splitMatches[0].snippet, /sidebar-session-item/);
+
+      // Undefined CSS tokens (--status-success & --status-danger) MUST be caught; defined --surface-active must NOT!
+      const tokenMatches = res.matches.filter((m) => m.rule_id === "THEME-UNDEFINED-CSS-TOKEN");
+      assert.equal(tokenMatches.length, 2, `Expected 2 undefined CSS token matches, got ${JSON.stringify(tokenMatches)}`);
+      assert.ok(tokenMatches.some((m) => m.snippet.includes("--status-success")));
+      assert.ok(tokenMatches.some((m) => m.snippet.includes("--status-danger")));
+      assert.ok(!tokenMatches.some((m) => m.snippet.includes("--surface-active")));
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });

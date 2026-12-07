@@ -1,4 +1,4 @@
-/** Static source code AI-slop & aesthetic scanner + optional `impeccable detect` CLI bridge. */
+/** Static source code AI-slop, aesthetic, motion & theme-token scanner + optional `impeccable detect` CLI bridge. */
 
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -7,11 +7,23 @@ import path from "node:path";
 const SOURCE_EXTENSIONS = new Set([".tsx", ".jsx", ".ts", ".js", ".vue", ".svelte", ".html", ".css", ".scss"]);
 const IGNORE_DIRS = new Set(["node_modules", ".git", "dist", ".next", "build", ".nuxt", ".test-dist", "coverage"]);
 
+type StaticTrack = "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "interaction_feedback";
+
 interface StaticRule {
   id: string;
-  track: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence";
+  track: StaticTrack;
   label: string;
   pattern: RegExp;
+}
+
+export interface StaticMatch {
+  rule_id: string;
+  code?: string;
+  track: StaticTrack;
+  label: string;
+  file: string;
+  line: number;
+  snippet: string;
 }
 
 const STATIC_RULES: StaticRule[] = [
@@ -83,6 +95,28 @@ const STATIC_RULES: StaticRule[] = [
   },
 ];
 
+interface LoadedFile {
+  file: string;
+  relPath: string;
+  ext: string;
+  content: string;
+  lines: string[];
+}
+
+interface CssBlock {
+  relPath: string;
+  content: string;
+  startLine: number; // 1-based line offset of content start
+}
+
+interface ParsedCssRule {
+  relPath: string;
+  selector: string;
+  body: string;
+  line: number;
+  mediaContext: string;
+}
+
 function walkFiles(dir: string, out: string[], maxFiles = 200): void {
   if (out.length >= maxFiles) return;
   let entries: fs.Dirent[];
@@ -104,6 +138,353 @@ function walkFiles(dir: string, out: string[], maxFiles = 200): void {
       }
     }
   }
+}
+
+function stripCssCommentsPreserveLines(css: string): string {
+  return css.replace(/\/\*[\s\S]*?\*\//g, (match) => match.replace(/[^\n]/g, " "));
+}
+
+function countLinesBefore(text: string, index: number): number {
+  let count = 0;
+  for (let i = 0; i < index && i < text.length; i++) {
+    if (text.charCodeAt(i) === 10) count += 1;
+  }
+  return count;
+}
+
+function extractCssBlocks(loaded: LoadedFile[]): CssBlock[] {
+  const blocks: CssBlock[] = [];
+  for (const lf of loaded) {
+    if (lf.ext === ".css" || lf.ext === ".scss") {
+      blocks.push({
+        relPath: lf.relPath,
+        content: stripCssCommentsPreserveLines(lf.content),
+        startLine: 1,
+      });
+    } else if (lf.ext === ".html" || lf.ext === ".vue" || lf.ext === ".svelte") {
+      const styleRe = /<style\b[^>]*>([\s\S]*?)<\/style>/gi;
+      let m: RegExpExecArray | null;
+      while ((m = styleRe.exec(lf.content)) !== null) {
+        const innerOffset = m.index + m[0].indexOf(">") + 1;
+        blocks.push({
+          relPath: lf.relPath,
+          content: stripCssCommentsPreserveLines(m[1]),
+          startLine: 1 + countLinesBefore(lf.content, innerOffset),
+        });
+      }
+    }
+  }
+  return blocks;
+}
+
+function parseCssRulesRecursive(
+  css: string,
+  relPath: string,
+  baseLine: number,
+  mediaContext: string,
+  out: ParsedCssRule[],
+): void {
+  let i = 0;
+  const n = css.length;
+  while (i < n) {
+    while (i < n && /[\s;]/.test(css[i])) i++;
+    if (i >= n) break;
+
+    const headerStart = i;
+    while (i < n && css[i] !== "{" && css[i] !== ";") i++;
+    if (i >= n) break;
+    if (css[i] === ";") {
+      i++;
+      continue;
+    }
+
+    const header = css.slice(headerStart, i).trim();
+    const blockOpen = i;
+    let depth = 1;
+    i++;
+    while (i < n && depth > 0) {
+      if (css[i] === "{") depth++;
+      else if (css[i] === "}") depth--;
+      i++;
+    }
+    const body = css.slice(blockOpen + 1, i - 1);
+    const line = baseLine + countLinesBefore(css, headerStart);
+
+    if (/^@keyframes\b/i.test(header)) {
+      continue;
+    }
+    if (/^@(?:media|supports|layer)\b/i.test(header)) {
+      const innerLine = baseLine + countLinesBefore(css, blockOpen + 1);
+      parseCssRulesRecursive(body, relPath, innerLine, `${mediaContext} ${header}`.trim(), out);
+      continue;
+    }
+    if (header.startsWith("@")) {
+      continue;
+    }
+
+    // If SCSS/CSS nesting contains inner braces, still record direct declarations above nested blocks
+    const directBody = body.includes("{") ? body.replace(/[^{};]+\{[\s\S]*?\}/g, "") : body;
+    out.push({
+      relPath,
+      selector: header.replace(/\s+/g, " "),
+      body: directBody,
+      line,
+      mediaContext,
+    });
+  }
+}
+
+function toKebabCase(name: string): string {
+  return name
+    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
+    .replace(/[\s_]+/g, "-")
+    .toLowerCase();
+}
+
+function detectHardMountedPanels(loaded: LoadedFile[], cssRules: ParsedCssRule[]): StaticMatch[] {
+  const animatedTokens = new Set<string>();
+  for (const rule of cssRules) {
+    if (/(?:^|;)\s*(?:transition|animation)\s*:/i.test(rule.body)) {
+      for (const cls of rule.selector.matchAll(/\.([a-zA-Z0-9_-]+)/g)) {
+        animatedTokens.add(cls[1].toLowerCase());
+      }
+      for (const tag of rule.selector.matchAll(/(?:^|[\s>+~,])([a-z][a-z0-9-]*)\b/gi)) {
+        animatedTokens.add(tag[1].toLowerCase());
+      }
+    }
+  }
+
+  const panelTagRe =
+    /^(?:[A-Z][A-Za-z0-9_]*(?:Aside|Drawer|Rail|Modal|Panel|Popover|Sheet|Sidebar|Inspector|Dialog|Dropdown|Collapse)[A-Za-z0-9_]*|aside|dialog)$/;
+  const panelPropHintRe = /(?:drawer|panel|sidebar|rail|modal|popover|sheet|inspector|collapsible|dialog)/i;
+  const motionPropRe = /(?:transition|animate-|duration-\d|data-transition)/i;
+
+  const out: StaticMatch[] = [];
+  const seen = new Set<string>();
+
+  for (const lf of loaded) {
+    if (![".tsx", ".jsx", ".ts", ".js"].includes(lf.ext)) continue;
+
+    // Match `{cond && <Tag ...>}` or `{cond && (\n <Tag ...>)}`
+    const hardMountRe = /\{\s*!?[A-Za-z0-9_$.()?[\]!=\s|&]+?&&\s*\(?\s*<([A-Za-z][A-Za-z0-9_.]*)([^>]*?)>/g;
+    let m: RegExpExecArray | null;
+    while ((m = hardMountRe.exec(lf.content)) !== null) {
+      const tag = m[1];
+      const props = m[2] || "";
+      if (tag.startsWith("motion.")) continue;
+
+      const isPanelTag = panelTagRe.test(tag);
+      const isPanelContainer = /^(?:div|section|nav|aside)$/i.test(tag) && panelPropHintRe.test(props);
+      if (!isPanelTag && !isPanelContainer) continue;
+
+      const lineNum = 1 + countLinesBefore(lf.content, m.index);
+      const contextStart = Math.max(0, lineNum - 6);
+      const precedingCtx = lf.lines.slice(contextStart, lineNum).join("\n");
+      if (/AnimatePresence/i.test(precedingCtx)) continue;
+      if (motionPropRe.test(props)) continue;
+
+      // Check if referenced CSS classes or kebab-case component name have transition/animation in CSS
+      const classTokens: string[] = [];
+      const classMatch = props.match(/className\s*=\s*(?:["'`]([^"'`]+)["'`]|\{[^}]*["'`]([^"'`]+)["'`][^}]*\})/);
+      if (classMatch) {
+        const rawClasses = (classMatch[1] || classMatch[2] || "").split(/\s+/).filter(Boolean);
+        for (const c of rawClasses) classTokens.push(c.toLowerCase());
+      }
+      classTokens.push(toKebabCase(tag));
+
+      const hasCssTransition = classTokens.some((tok) => animatedTokens.has(tok));
+      if (hasCssTransition) continue;
+
+      const key = `${lf.relPath}:${lineNum}:${tag}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      const snippet = m[0].replace(/\s+/g, " ").trim().slice(0, 120);
+      out.push({
+        rule_id: "MOTION-HARD-MOUNT-PANEL",
+        code: "missing_transition_motion",
+        track: "interaction_feedback",
+        label: "条件硬挂载面板/抽屉缺少显隐过渡动效 (missing_transition_motion)",
+        file: lf.relPath,
+        line: lineNum,
+        snippet,
+      });
+      if (out.length >= 12) return out;
+    }
+  }
+  return out;
+}
+
+function detectPeerActiveStateSplit(cssRules: ParsedCssRule[]): StaticMatch[] {
+  const activeMarkerRe =
+    /(?:\.is-active\b|\.active\b|\[aria-current\s*=\s*["']?page["']?\]|\[data-active\s*=\s*["']?true["']?\]|\[data-state\s*=\s*["']?active["']?\])/i;
+  const containerKeywords = ["sidebar", "sidenav", "rail", "aside", "nav", "menu", "drawer", "topbar"];
+
+  const extractDecl = (body: string, propRe: RegExp): string => {
+    const m = body.match(propRe);
+    return m ? m[1].replace(/\s+/g, " ").trim().toLowerCase() : "";
+  };
+
+  interface ActiveEntry {
+    selector: string;
+    baseSelector: string;
+    bg: string;
+    border: string;
+    signature: string;
+    relPath: string;
+    line: number;
+  }
+
+  const buckets = new Map<string, ActiveEntry[]>();
+
+  for (const rule of cssRules) {
+    const selectors = rule.selector.split(",").map((s) => s.trim()).filter(Boolean);
+    for (const sel of selectors) {
+      if (!activeMarkerRe.test(sel)) continue;
+
+      const bg =
+        extractDecl(rule.body, /(?:^|;)\s*background-color\s*:\s*([^;]+)/i) ||
+        extractDecl(rule.body, /(?:^|;)\s*background\s*:\s*([^;]+)/i);
+      const border =
+        extractDecl(rule.body, /(?:^|;)\s*border-color\s*:\s*([^;]+)/i) ||
+        extractDecl(rule.body, /(?:^|;)\s*border\s*:\s*([^;]+)/i);
+      if (!bg && !border) continue;
+
+      let themeScope = "default";
+      if (/\[data-theme\s*=\s*["']?dark["']?\]|\.dark\b|prefers-color-scheme:\s*dark/i.test(`${sel} ${rule.mediaContext}`)) {
+        themeScope = "dark";
+      } else if (/\[data-theme\s*=\s*["']?light["']?\]|\.light\b|prefers-color-scheme:\s*light/i.test(`${sel} ${rule.mediaContext}`)) {
+        themeScope = "light";
+      }
+
+      const lowerSel = sel.toLowerCase();
+      let containerKey = "";
+      for (const kw of containerKeywords) {
+        if (lowerSel.includes(kw)) {
+          containerKey = kw;
+          break;
+        }
+      }
+      if (!containerKey) continue;
+
+      const baseSelector = sel
+        .replace(/\[data-theme\s*=\s*["']?(?:dark|light)["']?\]\s*/gi, "")
+        .replace(/\.(?:dark|light)\s+/gi, "")
+        .replace(activeMarkerRe, "")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      const signature = `bg=${bg || "(none)"} | border=${border || "(none)"}`;
+      const bucketKey = `${themeScope}::${containerKey}`;
+      const list = buckets.get(bucketKey) ?? [];
+      list.push({
+        selector: sel,
+        baseSelector: baseSelector || sel,
+        bg,
+        border,
+        signature,
+        relPath: rule.relPath,
+        line: rule.line,
+      });
+      buckets.set(bucketKey, list);
+    }
+  }
+
+  const out: StaticMatch[] = [];
+  for (const [bucketKey, entries] of buckets.entries()) {
+    const distinctSelectors = new Map<string, ActiveEntry>();
+    for (const e of entries) {
+      if (!distinctSelectors.has(e.baseSelector)) {
+        distinctSelectors.set(e.baseSelector, e);
+      }
+    }
+    if (distinctSelectors.size < 2) continue;
+
+    const uniqueEntries = Array.from(distinctSelectors.values());
+    const uniqueSigs = new Set(uniqueEntries.map((e) => e.signature));
+    if (uniqueSigs.size < 2) continue;
+
+    const [themeScope, containerKey] = bucketKey.split("::");
+    const first = uniqueEntries[0];
+    const second = uniqueEntries.find((e) => e.signature !== first.signature) ?? uniqueEntries[1];
+    out.push({
+      rule_id: "THEME-ACTIVE-STATE-SPLIT",
+      code: "peer_active_state_split",
+      track: "aesthetic",
+      label: `同容器 (${containerKey}/${themeScope}) 相邻选中态样式体系分裂`,
+      file: second.relPath,
+      line: second.line,
+      snippet: `${first.selector} [${first.signature}] vs ${second.selector} [${second.signature}]`.slice(0, 180),
+    });
+    if (out.length >= 8) break;
+  }
+
+  return out;
+}
+
+function detectUndefinedCssTokens(loaded: LoadedFile[], cssBlocks: CssBlock[]): StaticMatch[] {
+  const definedTokens = new Set<string>();
+
+  // 1. Collect all CSS custom properties defined anywhere in CSS blocks
+  for (const blk of cssBlocks) {
+    for (const m of blk.content.matchAll(/(?:^|[;{\s])(--[a-zA-Z0-9_-]+)\s*:/gm)) {
+      definedTokens.add(m[1]);
+    }
+  }
+  // Also collect JS/TS dynamic CSS variable definitions (e.g. setProperty('--foo', ...) or '--foo': ...)
+  for (const lf of loaded) {
+    if (![".ts", ".tsx", ".js", ".jsx", ".vue", ".svelte"].includes(lf.ext)) continue;
+    for (const m of lf.content.matchAll(/(?:setProperty\(\s*["'](--[a-zA-Z0-9_-]+)["']|["'](--[a-zA-Z0-9_-]+)["']\s*:)/g)) {
+      const tok = m[1] || m[2];
+      if (tok) definedTokens.add(tok);
+    }
+  }
+
+  const ignoredPrefixes = ["--tw-", "--radix-", "--next-", "--webkit-", "--sb-"];
+  const out: StaticMatch[] = [];
+  const seen = new Set<string>();
+
+  const scanTextForFallbacks = (text: string, relPath: string, startLine: number) => {
+    const varFallbackRe = /var\(\s*(--[a-zA-Z0-9_-]+)\s*,\s*([^)]+)\)/g;
+    let m: RegExpExecArray | null;
+    while ((m = varFallbackRe.exec(text)) !== null) {
+      const token = m[1];
+      const fallback = m[2].trim();
+      if (ignoredPrefixes.some((p) => token.startsWith(p))) continue;
+      if (definedTokens.has(token)) continue;
+
+      const dedupKey = `${relPath}:${token}`;
+      if (seen.has(dedupKey)) continue;
+      seen.add(dedupKey);
+
+      const line = startLine + countLinesBefore(text, m.index);
+      out.push({
+        rule_id: "THEME-UNDEFINED-CSS-TOKEN",
+        code: "undefined_css_token_fallback",
+        track: "aesthetic",
+        label: `未定义 CSS Token 静默回退（${token} 全仓零定义，暗/浅主题切换可能对比度失效）`,
+        file: relPath,
+        line,
+        snippet: `var(${token}, ${fallback})`.slice(0, 120),
+      });
+      if (out.length >= 12) return;
+    }
+  };
+
+  for (const blk of cssBlocks) {
+    scanTextForFallbacks(blk.content, blk.relPath, blk.startLine);
+    if (out.length >= 12) break;
+  }
+  if (out.length < 12) {
+    for (const lf of loaded) {
+      if ([".tsx", ".jsx", ".html"].includes(lf.ext)) {
+        scanTextForFallbacks(lf.content, lf.relPath, 1);
+        if (out.length >= 12) break;
+      }
+    }
+  }
+
+  return out;
 }
 
 function tryImpeccableDetect(srcDir: string): Record<string, unknown> {
@@ -153,42 +534,59 @@ export function runCodeDetect(srcDir: string): Record<string, unknown> {
     walkFiles(resolved, files);
   }
 
-  const matches: Array<{
-    rule_id: string;
-    track: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence";
-    label: string;
-    file: string;
-    line: number;
-    snippet: string;
-  }> = [];
-
+  const loadedFiles: LoadedFile[] = [];
   for (const file of files) {
-    let content: string;
     try {
-      content = fs.readFileSync(file, "utf-8");
+      const content = fs.readFileSync(file, "utf-8");
+      loadedFiles.push({
+        file,
+        relPath: path.relative(resolved, file) || path.basename(file),
+        ext: path.extname(file).toLowerCase(),
+        content,
+        lines: content.split(/\r?\n/),
+      });
     } catch {
       continue;
     }
-    const lines = content.split(/\r?\n/);
-    for (let i = 0; i < lines.length; i++) {
-      const lineText = lines[i];
+  }
+
+  const lineMatches: StaticMatch[] = [];
+  for (const lf of loadedFiles) {
+    for (let i = 0; i < lf.lines.length; i++) {
+      const lineText = lf.lines[i];
       for (const rule of STATIC_RULES) {
         if (rule.pattern.test(lineText)) {
-          matches.push({
+          lineMatches.push({
             rule_id: rule.id,
             track: rule.track,
             label: rule.label,
-            file: path.relative(resolved, file) || path.basename(file),
+            file: lf.relPath,
             line: i + 1,
             snippet: lineText.trim().slice(0, 120),
           });
-          if (matches.length >= 60) break;
+          if (lineMatches.length >= 45) break;
         }
       }
-      if (matches.length >= 60) break;
+      if (lineMatches.length >= 45) break;
     }
-    if (matches.length >= 60) break;
+    if (lineMatches.length >= 45) break;
   }
+
+  // Cross-file structural analyzers (motion, peer active-state parity, undefined CSS tokens)
+  const cssBlocks = extractCssBlocks(loadedFiles);
+  const cssRules: ParsedCssRule[] = [];
+  for (const blk of cssBlocks) {
+    parseCssRulesRecursive(blk.content, blk.relPath, blk.startLine, "", cssRules);
+  }
+
+  const structuralMatches: StaticMatch[] = [
+    ...detectHardMountedPanels(loadedFiles, cssRules),
+    ...detectPeerActiveStateSplit(cssRules),
+    ...detectUndefinedCssTokens(loadedFiles, cssBlocks),
+  ];
+
+  // Prioritize structural findings so they are never truncated out by noisy line matches
+  const matches: StaticMatch[] = [...structuralMatches, ...lineMatches];
 
   const rootDir = stat.isDirectory() ? resolved : path.dirname(resolved);
   const hasDesignMd =
@@ -203,11 +601,11 @@ export function runCodeDetect(srcDir: string): Record<string, unknown> {
 
   return {
     target_path: resolved,
-    files_scanned: files.length,
+    files_scanned: loadedFiles.length,
     has_design_md: hasDesignMd,
     builtin_static_findings_count: matches.length,
     counts_by_rule: byRule,
-    matches: matches.slice(0, 40),
+    matches: matches.slice(0, 50),
     impeccable_cli: impeccableResult,
   };
 }

@@ -84,8 +84,8 @@ curl -fsSL https://raw.githubusercontent.com/the1sky/ux-critic/main/install.sh |
    - **Layer 1 · 普适体验底线**：150ms 即时反馈、容错零数据丢失、可读性与视觉完整性、诚实交互承诺、边界态兜底。
    - **Layer 2 · 5 轴语境 + Impeccable 界面模态**：自动推断熟手度 / 使用频次 / 操作风险 / 核心诉求 / 设备场景 + 界面模态（`persuade` / `operate` / `read` / `experience`），避免拿 C 端落地页标准乱喷高频 B 端后台。
    - **Layer 3 · 项目级品味契约（可选 `.ux-critic.toml`）**：在被测项目根目录放一份 [`.ux-critic.example.toml`](.ux-critic.example.toml)，声明团队雷区与 **有意取舍白名单（`intentional_tradeoffs`）**。
-2. **整体审美（Impeccable）+ AI 味（Unslop）+ 文字精简（删字测试）+ 逻辑连贯性（Flow Coherence）**
-   - **整体审美**：按界面模态评估字阶对比、色彩克制、留白韵律与视觉噪音，用精准设计词汇（`distill / quieter / bolder / polish / clarify / delight`）给具体改法；支持自动桥接本机 `impeccable detect`。
+2. **整体审美（Impeccable）+ 动态动效 + AI 味（Unslop）+ 文字精简（删字测试）+ 逻辑连贯性（Flow Coherence）**
+   - **整体审美、双主题与空间景深**：按界面模态评估字阶对比、色彩克制、留白韵律与空间景深（禁止机械扁平化压死悬浮信息层）；支持跨文件扫描**同容器选中态分裂（`THEME-ACTIVE-STATE-SPLIT`）**、**未定义 CSS Token 静默回退（`THEME-UNDEFINED-CSS-TOKEN`）**及**条件硬挂载面板动效缺失（`missing_transition_motion`）**，并可桥接本机 `impeccable detect`。
    - **AI 味专项**：Playwright 探针无需源码即可扫描紫蓝渐变、彩色发光阴影、卡片套卡片、大写 eyebrow、`01 //` 装饰编号、假 `LIVE` 徽章、Emoji 充当图标、中英文 AI 套话，并强制执行 **Swap Test（换名测试）**。
    - **文字精简与去冗余（删字测试）**：自动扫描复读机副标题（Echo Subtitles）、保姆式废话引导（Botsplaining）、Label/Placeholder 复读、重复文案块与装饰性双语标签，逐条给出“删除/精简/改写”对照表；同时内置**防误删红线**（严禁删可见表单 `<label>`、高风险后果警告、格式限制与无障碍名称）。
    - **逻辑连贯性与任务闭环（Flow Coherence）**：静态源码 + 运行时双探针自动捕捉死链入口、空壳事件处理器（`onClick={() => {}}` / `TODO` 弹窗）、0 选中可点批量操作、计数徽章与列表条数冲突以及提交后刷新（`reload`）数据蒸发；配合 Agent 跑通 1–3 条核心主链路，揪出跨屏状态脱节、术语分裂与流程死胡同。

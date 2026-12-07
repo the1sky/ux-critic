@@ -27,12 +27,23 @@
 - `polish`：统一圆角/间距/字号 Token、微调对齐与交互态细节
 - `delight`：在关键瞬间加入克制且有记忆点的微反馈
 
-### 3. 源码级联动（可选）
+### 3. 防盲区铁律（双主题、空间景深与动态显隐动效）
+1. **双主题与同辈选中态比对（Dual-Theme & Peer Active-State Parity）**：
+   - 严禁只看暗色或只看浅色就下审美定论。必须同时核对浅色/暗色主题，并跨文件比对**同一容器内相邻同辈控件**的选中态（如侧栏顶部固定入口 vs 下方列表项的 `.is-active` / `[aria-current="page"]`）。
+   - **典型反例**：浅色主题下顶部入口使用了偏浊的 `accent-soft` 底色 + 重灰边框，而紧挨着的下方会话项使用柔和浅灰无边框选中态，造成同屏视觉割裂；或 CSS 里使用了 `var(--status-success, #16a34a)` 但 `--status-success` 全仓未定义，暗色模式下静默回退到浅色硬编码值导致对比度失效。
+2. **空间景深与反教条化扁平（Spatial Depth vs Anti-Dogmatic Flattening）**：
+   - 区分**框架结构层（侧栏导航、顶栏、底槽）**与**独立语义层（悬浮信息卡、详情抽屉、弹窗、浮层）**的 Z 轴层次关系。
+   - **典型反例**：机械套用旧版设计文档里的 `flat` / `recessed` 规则，把本应有清晰立体边界或微阴影悬浮感的独立信息面板强行压扁成与主画布糊成一片的灰块。**当文档旧规与实际视觉层次冲突时，必须明示权衡交由用户拍板，严禁擅自降级扁平化！**
+3. **动态态切滑动效核查（State-Transition Motion Audit）**：
+   - 哪怕在无录屏的静态源码审查中，也必须检查侧栏/信息栏/抽屉/弹窗/折叠区是否存在 `{isOpen && <Panel />}` 硬挂载或宽度瞬移（`missing_transition_motion`）。
+   - 合格标准：平滑 `opacity` + `transform`/宽度过渡（150–240ms `ease-out`）、收起态加 `inert` / `aria-hidden="true"` 隔离焦点，且在 `@media (prefers-reduced-motion: reduce)` 下优雅降级。
+
+### 4. 源码级联动（可选）
 若审查对象有本地前端源码目录，执行：
 ```bash
-ux-critic code detect <session_id> --src ./src
+ux-critic code detect [session_id] --src ./src
 ```
-该命令会自动跑内置静态扫描（含 `COPY-BOTSPLAINING`），并在本机装有 `impeccable` CLI 时自动调用 `impeccable detect` 将结果并入当前 Session 账本。
+该命令会自动跑内置静态扫描（含 AI 味、`COPY-BOTSPLAINING`、`FLOW-*` 假控件、`MOTION-HARD-MOUNT-PANEL` 硬挂载动效缺失、`THEME-ACTIVE-STATE-SPLIT` 同容器选中态分裂、`THEME-UNDEFINED-CSS-TOKEN` 未定义 CSS Token 静默回退），并在本机装有 `impeccable` CLI 时自动调用 `impeccable detect` 将结果并入当前 Session 账本。
 
 ---
 

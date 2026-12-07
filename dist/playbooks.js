@@ -160,10 +160,16 @@ export function buildPlaybook(context) {
     }
     items.push({
         id: "AESTHETIC-IMPECCABLE",
-        stage: "Stage 1: Holistic Aesthetic Audit (Impeccable)",
-        title: "整体审美与界面模态一致性评审",
-        how: "按当前 Surface Mode（Persuade / Operate / Read / Experience）审视字阶对比、色彩克制、留白韵律、表面材质与视觉噪音，最后用精准设计词汇（distill / quieter / bolder / polish / clarify / delight）总结改造方向并执行 `ux-critic assess aesthetic`。",
-        look_for: "字号层级扁平、彩色按钮/徽章过多失去视觉锚点、边框阴影堆叠显脏、缺少统一视觉气质。",
+        stage: "Stage 1: Holistic Aesthetic, Dual-Theme & Spatial Depth Audit",
+        title: "整体审美、双主题同辈选中态与空间景深评审",
+        how: "按当前 Surface Mode（Persuade / Operate / Read / Experience）审视字阶对比、色彩克制、留白韵律与视觉噪音；必须同时检查浅色/暗色双主题并跨文件对比同容器内相邻控件的选中态（如侧栏固定入口 vs 列表项 `.is-active`），同时区分框架导航与独立浮层的空间景深（禁止机械扁平化），最后执行 `ux-critic assess aesthetic`。",
+        look_for: "字号层级扁平、浅色下 accent-soft 脏底+重灰边框导致同辈选中态割裂、未定义 CSS Token 静默回退导致暗色对比度失效、教条化 flat/recessed 把独立信息卡压成灰块。",
+    }, {
+        id: "MOTION-STATE-TRANSITION",
+        stage: "Stage 2: State-Transition Motion Audit",
+        title: "动态态切滑动效与收起态无障碍隔离核查",
+        how: "即使在原生桌面端或无录屏静态源码审查中，也必须排查侧栏/信息栏/抽屉/弹窗/折叠区是否存在 `{isOpen && <Panel />}` 硬挂载或宽度瞬移；核查是否具备 `opacity` + `transform`/宽度平滑缓动、收起态 `inert`/`aria-hidden` 及 `prefers-reduced-motion` 支持。",
+        look_for: "条件硬挂载 (`missing_transition_motion`) 导致展开/收起硬闪跳变、收起后仍能 Tab 聚焦到隐藏面板内元素、忽略系统减少动效偏好。",
     }, {
         id: "UNSLOP-AI-TELLS",
         stage: "Stage 1: AI Slop Audit (Unslop + Swap Test)",
