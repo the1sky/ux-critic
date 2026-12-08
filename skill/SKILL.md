@@ -75,8 +75,20 @@ description: High-taste, nitpicky, context-aware full-stack UX, Aesthetic (Impec
   - 只聚焦最核心的 **Top 3–5 个局部对比卡片**（尽量复用目标项目真实样式 Token，不重写整个应用）；
   - 顶部自带 **`左右对照 / 仅看改前 / 仅看改后`** 与 **`☀️ 浅色 / 🌙 暗色`** 模拟产品双主题开关；
   - **争议审美点提供双方案 A/B 切换**：遇到“极简扁平 vs 温润微景深”“紧凑 vs 舒展”等无唯一标准答案的审美权衡时，在「改后」一侧提供 **`方案 A` / `方案 B`** 切换 Tab 供用户直接点选；
-  - 在支持 HTML Artifact 的环境中（如 Antigravity），直接作为独立 UserFacing `.html` Artifact 交付；在 CLI 会话目录中也可同步写入 `<session_dir>/preview.html`（`report.html` 会自动链接它）；
-  - **品味记忆闭环（Taste Flywheel）**：用户一旦在预演中拍板了某套偏好或否决了某条建议，立即沉淀进 `~/.ux-critic/taste_profile.toml`（运行 `ux-critic taste learn --title ... --rejected ... --preferred ... --why ...`），让 `ux-critic` 越用越贴合用户的个人品味！
+  - 在支持 HTML Artifact 的环境中（如 Antigravity），直接作为独立 UserFacing `.html` Artifact 交付；在 CLI 会话目录中也可同步写入 `<session_dir>/preview.html`（`report.html` 会自动链接它）。
+
+### 4. 隐式品味自动沉淀门禁（Auto-Learn Gate — 用户无需手动改 `.toml`）
+**不要让用户自己去维护 `~/.ux-critic/taste_profile.toml`！**在评审、预演拍板或 UI 修复对话中，遵循以下自动沉淀纪律：
+- **何时自动触发（MUST）**：当用户出现以下任一明确品味信号时，自动在后台记录：
+  1. 在 A/B 预演中明确拍板选了某套方向（例如“我选方案 B 的微景深，不要压扁”）；
+  2. 否决或纠正了 Agent 的某条视觉、双主题、动效、文案或交互品味判断；
+  3. 明确说出长期好恶（例如“以后都不要在浅色用灰边框脏底”“我更喜欢更紧凑的桌面密度”）。
+- **防噪音红线（MUST NOT）**：普通功能 Bug 修复、纯业务字段调整、或用户明说“这次临时先这样”的一次性妥协，**严禁写入**个人品味档案！
+- **静默执行 + 1 行透明回执**：
+  - 有 CLI 时直接跑 `ux-critic taste learn --title "..." --rejected "..." --preferred "..." --why "..."`（同名条目会自动原地更新去重，不膨胀）；无 CLI 时直接追加写入 `~/.ux-critic/taste_profile.toml`。
+  - 写完后在回复最末尾附 **1 行轻回执**（不打断主对话）：
+    > `📝 已自动沉淀到你的品味档案 (TASTE-XXX：<标题>)，下次评审自动生效；若只是一次性特例可随时让我撤销。`
+  - 若用户说“撤销 / 不算长期偏好”，立即执行 `ux-critic taste forget <id>`（或从 `.toml` 移除该条目）。
 
 ---
 

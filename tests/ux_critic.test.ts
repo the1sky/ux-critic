@@ -862,6 +862,34 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
       assert.ok(lens.surface_mode_guidance.benchmark_anchors.some((b) => b.includes("Linear")));
       assert.ok(lens.layer3_project_contract.reference_benchmarks.includes("Linear"));
       assert.match(lens.micro_craft_and_subtraction_guidance, /同心圆角/);
+
+      // 4. Deduplicate when learning the same title again (updates in-place without bloat)
+      const rDedup = runCli([
+        "taste",
+        "learn",
+        "--home-dir",
+        fakeHome,
+        "--title",
+        "侧栏与信息卡景深层次",
+        "--rejected",
+        "一刀切 flat 压成灰块",
+        "--preferred",
+        "侧栏沉稳，浮层保留 1px 轻边 + 柔和阴影",
+        "--why",
+        "浅色和暗色层次更清晰",
+      ]);
+      assert.equal(rDedup.status, 0, rDedup.stderr);
+      const dedupData = JSON.parse(rDedup.stdout);
+      assert.equal(dedupData.deduplicated, true);
+      assert.equal(dedupData.total_exemplars, 1);
+      assert.equal(dedupData.exemplar.id, "TASTE-001");
+
+      // 5. Undo via `ux-critic taste forget TASTE-001`
+      const rForget = runCli(["taste", "forget", "TASTE-001", "--home-dir", fakeHome]);
+      assert.equal(rForget.status, 0, rForget.stderr);
+      const forgetData = JSON.parse(rForget.stdout);
+      assert.equal(forgetData.removed, true);
+      assert.equal(forgetData.total_exemplars, 0);
     } finally {
       fs.rmSync(fakeHome, { recursive: true, force: true });
     }

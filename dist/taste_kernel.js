@@ -225,26 +225,77 @@ export function appendTasteExemplar(input, options) {
     const current = fs.existsSync(targetPath)
         ? loadPersonalTasteProfile(targetPath)
         : initPersonalTasteProfile({ homeDir: options?.homeDir ?? null }).profile;
-    const nextIdx = current.exemplars.length + 1;
-    const exemplar = TasteExemplarSchema.parse({
-        id: `TASTE-${String(nextIdx).padStart(3, "0")}`,
-        title: input.title,
-        rejected: input.rejected,
-        preferred: input.preferred,
-        why: input.why,
-        tags: input.tags ?? [],
-    });
+    const norm = (s) => s.trim().replace(/\s+/g, " ").toLowerCase();
+    const targetKey = norm(input.title);
+    const existingIdx = current.exemplars.findIndex((ex) => norm(ex.title) === targetKey);
+    let deduplicated = false;
+    let exemplar;
+    let nextExemplars;
+    if (existingIdx >= 0) {
+        deduplicated = true;
+        const prev = current.exemplars[existingIdx];
+        exemplar = TasteExemplarSchema.parse({
+            id: prev.id,
+            title: input.title.trim(),
+            rejected: input.rejected.trim(),
+            preferred: input.preferred.trim(),
+            why: input.why.trim(),
+            tags: input.tags && input.tags.length > 0 ? input.tags : prev.tags,
+        });
+        nextExemplars = [...current.exemplars];
+        nextExemplars[existingIdx] = exemplar;
+    }
+    else {
+        const existingIds = new Set(current.exemplars.map((e) => e.id));
+        let nextNum = current.exemplars.length + 1;
+        while (existingIds.has(`TASTE-${String(nextNum).padStart(3, "0")}`)) {
+            nextNum += 1;
+        }
+        exemplar = TasteExemplarSchema.parse({
+            id: `TASTE-${String(nextNum).padStart(3, "0")}`,
+            title: input.title.trim(),
+            rejected: input.rejected.trim(),
+            preferred: input.preferred.trim(),
+            why: input.why.trim(),
+            tags: input.tags ?? [],
+        });
+        nextExemplars = [...current.exemplars, exemplar];
+    }
     const updated = PersonalTasteProfileSchema.parse({
         ...current,
         source_path: targetPath,
-        exemplars: [...current.exemplars, exemplar],
+        exemplars: nextExemplars,
     });
     fs.mkdirSync(path.dirname(targetPath), { recursive: true });
     fs.writeFileSync(targetPath, serializePersonalTasteProfileToml(updated), "utf-8");
     return {
         path: targetPath,
         exemplar,
+        deduplicated,
         total_exemplars: updated.exemplars.length,
+    };
+}
+export function removeTasteExemplar(id, options) {
+    const targetPath = resolvePersonalProfilePath(options?.homeDir ?? null);
+    if (!fs.existsSync(targetPath)) {
+        return { path: targetPath, removed: false, id, total_exemplars: 0 };
+    }
+    const current = loadPersonalTasteProfile(targetPath);
+    const next = current.exemplars.filter((ex) => ex.id.toLowerCase() !== id.trim().toLowerCase());
+    const removed = next.length !== current.exemplars.length;
+    if (removed) {
+        const updated = PersonalTasteProfileSchema.parse({
+            ...current,
+            source_path: targetPath,
+            exemplars: next,
+        });
+        fs.writeFileSync(targetPath, serializePersonalTasteProfileToml(updated), "utf-8");
+    }
+    return {
+        path: targetPath,
+        removed,
+        id,
+        total_exemplars: next.length,
     };
 }
 export function loadTasteContract(configPath, searchDir) {

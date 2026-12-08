@@ -51,6 +51,15 @@ export declare function appendTasteExemplar(input: {
 }): {
     path: string;
     exemplar: TasteExemplar;
+    deduplicated: boolean;
+    total_exemplars: number;
+};
+export declare function removeTasteExemplar(id: string, options?: {
+    homeDir?: string | null;
+}): {
+    path: string;
+    removed: boolean;
+    id: string;
     total_exemplars: number;
 };
 export declare function loadTasteContract(configPath?: string | null, searchDir?: string): ProjectTasteContract;

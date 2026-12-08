@@ -11,7 +11,7 @@ import { AestheticAssessmentSchema, AiSlopAssessmentSchema, ContextAxesSchema, C
 import { buildPlaybook } from "./playbooks.js";
 import { buildReportJson, renderReportMarkdown, writeReports } from "./reporter.js";
 import { discoverCompanionSkills, installPlaywrightChromium, installSkillFiles } from "./setup_cmd.js";
-import { appendTasteExemplar, buildActiveTasteLens, CONTEXT_PRESETS, initPersonalTasteProfile, loadPersonalTasteProfile, loadTasteContract, mergeContractIntoContext, } from "./taste_kernel.js";
+import { appendTasteExemplar, buildActiveTasteLens, CONTEXT_PRESETS, initPersonalTasteProfile, loadPersonalTasteProfile, loadTasteContract, mergeContractIntoContext, removeTasteExemplar, } from "./taste_kernel.js";
 import { computeFrameDiff, cropAndAnnotate, measureRegionContrast } from "./visual_probes.js";
 import { runWebProbe } from "./web_driver.js";
 function emit(data) {
@@ -97,7 +97,7 @@ const program = new Command();
 program
     .name("ux-critic")
     .description("High-taste, context-aware UX, Aesthetic (Impeccable), AI-Slop (Unslop), Copy Economy & Flow Coherence audit engine.")
-    .version("0.9.1")
+    .version("0.9.2")
     .option("--sessions-dir <dir>", "Directory to store audit sessions (default: ./.ux-critic-sessions or $UX_CRITIC_SESSIONS_DIR).");
 // ---------------------------------------------------------------------------
 // audit command (1-command effortless default workflow!)
@@ -711,6 +711,14 @@ tasteCmd
         why: String(opts.why),
         tags,
     }, { homeDir: opts.homeDir ?? null });
+    emit(res);
+});
+tasteCmd
+    .command("forget <id>")
+    .description("Remove a previously learned taste exemplar (e.g. TASTE-001) if it was a one-off exception.")
+    .option("--home-dir <dir>", "Override home directory (useful for testing).")
+    .action((id, opts) => {
+    const res = removeTasteExemplar(id, { homeDir: opts.homeDir ?? null });
     emit(res);
 });
 // ---------------------------------------------------------------------------
