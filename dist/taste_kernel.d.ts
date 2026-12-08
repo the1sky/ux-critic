@@ -32,8 +32,11 @@ export declare function serializePersonalTasteProfileToml(profile: PersonalTaste
 export declare function initPersonalTasteProfile(options?: {
     homeDir?: string | null;
     force?: boolean;
+    dryRun?: boolean;
 }): {
     created: boolean;
+    already_existed: boolean;
+    dry_run: boolean;
     path: string;
     profile: PersonalTasteProfile;
 };

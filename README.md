@@ -16,7 +16,7 @@
 npm install -g github:the1sky/ux-critic && ux-critic setup
 ```
 
-> - 默认自动安装 Skill 到 **`~/.agents/skills/ux-critic`** 与 **Antigravity (`agy`: `~/.gemini/config/skills/ux-critic`)**，并自动同步检测到的 `~/.gemini/antigravity`、`~/.codex`、`~/.claude`、`~/.cursor`。
+> - 默认自动安装 Skill 到 **`~/.agents/skills/ux-critic`** 与 **Antigravity (`agy`: `~/.gemini/config/skills/ux-critic`)**，并自动同步检测到的 `~/.gemini/antigravity`、`~/.codex`、`~/.claude`、`~/.cursor`，同时默认初始化带模板内容的个人品味档案 **`~/.ux-critic/taste_profile.toml`**（已存在时绝不覆盖你的自定义修改）。
 > - 本机已有 Google Chrome 或只想用 Computer Use / 纯 Skill 模式？加 `--no-browser` 跳过 Chromium 下载（Web 探针会自动回退使用本机 Chrome）：
 >   ```bash
 >   npm install -g github:the1sky/ux-critic && ux-critic setup --no-browser

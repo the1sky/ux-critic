@@ -152,24 +152,40 @@ export function serializePersonalTasteProfileToml(profile) {
         `theme_preference = "${escapeTomlString(profile.aesthetic_stances.theme_preference)}"`,
         "",
     ];
-    for (const ex of profile.exemplars) {
-        lines.push("[[exemplars]]");
-        lines.push(`id = "${escapeTomlString(ex.id)}"`);
-        lines.push(`title = "${escapeTomlString(ex.title)}"`);
-        lines.push(`rejected = "${escapeTomlString(ex.rejected)}"`);
-        lines.push(`preferred = "${escapeTomlString(ex.preferred)}"`);
-        lines.push(`why = "${escapeTomlString(ex.why)}"`);
-        lines.push(`tags = [${ex.tags.map((t) => `"${escapeTomlString(t)}"`).join(", ")}]`);
-        lines.push(`recorded_at = "${escapeTomlString(ex.recorded_at)}"`);
+    if (profile.exemplars.length === 0) {
+        lines.push("# 正反例品味记忆（可手动取消注释填写，或在对话拍板后运行 `ux-critic taste learn` 自动追加）：");
+        lines.push("# [[exemplars]]");
+        lines.push('# id = "TASTE-001"');
+        lines.push('# title = "侧栏与信息卡景深层次"');
+        lines.push('# rejected = "机械套用旧文档 flat/recessed，把独立信息卡压成和底色糊成一片的灰块"');
+        lines.push('# preferred = "框架侧栏沉稳做底槽，独立语义信息卡保留微边框与克制悬浮阴影"');
+        lines.push('# why = "浅色与暗色双主题下都能一眼区分框架与信息浮层，不发闷也不花哨"');
+        lines.push('# tags = ["depth", "theme"]');
         lines.push("");
+    }
+    else {
+        for (const ex of profile.exemplars) {
+            lines.push("[[exemplars]]");
+            lines.push(`id = "${escapeTomlString(ex.id)}"`);
+            lines.push(`title = "${escapeTomlString(ex.title)}"`);
+            lines.push(`rejected = "${escapeTomlString(ex.rejected)}"`);
+            lines.push(`preferred = "${escapeTomlString(ex.preferred)}"`);
+            lines.push(`why = "${escapeTomlString(ex.why)}"`);
+            lines.push(`tags = [${ex.tags.map((t) => `"${escapeTomlString(t)}"`).join(", ")}]`);
+            lines.push(`recorded_at = "${escapeTomlString(ex.recorded_at)}"`);
+            lines.push("");
+        }
     }
     return lines.join("\n");
 }
 export function initPersonalTasteProfile(options) {
     const targetPath = resolvePersonalProfilePath(options?.homeDir ?? null);
-    if (fs.existsSync(targetPath) && !options?.force) {
+    const exists = fs.existsSync(targetPath);
+    if (exists && !options?.force) {
         return {
             created: false,
+            already_existed: true,
+            dry_run: Boolean(options?.dryRun),
             path: targetPath,
             profile: loadPersonalTasteProfile(targetPath),
         };
@@ -192,9 +208,17 @@ export function initPersonalTasteProfile(options) {
         ],
         exemplars: [],
     });
-    fs.mkdirSync(path.dirname(targetPath), { recursive: true });
-    fs.writeFileSync(targetPath, serializePersonalTasteProfileToml(starter), "utf-8");
-    return { created: true, path: targetPath, profile: starter };
+    if (!options?.dryRun) {
+        fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+        fs.writeFileSync(targetPath, serializePersonalTasteProfileToml(starter), "utf-8");
+    }
+    return {
+        created: !options?.dryRun,
+        already_existed: exists,
+        dry_run: Boolean(options?.dryRun),
+        path: targetPath,
+        profile: starter,
+    };
 }
 export function appendTasteExemplar(input, options) {
     const targetPath = resolvePersonalProfilePath(options?.homeDir ?? null);

@@ -97,7 +97,7 @@ const program = new Command();
 program
     .name("ux-critic")
     .description("High-taste, context-aware UX, Aesthetic (Impeccable), AI-Slop (Unslop), Copy Economy & Flow Coherence audit engine.")
-    .version("0.9.0")
+    .version("0.9.1")
     .option("--sessions-dir <dir>", "Directory to store audit sessions (default: ./.ux-critic-sessions or $UX_CRITIC_SESSIONS_DIR).");
 // ---------------------------------------------------------------------------
 // audit command (1-command effortless default workflow!)
@@ -730,6 +730,11 @@ program
         homeDir: opts.homeDir ?? null,
         dryRun: Boolean(opts.dryRun),
     });
+    const tasteProfile = initPersonalTasteProfile({
+        homeDir: opts.homeDir ?? null,
+        force: false,
+        dryRun: Boolean(opts.dryRun),
+    });
     const browser = opts.browser ? installPlaywrightChromium(Boolean(opts.dryRun)) : { skipped: true };
     const companionSkills = discoverCompanionSkills(opts.homeDir ?? null);
     const missingRecommended = Object.entries(companionSkills)
@@ -737,6 +742,12 @@ program
         .map(([slot, info]) => `${slot} (${info.repo_url})`);
     emit({
         skill,
+        taste_profile: {
+            path: tasteProfile.path,
+            created: tasteProfile.created,
+            already_existed: tasteProfile.already_existed,
+            dry_run: tasteProfile.dry_run,
+        },
         browser,
         companion_skills: companionSkills,
         optional_enhancements_note: missingRecommended.length > 0

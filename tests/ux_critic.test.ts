@@ -296,6 +296,24 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
       assert.equal(data.companion_skills.unslop_ui.recommended_priority, "recommended");
       assert.match(data.companion_skills.unslop_ui.repo_url, /felipebasurto\/unslop-ui/);
       assert.equal(typeof data.optional_enhancements_note, "string");
+
+      // Verify starter ~/.ux-critic/taste_profile.toml is auto-created with template content
+      const profilePath = path.join(fakeHome, ".ux-critic", "taste_profile.toml");
+      assert.equal(data.taste_profile.created, true);
+      assert.equal(data.taste_profile.path, profilePath);
+      assert.ok(fs.existsSync(profilePath));
+      const profileText = fs.readFileSync(profilePath, "utf-8");
+      assert.match(profileText, /\[aesthetic_stances\]/);
+      assert.match(profileText, /# \[\[exemplars\]\]/);
+
+      // Re-running setup MUST NOT overwrite user's customized taste_profile.toml
+      fs.appendFileSync(profilePath, "\n# user-custom-note\n", "utf-8");
+      const r2 = runCli(["setup", "--agent", "auto", "--no-browser", "--home-dir", fakeHome]);
+      assert.equal(r2.status, 0, r2.stderr);
+      const data2 = JSON.parse(r2.stdout);
+      assert.equal(data2.taste_profile.created, false);
+      assert.equal(data2.taste_profile.already_existed, true);
+      assert.match(fs.readFileSync(profilePath, "utf-8"), /# user-custom-note/);
     } finally {
       fs.rmSync(fakeHome, { recursive: true, force: true });
     }
