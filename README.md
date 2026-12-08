@@ -94,9 +94,12 @@ curl -fsSL https://raw.githubusercontent.com/the1sky/ux-critic/main/install.sh |
 4. **双驱动真机采集（Web Playwright + Computer Use 像素探针）**
    - Web 端自动抓 Desktop (`1440×900`) + Mobile (`375×812`) 干净图 / Set-of-Mark 红框图、DOM 工艺体检与边界折磨（键盘焦点环、超长文本、150ms 提交假死、刷新持久化）；
    - 桌面 App / 原生模拟器端由纯 JS `pngjs`（零原生编译）提供无 DOM 帧差分、局部 WCAG 对比度实测与 2× 放大标注。
-5. **可视化报告 (`report.html`) + 交互式「改前 vs 改后」预演**
+5. **可视化报告 (`report.html`) + 交互式「改前 vs 改后」双方案预演**
    - `ux-critic audit` 与 `ux-critic report render` 自动生成离线可打开的 **`report.html`**（内嵌实拍截图放大预览、浅/暗主题切换、红绿删字 Diff、链路状态表与严重度筛选）；
-   - 面对视觉、双主题、景深、删字、动效或交互反馈问题时，Skill 默认同步生成**可上手点击的「改前 Before vs 改后 After」单文件交互预演 HTML**，让你先直观看到改后样子、亲手试完动效和手感再拍板改代码。
+   - 面对视觉、双主题、景深、删字、动效或交互反馈问题时，Skill 默认同步生成**可上手点击的「改前 Before vs 改后 After」单文件交互预演 HTML**；遇到审美路线分歧时提供 **`方案 A` vs `方案 B`** 双气质对照供你直接点选。
+6. **90+ 品味飞轮：个人品味档案 + 世界级标杆解剖 + 结构减法与微观工艺**
+   - **`~/.ux-critic/taste_profile.toml`**：通过 `ux-critic taste init` 与 `ux-critic taste learn` 沉淀你自己的审美刻度、雷区与拍板正反例，每次评审自动加载，越用越贴合你的真实品味；
+   - **标杆对标与结构减法**：按界面模态对标 Linear / Things 3 / Raycast / Stripe 等标杆结构原则，强制给出结构级减法建议，并自动探测首屏壳内容比（`chrome_area_ratio`）、同心圆角几何与数字 `tabular-nums`。
 
 ---
 
@@ -104,8 +107,13 @@ curl -fsSL https://raw.githubusercontent.com/the1sky/ux-critic/main/install.sh |
 <summary>进阶：开发者手动 CLI / CI 脚本调用</summary>
 
 ```bash
-# 一行跑完：建会话 + 多视口截屏 + DOM/审美/AI味/冗余文案/逻辑连贯性探针 + 边界折磨 + 出初始报告
+# 一行跑完：建会话 + 多视口截屏 + DOM/审美/AI味/冗余文案/逻辑连贯性/微观工艺探针 + 边界折磨 + 出 MD/JSON/HTML 报告
 ux-critic audit localhost:3000 --preset saas --src ./src
+
+# 个人品味记忆档案（越用越懂你的品味）：
+ux-critic taste init
+ux-critic taste show
+ux-critic taste learn --title "信息卡景深" --rejected "教条 flat 压成灰块" --preferred "侧栏沉稳、独立卡片保留微悬浮景深" --why "双主题下层次清晰"
 
 # 5 个内置预设：saas | landing | console | consumer | docs
 # 演练页面试跑：

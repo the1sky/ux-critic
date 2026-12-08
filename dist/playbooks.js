@@ -188,6 +188,12 @@ export function buildPlaybook(context) {
         title: "逻辑连贯性与端到端任务闭环走查",
         how: "走通 1–3 条核心主链路（入口 → 创建/修改 → 刷新与返回核对持久化/计数 → 取消/删除逃生口），结合 `flow_coherence_signals` 与源码核查每个控件背后是否真实接通状态，执行 `ux-critic assess flow` 输出链路核对表。",
         look_for: "假功能空壳（空 onClick / 死链 href='#' / TODO 弹窗）、跨屏或刷新后状态脱节、列表计数徽章与实际条目打架、同一概念在不同页面/弹窗叫法分裂、进入二级页无返回出口、0 选中却可点批量删除等前置逻辑失控。",
+    }, {
+        id: "TASTE-SUBTRACTION-CRAFT",
+        stage: "Stage 1: 90+ Taste Anchors, Structural Subtraction & Micro-Craft",
+        title: "标杆对标、结构级减法与微观工艺审判",
+        how: "对照当前界面模态标杆（Linear / Things 3 / Raycast / Stripe）与个人品味档案，至少提出 1–2 条「结构级减法建议」（砍掉或折叠非核心模块、压低壳内容比 Chrome < 45%），并核查同心圆角（R_outer ≈ R_inner + padding）、数字 tabular-nums 对齐与标题 text-wrap: balance。",
+        look_for: "只做局部调色却不敢删掉占屏噪音模块、壳子吃掉近半首屏、外圆角 <= 内圆角套娃显廉价、动态数字/表格缺少 tabular-nums 跳动。",
     });
     return items;
 }

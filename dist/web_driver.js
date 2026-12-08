@@ -422,11 +422,73 @@ const DOM_TELEMETRY_SCRIPT = `
     only_generic_default_fonts: onlyGenericFonts,
   };
 
+  // --- Visual Budget & 90+ Micro-Craft Runtime Probes ---
+  let chromeArea = 0;
+  const vpArea = Math.max(1, vw * vh);
+  for (const ch of Array.from(document.querySelectorAll('header, nav, aside, [role="banner"], [role="navigation"]')).filter(isVisible)) {
+    const r = ch.getBoundingClientRect();
+    const visW = Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0));
+    const visH = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
+    chromeArea += visW * visH;
+  }
+  const chromeAreaRatio = Math.min(1, Math.round((chromeArea / vpArea) * 100) / 100);
+
+  const missingTabularNums = [];
+  const numericMetricRe = /^(?:[$¥€£]?\\s*\\d[\\d,.]*(?:\\s*%|\\s*(?:ms|s|px|kb|mb|gb|tokens?|个|条|项|人))?)$/i;
+  for (const el of allEls.slice(0, 500)) {
+    if (el.children.length > 0) continue;
+    const txt = (el.innerText || '').trim();
+    if (!txt || txt.length > 24 || !numericMetricRe.test(txt)) continue;
+    const tag = el.tagName.toLowerCase();
+    const cls = (el.className && typeof el.className === 'string' ? el.className : '').toLowerCase();
+    const looksMetric = tag === 'td' || /(?:count|metric|stat|price|amount|kpi|num|badge|token|score)/.test(cls);
+    if (!looksMetric) continue;
+    const fvn = (window.getComputedStyle(el).fontVariantNumeric || '').toLowerCase();
+    if (!fvn.includes('tabular-nums') && missingTabularNums.length < 8) {
+      missingTabularNums.push({ selector: selectorHint(el), text: txt });
+    }
+  }
+
+  const concentricRadiusSuspects = [];
+  for (const el of allEls.slice(0, 400)) {
+    const s = window.getComputedStyle(el);
+    const parentR = parseFloat(s.borderTopLeftRadius) || 0;
+    const pad = Math.min(parseFloat(s.paddingTop) || 0, parseFloat(s.paddingLeft) || 0);
+    if (parentR < 8 || pad < 6) continue;
+    const hasBgOrBorder =
+      (s.backgroundColor && s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== 'transparent') ||
+      (parseFloat(s.borderTopWidth) || 0) > 0;
+    if (!hasBgOrBorder) continue;
+    for (const child of Array.from(el.children).slice(0, 6)) {
+      if (!isVisible(child)) continue;
+      const cs = window.getComputedStyle(child);
+      const childR = parseFloat(cs.borderTopLeftRadius) || 0;
+      if (childR >= 8 && childR >= parentR && concentricRadiusSuspects.length < 6) {
+        const childHasBox =
+          (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') ||
+          (parseFloat(cs.borderTopWidth) || 0) > 0;
+        if (childHasBox) {
+          concentricRadiusSuspects.push({
+            parent_selector: selectorHint(el),
+            parent_radius_px: Math.round(parentR),
+            padding_px: Math.round(pad),
+            child_selector: selectorHint(child),
+            child_radius_px: Math.round(childR),
+          });
+          break;
+        }
+      }
+    }
+  }
+
   const aestheticSignals = {
     font_families_used: fontArr.slice(0, 8),
     heading_to_body_ratio: Math.round((h1Fs / Math.max(bodyFs, 1)) * 100) / 100,
     above_fold_chrome_elements: aboveFoldChromeCount,
     chromatic_accent_buckets: chromaticAccents.size,
+    chrome_area_ratio: chromeAreaRatio,
+    missing_tabular_nums_suspects: missingTabularNums,
+    concentric_radius_suspects: concentricRadiusSuspects,
   };
 
   // --- Copy Redundancy & Unnecessary Text (Delete Test) Runtime Probe ---
@@ -962,6 +1024,12 @@ export async function runWebProbe(options) {
             const aes = telemetry.aesthetic_signals;
             if (aes && aes.chromatic_accent_buckets >= 4) {
                 autoRedFlags.push(`[${vpName}][aesthetic] 页面高饱和强调色过多（${aes.chromatic_accent_buckets} 类色相），疑似色彩缺乏克制与主次`);
+            }
+            if (aes && aes.chrome_area_ratio >= 0.45) {
+                autoRedFlags.push(`[${vpName}][aesthetic] 首屏框架壳子占比偏高（chrome_area_ratio=${aes.chrome_area_ratio}），建议执行结构减法把空间还给核心内容`);
+            }
+            if (aes && aes.concentric_radius_suspects?.length >= 1) {
+                autoRedFlags.push(`[${vpName}][aesthetic] 检测到 ${aes.concentric_radius_suspects.length} 处嵌套圆角违背同心圆角几何（内圆角 >= 外圆角，易显廉价）`);
             }
             const copySig = telemetry.copy_redundancy_signals;
             if (copySig && copySig.redundancy_score_raw >= 15) {

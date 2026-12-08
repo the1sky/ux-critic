@@ -1,8 +1,9 @@
-/** 3-Layer Taste Lens: Universal Hygiene + 5-Axis Dynamic Context + Surface Mode + Project Contract. */
+/** 3-Layer Taste Lens + Personal Taste Profile: Universal Hygiene + 5-Axis Context + Surface Mode Benchmarks + Personal/Project Contracts. */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { parse as parseToml } from "smol-toml";
-import { ContextAxesSchema, ProjectTasteContractSchema, } from "./models.js";
+import { ContextAxesSchema, PersonalTasteProfileSchema, ProjectTasteContractSchema, TasteExemplarSchema, } from "./models.js";
 export const UNIVERSAL_HYGIENE_RULES = [
     {
         id: "HYGIENE-01",
@@ -30,31 +31,45 @@ export const UNIVERSAL_HYGIENE_RULES = [
         rule: "空状态、加载态、错误态、超长文本和极限视口下不得出现原始堆栈/技术字段名/布局坍塌。",
     },
 ];
-/** Impeccable-inspired surface modes deciding whether expression or scanability wins on this screen. */
+/** Impeccable-inspired surface modes with world-class Taste Anchors deciding what 95/100 craft looks like. */
 export const SURFACE_MODE_PROFILES = {
     persuade: {
         label: "Persuade（说服 / 落地页 / 转化）",
         priority: "表现力、首屏视觉记忆点与信任感优先；但严禁廉价 AI 模板渐变与空洞口号。",
-        aesthetic_bar: "要求鲜明字阶对比（H1/正文 >= 2x）、清晰视觉焦点、真实产品截图与独特品牌签名（必须通过 Swap Test 换名测试）。",
+        aesthetic_bar: "要求鲜明字阶对比（H1/正文 >= 2x）、清晰视觉焦点（<= 1-2 个/屏）、真实产品细节与独特品牌签名（必须通过 Swap Test）。",
         preferred_moves: ["bolder", "clarify", "distill", "delight"],
+        benchmark_anchors: [
+            "Linear / Stripe / Apple：用真实产品交互细节与排版张力建立信任，而非紫蓝发光渐变与通用 3 栏图标卡。",
+        ],
     },
     operate: {
         label: "Operate（高频操作 / 工作台 / 后台）",
         priority: "扫描效率、空间秩序与视觉安静度优先；界面退后，让用户数据与任务做主角。",
-        aesthetic_bar: "严控视觉噪音（边框/阴影/彩色徽章预算），统一圆角与间距 Token，杜绝营销口号与冗余装饰。",
+        aesthetic_bar: "严控视觉噪音与壳内容比（Chrome < 45%），遵循同心圆角与 tabular-nums 对齐，框架沉稳、独立信息浮层保留温润景深。",
         preferred_moves: ["quieter", "distill", "polish", "clarify"],
+        benchmark_anchors: [
+            "Linear：1px 视觉静音、极克制语义色预算与键盘优先流。",
+            "Things 3：浅色模式下温润如纸的微悬浮景深与组内紧/组间松节奏。",
+            "Raycast / Stripe Dashboard：零废话密度、0 延迟反馈与 tabular-nums 精准数据对齐。",
+        ],
     },
     read: {
         label: "Read（沉浸阅读 / 文档 / 内容流）",
         priority: "排版韵律、行宽行距舒适度与信息层级清晰度优先。",
-        aesthetic_bar: "要求克制的色彩体系、清晰标题阶梯、充足段落呼吸感，杜绝花哨浮动元素打断阅读流。",
+        aesthetic_bar: "正文行宽 55-75ch、标题 text-wrap: balance 防末行孤字、克制色彩体系与充足段落呼吸感。",
         preferred_moves: ["quieter", "polish", "clarify"],
+        benchmark_anchors: [
+            "Craft / Bear / Stripe Docs：最佳行宽控制、清晰标题阶梯与克制的目录/正文视觉主次。",
+        ],
     },
     experience: {
         label: "Experience（情绪体验 / 品牌展示 / 创意产品）",
         priority: "独特美学张力、质感细节与微交互惊喜感优先。",
-        aesthetic_bar: "允许大胆配色、定制字体与动效，但必须服务于统一艺术方向，绝不能沦为默认框架拼装感。",
+        aesthetic_bar: "允许大胆配色、定制字体与物理级动效曲线（ease-out 进 / ease-in 出），但必须服务于统一艺术方向。",
         preferred_moves: ["bolder", "delight", "polish"],
+        benchmark_anchors: [
+            "Apple / Arc / Things 3：克制而令人记住的物理质感与细节讲究，绝不沦为默认框架拼装感。",
+        ],
     },
 };
 export const CONTEXT_PRESETS = {
@@ -95,6 +110,119 @@ const DEFAULT_CONTRACT_FILENAMES = [
     "ux-critic.toml",
     "ux-critic.json",
 ];
+function escapeTomlString(value) {
+    return value.replaceAll("\\", "\\\\").replaceAll('"', '\\"').replaceAll("\n", "\\n");
+}
+export function resolvePersonalProfilePath(homeDir) {
+    const baseHome = path.resolve(homeDir || process.env.UX_CRITIC_HOME || os.homedir());
+    return path.join(baseHome, ".ux-critic", "taste_profile.toml");
+}
+export function loadPersonalTasteProfile(profilePath, homeDir) {
+    const candidates = [];
+    if (profilePath) {
+        candidates.push(path.resolve(profilePath));
+    }
+    else {
+        const baseHome = path.resolve(homeDir || process.env.UX_CRITIC_HOME || os.homedir());
+        candidates.push(path.join(baseHome, ".ux-critic", "taste_profile.toml"), path.join(baseHome, ".ux-critic", "taste_profile.json"));
+    }
+    const found = candidates.find((p) => fs.existsSync(p));
+    if (!found) {
+        return PersonalTasteProfileSchema.parse({});
+    }
+    const rawText = fs.readFileSync(found, "utf-8");
+    const ext = path.extname(found).toLowerCase();
+    const parsed = ext === ".toml"
+        ? parseToml(rawText)
+        : JSON.parse(rawText);
+    return PersonalTasteProfileSchema.parse({ ...parsed, source_path: found });
+}
+export function serializePersonalTasteProfileToml(profile) {
+    const lines = [
+        "# UX Critic 个人品味记忆档案（Personal Taste Profile）",
+        "# 每次评审自动加载；当你在改前/改后方案里拍板偏好时，可用 `ux-critic taste learn` 持续沉淀。",
+        "",
+        `favorite_benchmarks = [${profile.favorite_benchmarks.map((x) => `"${escapeTomlString(x)}"`).join(", ")}]`,
+        `pet_peeves = [${profile.pet_peeves.map((x) => `"${escapeTomlString(x)}"`).join(", ")}]`,
+        "",
+        "[aesthetic_stances]",
+        `depth_preference = "${escapeTomlString(profile.aesthetic_stances.depth_preference)}"`,
+        `density_preference = "${escapeTomlString(profile.aesthetic_stances.density_preference)}"`,
+        `motion_preference = "${escapeTomlString(profile.aesthetic_stances.motion_preference)}"`,
+        `theme_preference = "${escapeTomlString(profile.aesthetic_stances.theme_preference)}"`,
+        "",
+    ];
+    for (const ex of profile.exemplars) {
+        lines.push("[[exemplars]]");
+        lines.push(`id = "${escapeTomlString(ex.id)}"`);
+        lines.push(`title = "${escapeTomlString(ex.title)}"`);
+        lines.push(`rejected = "${escapeTomlString(ex.rejected)}"`);
+        lines.push(`preferred = "${escapeTomlString(ex.preferred)}"`);
+        lines.push(`why = "${escapeTomlString(ex.why)}"`);
+        lines.push(`tags = [${ex.tags.map((t) => `"${escapeTomlString(t)}"`).join(", ")}]`);
+        lines.push(`recorded_at = "${escapeTomlString(ex.recorded_at)}"`);
+        lines.push("");
+    }
+    return lines.join("\n");
+}
+export function initPersonalTasteProfile(options) {
+    const targetPath = resolvePersonalProfilePath(options?.homeDir ?? null);
+    if (fs.existsSync(targetPath) && !options?.force) {
+        return {
+            created: false,
+            path: targetPath,
+            profile: loadPersonalTasteProfile(targetPath),
+        };
+    }
+    const starter = PersonalTasteProfileSchema.parse({
+        source_path: targetPath,
+        favorite_benchmarks: ["Linear", "Things 3", "Raycast", "Stripe Dashboard"],
+        aesthetic_stances: {
+            depth_preference: "区分框架导航（沉稳底槽）与独立信息卡/浮层（温润微悬浮景深），拒绝教条化一刀切扁平。",
+            density_preference: "组内紧、组间松；严控壳内容比，把舞台留给核心任务与数据。",
+            motion_preference: "态切必有平滑缓动（180-220ms ease-out 进 / ease-in 出 + inert），拒绝硬挂载瞬移也拒绝浮夸弹跳。",
+            theme_preference: "浅色与暗色同等讲究；同容器同辈选中态必须统一，浅色忌脏底配重灰边框。",
+        },
+        pet_peeves: [
+            "复读机副标题与保姆式 Botsplaining 废话文案",
+            "侧栏/抽屉硬挂载瞬移（无过渡动效）",
+            "同容器相邻控件两套选中态打架",
+            "未定义 CSS Token 静默回退导致暗色模式对比度崩溃",
+            "假功能空壳（空 onClick / 死链 / 刷新丢失）",
+        ],
+        exemplars: [],
+    });
+    fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+    fs.writeFileSync(targetPath, serializePersonalTasteProfileToml(starter), "utf-8");
+    return { created: true, path: targetPath, profile: starter };
+}
+export function appendTasteExemplar(input, options) {
+    const targetPath = resolvePersonalProfilePath(options?.homeDir ?? null);
+    const current = fs.existsSync(targetPath)
+        ? loadPersonalTasteProfile(targetPath)
+        : initPersonalTasteProfile({ homeDir: options?.homeDir ?? null }).profile;
+    const nextIdx = current.exemplars.length + 1;
+    const exemplar = TasteExemplarSchema.parse({
+        id: `TASTE-${String(nextIdx).padStart(3, "0")}`,
+        title: input.title,
+        rejected: input.rejected,
+        preferred: input.preferred,
+        why: input.why,
+        tags: input.tags ?? [],
+    });
+    const updated = PersonalTasteProfileSchema.parse({
+        ...current,
+        source_path: targetPath,
+        exemplars: [...current.exemplars, exemplar],
+    });
+    fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+    fs.writeFileSync(targetPath, serializePersonalTasteProfileToml(updated), "utf-8");
+    return {
+        path: targetPath,
+        exemplar,
+        total_exemplars: updated.exemplars.length,
+    };
+}
 export function loadTasteContract(configPath, searchDir) {
     let targetPath = null;
     if (configPath) {
@@ -169,8 +297,9 @@ function axisLabel(value, low, mid, high) {
         return `${value}/5 (${mid})`;
     return `${value}/5 (${high})`;
 }
-export function buildActiveTasteLens(context, contract) {
+export function buildActiveTasteLens(context, contract, personalProfile) {
     const resolvedContract = contract ?? ProjectTasteContractSchema.parse({});
+    const resolvedPersonal = personalProfile ?? loadPersonalTasteProfile();
     const axes = context.axes;
     const resolvedSurface = inferSurfaceMode(context);
     const surfaceGuidance = SURFACE_MODE_PROFILES[resolvedSurface];
@@ -236,6 +365,7 @@ export function buildActiveTasteLens(context, contract) {
     const flowCoherenceGuidance = resolvedSurface === "operate" || axes.action_risk >= 3
         ? "必须走通 1–3 条核心端到端主链路（入口 → 创建/修改 → 刷新/返回核对持久化与计数 → 删除/取消闭环），严查假功能空壳（noop/死链）、跨屏状态脱节、术语分裂、流程死胡同与前置条件失控（如 0 选中却可批量删除）。"
         : "核查页面承诺与实际落点是否一致（无死链、无假入口、术语前后统一、表单或转化步骤有明确返回与成功落点）；若仅审静态截图，则重点查单屏内数据/术语/前置逻辑自相矛盾。";
+    const microCraftAndSubtractionGuidance = "对照标杆（Linear / Things 3 / Raycast / Stripe）执行结构级减法与 90+ 微观工艺核查：每次评审必须至少给出 1–2 条「删/合/降权」结构减法建议（控制首屏焦点 <= 2 个、壳内容比 Chrome < 45%），并检查同心圆角（R_outer ≈ R_inner + padding）、数字 tabular-nums、标题 text-wrap: balance 与 ease-out/ease-in 物理动效曲线。";
     const weights = {
         clarity: axes.user_expertise <= 2 || axes.primary_intent >= 4 ? 5 : 3,
         visual_craft: 4,
@@ -248,6 +378,12 @@ export function buildActiveTasteLens(context, contract) {
         cognitive_load: axes.usage_frequency >= 4 || axes.user_expertise <= 2 ? 5 : 4,
         edge_case: axes.action_risk >= 4 || axes.mobility_context >= 4 ? 5 : 4,
     };
+    const mergedBenchmarks = context.reference_benchmarks.length > 0
+        ? context.reference_benchmarks
+        : resolvedContract.reference_benchmarks.length > 0
+            ? resolvedContract.reference_benchmarks
+            : resolvedPersonal.favorite_benchmarks;
+    const mergedPetPeeves = Array.from(new Set([...resolvedPersonal.pet_peeves, ...resolvedContract.pet_peeves]));
     return {
         calibration_mode: context.calibration_mode,
         calibration_warning: context.calibration_mode === "uncalibrated"
@@ -258,6 +394,7 @@ export function buildActiveTasteLens(context, contract) {
         ai_slop_calibration_note: aiSlopNote,
         copy_economy_guidance: copyEconomyGuidance,
         flow_coherence_guidance: flowCoherenceGuidance,
+        micro_craft_and_subtraction_guidance: microCraftAndSubtractionGuidance,
         axes_summary: {
             user_expertise: axisLabel(axes.user_expertise, "首次访客/新手", "混合用户", "专业熟手"),
             usage_frequency: axisLabel(axes.usage_frequency, "低频/一次性", "中频", "每日高频"),
@@ -266,16 +403,15 @@ export function buildActiveTasteLens(context, contract) {
             mobility_context: axisLabel(axes.mobility_context, "桌面专注", "跨端兼顾", "移动碎片/单手"),
         },
         dimension_weights: weights,
+        layer0_personal_taste_profile: resolvedPersonal,
         layer1_universal_hygiene: UNIVERSAL_HYGIENE_RULES,
         layer2_calibrated_guidance: calibratedGuidance,
         layer2_anti_misdiagnosis: antiMisdiagnosis,
         layer3_project_contract: {
             source_path: resolvedContract.source_path,
-            reference_benchmarks: context.reference_benchmarks.length > 0
-                ? context.reference_benchmarks
-                : resolvedContract.reference_benchmarks,
+            reference_benchmarks: mergedBenchmarks,
             tone_notes: resolvedContract.tone_notes,
-            pet_peeves: resolvedContract.pet_peeves,
+            pet_peeves: mergedPetPeeves,
             intentional_tradeoffs: resolvedContract.intentional_tradeoffs,
         },
     };

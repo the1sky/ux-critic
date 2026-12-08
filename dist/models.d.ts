@@ -167,6 +167,117 @@ export declare const ProjectTasteContractSchema: z.ZodObject<{
     }[] | undefined;
 }>;
 export type ProjectTasteContract = z.infer<typeof ProjectTasteContractSchema>;
+export declare const TasteExemplarSchema: z.ZodObject<{
+    id: z.ZodString;
+    title: z.ZodString;
+    rejected: z.ZodString;
+    preferred: z.ZodString;
+    why: z.ZodString;
+    tags: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+    recorded_at: z.ZodDefault<z.ZodString>;
+}, "strip", z.ZodTypeAny, {
+    id: string;
+    title: string;
+    rejected: string;
+    preferred: string;
+    why: string;
+    tags: string[];
+    recorded_at: string;
+}, {
+    id: string;
+    title: string;
+    rejected: string;
+    preferred: string;
+    why: string;
+    tags?: string[] | undefined;
+    recorded_at?: string | undefined;
+}>;
+export type TasteExemplar = z.infer<typeof TasteExemplarSchema>;
+export declare const PersonalTasteProfileSchema: z.ZodObject<{
+    source_path: z.ZodDefault<z.ZodNullable<z.ZodString>>;
+    favorite_benchmarks: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+    aesthetic_stances: z.ZodDefault<z.ZodObject<{
+        depth_preference: z.ZodDefault<z.ZodString>;
+        density_preference: z.ZodDefault<z.ZodString>;
+        motion_preference: z.ZodDefault<z.ZodString>;
+        theme_preference: z.ZodDefault<z.ZodString>;
+    }, "strip", z.ZodTypeAny, {
+        depth_preference: string;
+        density_preference: string;
+        motion_preference: string;
+        theme_preference: string;
+    }, {
+        depth_preference?: string | undefined;
+        density_preference?: string | undefined;
+        motion_preference?: string | undefined;
+        theme_preference?: string | undefined;
+    }>>;
+    pet_peeves: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+    exemplars: z.ZodDefault<z.ZodArray<z.ZodObject<{
+        id: z.ZodString;
+        title: z.ZodString;
+        rejected: z.ZodString;
+        preferred: z.ZodString;
+        why: z.ZodString;
+        tags: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+        recorded_at: z.ZodDefault<z.ZodString>;
+    }, "strip", z.ZodTypeAny, {
+        id: string;
+        title: string;
+        rejected: string;
+        preferred: string;
+        why: string;
+        tags: string[];
+        recorded_at: string;
+    }, {
+        id: string;
+        title: string;
+        rejected: string;
+        preferred: string;
+        why: string;
+        tags?: string[] | undefined;
+        recorded_at?: string | undefined;
+    }>, "many">>;
+}, "strip", z.ZodTypeAny, {
+    source_path: string | null;
+    pet_peeves: string[];
+    favorite_benchmarks: string[];
+    aesthetic_stances: {
+        depth_preference: string;
+        density_preference: string;
+        motion_preference: string;
+        theme_preference: string;
+    };
+    exemplars: {
+        id: string;
+        title: string;
+        rejected: string;
+        preferred: string;
+        why: string;
+        tags: string[];
+        recorded_at: string;
+    }[];
+}, {
+    source_path?: string | null | undefined;
+    pet_peeves?: string[] | undefined;
+    favorite_benchmarks?: string[] | undefined;
+    aesthetic_stances?: {
+        depth_preference?: string | undefined;
+        density_preference?: string | undefined;
+        motion_preference?: string | undefined;
+        theme_preference?: string | undefined;
+    } | undefined;
+    exemplars?: {
+        id: string;
+        title: string;
+        rejected: string;
+        preferred: string;
+        why: string;
+        tags?: string[] | undefined;
+        recorded_at?: string | undefined;
+    }[] | undefined;
+}>;
+export type PersonalTasteProfile = z.infer<typeof PersonalTasteProfileSchema>;
 export declare const StepRecordSchema: z.ZodObject<{
     step_id: z.ZodString;
     timestamp: z.ZodDefault<z.ZodString>;
@@ -314,6 +425,10 @@ export declare const FindingSchema: z.ZodObject<{
     created_at: z.ZodDefault<z.ZodString>;
 }, "strip", z.ZodTypeAny, {
     id: string;
+    why: {
+        user_impact: string;
+        product_impact: string;
+    };
     viewport: string;
     severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
     category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "interaction_feedback" | "clarity" | "visual_craft" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
@@ -328,10 +443,6 @@ export declare const FindingSchema: z.ZodObject<{
         observed_quote: string | null;
     };
     what: string;
-    why: {
-        user_impact: string;
-        product_impact: string;
-    };
     recommendation: {
         quick_win: string;
         ideal_fix: string;
@@ -341,6 +452,10 @@ export declare const FindingSchema: z.ZodObject<{
     created_at: string;
 }, {
     id: string;
+    why: {
+        user_impact: string;
+        product_impact: string;
+    };
     severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
     category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "interaction_feedback" | "clarity" | "visual_craft" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
     taste_principle: string;
@@ -353,10 +468,6 @@ export declare const FindingSchema: z.ZodObject<{
         observed_quote?: string | null | undefined;
     };
     what: string;
-    why: {
-        user_impact: string;
-        product_impact: string;
-    };
     recommendation: {
         quick_win: string;
         ideal_fix: string;
@@ -808,6 +919,10 @@ export declare const AuditSessionSchema: z.ZodObject<{
         created_at: z.ZodDefault<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         id: string;
+        why: {
+            user_impact: string;
+            product_impact: string;
+        };
         viewport: string;
         severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
         category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "interaction_feedback" | "clarity" | "visual_craft" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
@@ -822,10 +937,6 @@ export declare const AuditSessionSchema: z.ZodObject<{
             observed_quote: string | null;
         };
         what: string;
-        why: {
-            user_impact: string;
-            product_impact: string;
-        };
         recommendation: {
             quick_win: string;
             ideal_fix: string;
@@ -835,6 +946,10 @@ export declare const AuditSessionSchema: z.ZodObject<{
         created_at: string;
     }, {
         id: string;
+        why: {
+            user_impact: string;
+            product_impact: string;
+        };
         severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
         category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "interaction_feedback" | "clarity" | "visual_craft" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
         taste_principle: string;
@@ -847,10 +962,6 @@ export declare const AuditSessionSchema: z.ZodObject<{
             observed_quote?: string | null | undefined;
         };
         what: string;
-        why: {
-            user_impact: string;
-            product_impact: string;
-        };
         recommendation: {
             quick_win: string;
             ideal_fix: string;
@@ -1087,6 +1198,10 @@ export declare const AuditSessionSchema: z.ZodObject<{
     }[];
     findings: {
         id: string;
+        why: {
+            user_impact: string;
+            product_impact: string;
+        };
         viewport: string;
         severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
         category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "interaction_feedback" | "clarity" | "visual_craft" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
@@ -1101,10 +1216,6 @@ export declare const AuditSessionSchema: z.ZodObject<{
             observed_quote: string | null;
         };
         what: string;
-        why: {
-            user_impact: string;
-            product_impact: string;
-        };
         recommendation: {
             quick_win: string;
             ideal_fix: string;
@@ -1221,6 +1332,10 @@ export declare const AuditSessionSchema: z.ZodObject<{
     }[] | undefined;
     findings?: {
         id: string;
+        why: {
+            user_impact: string;
+            product_impact: string;
+        };
         severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
         category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "interaction_feedback" | "clarity" | "visual_craft" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
         taste_principle: string;
@@ -1233,10 +1348,6 @@ export declare const AuditSessionSchema: z.ZodObject<{
             observed_quote?: string | null | undefined;
         };
         what: string;
-        why: {
-            user_impact: string;
-            product_impact: string;
-        };
         recommendation: {
             quick_win: string;
             ideal_fix: string;

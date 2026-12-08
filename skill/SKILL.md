@@ -33,11 +33,13 @@ description: High-taste, nitpicky, context-aware full-stack UX, Aesthetic (Impec
 
 ### 1. 默认全检查（Full Check by Default — 6 大板块全开）
 - **只要用户没特别限定范围，默认必须跑完以下全部 6 大板块**，禁止偷懒跳过任意一项：
-  1. **审题定尺（Stage 0）**：不反问用户填一堆问卷！先看首屏、读当前仓库 `README` / `DESIGN.md` / `.ux-critic.toml`（若存在）自动推断 **5 轴产品定位**（熟手度 / 频次 / 风险 / 核心诉求 / 设备场景）与 **Impeccable 界面模态**（`persuade` / `operate` / `read` / `experience`），把假设明示在报告最开头。
+  1. **审题定尺（Stage 0）**：不反问用户填一堆问卷！先看首屏、读 **`~/.ux-critic/taste_profile.toml`**（若存在，加载用户的个人审美刻度、雷区与拍板正反例）及当前仓库 `README` / `DESIGN.md` / `.ux-critic.toml`，自动推断 **5 轴产品定位**与 **Impeccable 界面模态**（`persuade` / `operate` / `read` / `experience`）并锚定对应**世界级标杆参照系**（如 Linear / Things 3 / Raycast / Stripe，详见 `references/taste_anchors_and_craft.md`），把假设明示在报告最开头。
   2. **交互体验、边界与动态显隐动效挑刺**：首屏 5 秒理解、主流程预期差、150ms 点击反馈、移动端/窄屏适配（375px 或最小窗口）、边界态（空态、报错说人话、超长文本、连点防重、键盘 Tab/Esc 焦点）；**强制检查动态态切滑动效（State-Transition Motion Audit）**：即使在原生桌面端或无录屏的静态源码审查中，也必须主动检索侧栏/信息栏/抽屉/弹窗/折叠区的条件硬挂载（`{open && <Panel />}`）与宽度瞬移，凡缺少平滑缓动（`opacity` + `transform`/宽度过渡 + 收起态 `inert`/`aria-hidden` + `prefers-reduced-motion`）一律判为体验短板。
-  3. **🎨 整体审美、双主题与空间景深评估（优先原生 `impeccable`，未安装时降级内置标准）**：按当前 `Surface Mode` 审视字阶对比、色彩克制、留白韵律、表面材质与视觉噪音，用精准设计词汇给出改造方向（`distill` / `quieter` / `bolder` / `polish` / `clarify` / `delight`）；**必须补齐两项防盲区铁律**：
+  3. **🎨 整体审美、双主题、空间景深与 90+ 微观工艺评估（优先原生 `impeccable`，未安装时降级内置标准）**：按当前 `Surface Mode` 与世界级标杆审视字阶对比、色彩克制、留白韵律、表面材质与视觉噪音，用精准设计词汇给出改造方向（`distill` / `quieter` / `bolder` / `polish` / `clarify` / `delight`）；**必须补齐四项高品味铁律**：
      - **双主题与同辈选中态比对**：禁止仅凭单主题（只看暗色或只看浅色）下结论；必须跨文件对比同容器内相邻控件的选中态（如侧栏固定入口 vs 下方列表项 `.is-active`），专抓浅色下 `accent-soft` 脏底 + 重灰边框导致的割裂感。
      - **空间景深与反教条化扁平**：区分「框架导航栏」与「独立语义信息卡/浮层」的立体悬浮层次；禁止为机械套用旧文档的 flat/recessed 规范而把本应具备悬浮质感的信息面板压扁成与底色糊成一片的灰块——文档规范与视觉层次冲突时，必须明示权衡交由用户拍板，严禁擅自降级扁平化。
+     - **结构级减法与视觉预算**：禁止只给“调色/加 4px 间距”的局部精装修！**每次全检必须至少给出 1–2 条结构级减法建议**（指出哪块噪音应直接删掉/合并/折叠、压低首屏壳内容比 `chrome_area_ratio < 45%`、把首屏视觉焦点收敛到 ≤ 1–2 个、做到“组内紧、组间松”）。
+     - **90+ 微观工艺（Micro-Craft）**：核查同心圆角（`R_outer ≈ R_inner + padding`）、动态计数/表格数字 `tabular-nums` 防抖动、标题 `text-wrap: balance` 防孤字、以及物理动效曲线（`ease-out` 进 / `ease-in` 出）。
   4. **🤖 AI 味专项体检（优先原生 `unslop`，未安装时降级内置标准）**：核查紫蓝渐变、彩色发光阴影、卡片套卡片、大写 eyebrow、`01 //` 装饰编号、假 `LIVE` 点、Emoji 充当图标、千篇一律 3 栏图标卡、中英文 AI 套话，并强制做 **Swap Test（换名测试）**。
   5. **✍️ 文字精简与去冗余（优先原生 `unslop-ui` / `ux-writing`，未安装时执行内置「删字测试 / Delete Test」）**：
      - 对页面上每一句副标题、说明文案、caption、胶囊标签问一句：**“把它直接删掉，用户会不会迷茫、犹豫或犯错？”** 不会就判为非必要文字，直接列出 **删/改对照表**！
@@ -57,7 +59,7 @@ description: High-taste, nitpicky, context-aware full-stack UX, Aesthetic (Impec
 **绝不因为没装 CLI 或不能跑终端就卡住或拒绝评审！**
 
 - **路径 A（增强模式：有终端且 `command -v ux-critic` 存在）**：
-  - 测网页 / 本地 HTML 时，后台直接跑 **1 行命令** 即可一次拿到 `companion_skills`（本机原生技能绝对路径）、Desktop + Mobile 多视口截屏、Set-of-Mark 红框图、DOM 工艺体检、AI 味初筛分、`copy_redundancy_overview`、`flow_coherence_overview`、源码级静态扫描（含硬挂载面板动效缺失 `missing_transition_motion`、同容器选中态分裂、未定义 CSS Token 静默回退检测），并自动生成图文可视化的 **`report.html`**（内嵌实拍截图与红绿删字 Diff）：
+  - 测网页 / 本地 HTML 时，后台直接跑 **1 行命令** 即可一次拿到 `personal_taste_profile`（个人品味档案）、`companion_skills`（本机原生技能绝对路径）、Desktop + Mobile 多视口截屏、Set-of-Mark 红框图、DOM 工艺与微观工艺体检（壳内容比/同心圆角/`tabular-nums`）、AI 味初筛分、`copy_redundancy_overview`、`flow_coherence_overview`、源码级静态扫描（含硬挂载面板动效缺失 `missing_transition_motion`、同容器选中态分裂、未定义 CSS Token 静默回退检测），并自动生成图文可视化的 **`report.html`**：
     ```bash
     ux-critic audit "<target>"          # 若有本地前端源码可追加 --src ./src
     ```
@@ -65,16 +67,16 @@ description: High-taste, nitpicky, context-aware full-stack UX, Aesthetic (Impec
   - *注意*：无需为了出报告去手动敲一堆 `session init` / `assess` / `finding add` 子命令；仅当用户明确要求持久化 `report.json` 时再按需调用。
 
 - **路径 B（纯 Skill 自洽模式：无终端或未装 CLI）**：
-  - **不报错、不催装 CLI**！先用 `lookup_skills` 加载本机可用协同 Skill，再直接用自身具备的浏览器 / Computer Use / 视觉看图 / 读代码工具完成 6 板块全检查（对未动态运行的交互项诚实标注“静态审查”）。
+  - **不报错、不催装 CLI**！先用 `lookup_skills` 加载本机可用协同 Skill 并读取 `~/.ux-critic/taste_profile.toml`（若存在），再直接用自身具备的浏览器 / Computer Use / 视觉看图 / 读代码工具完成 6 板块全检查（对未动态运行的交互项诚实标注“静态审查”）。
 
-### 3. 可视化交付：交互式「改前 vs 改后」改造预演（直观优先）
+### 3. 可视化交付：交互式「改前 vs 改后」预演 + 品味记忆飞轮
 - 纯文字很难直观传达视觉层次、双主题对比、删字后的清爽度、动态显隐动效和点击手感。
 - **默认规则**：只要本次 Top P0/P1 问题涉及**视觉审美、双主题/同辈选中态、空间景深、删字测试、动态态切滑动效或交互反馈**（且用户未明确要求“只要纯文字”），**必须同步生成一份单文件、零依赖、可点击的交互式「改前 Before vs 改后 After」预演 HTML**（遵守 `references/visual_preview_protocol.md`）：
   - 只聚焦最核心的 **Top 3–5 个局部对比卡片**（尽量复用目标项目真实样式 Token，不重写整个应用）；
   - 顶部自带 **`左右对照 / 仅看改前 / 仅看改后`** 与 **`☀️ 浅色 / 🌙 暗色`** 模拟产品双主题开关；
-  - 左右两边都可真实上手点击（左边复现原版坏交互/硬挂载/脏底/假控件，右边体验改后的丝滑过渡/0ms 防重/悬浮景深/删字 Diff/可撤销闭环）；
-  - 在支持 HTML Artifact 的环境中（如 Antigravity），直接作为独立 UserFacing `.html` Artifact 交付给用户点开体验；在 CLI 会话目录中也可同步写入 `<session_dir>/preview.html`（`report.html` 会自动链接它）。
-  - **先看预演、再改正式代码**：让用户先眼见为实、试完手感拍板，再执行正式源码改造！
+  - **争议审美点提供双方案 A/B 切换**：遇到“极简扁平 vs 温润微景深”“紧凑 vs 舒展”等无唯一标准答案的审美权衡时，在「改后」一侧提供 **`方案 A` / `方案 B`** 切换 Tab 供用户直接点选；
+  - 在支持 HTML Artifact 的环境中（如 Antigravity），直接作为独立 UserFacing `.html` Artifact 交付；在 CLI 会话目录中也可同步写入 `<session_dir>/preview.html`（`report.html` 会自动链接它）；
+  - **品味记忆闭环（Taste Flywheel）**：用户一旦在预演中拍板了某套偏好或否决了某条建议，立即沉淀进 `~/.ux-critic/taste_profile.toml`（运行 `ux-critic taste learn --title ... --rejected ... --preferred ... --why ...`），让 `ux-critic` 越用越贴合用户的个人品味！
 
 ---
 
@@ -86,10 +88,10 @@ description: High-taste, nitpicky, context-aware full-stack UX, Aesthetic (Impec
    - **用户视角（心理/行为）**：用户预期是什么？为什么产生困惑、烦躁、阅读负担或廉价感？
    - **产品视角（业务/质感）**：直接导致什么后果（跳出、脏数据、误操作、操作疲劳、品牌不信任）？
 4. **改法必须可落地**：每条问题同时给出 **Quick Win（低成本立改，精确到文案/间距/状态）** 与 **Ideal Fix（高品味最优解）**。
-5. **尊重项目有意取舍**：若项目存在 `.ux-critic.toml` 或 `DESIGN.md` 且声明了 `intentional_tradeoffs`，不要盲目误报。
+5. **尊重项目有意取舍与个人品味档案**：若存在 `~/.ux-critic/taste_profile.toml` 或 `.ux-critic.toml` / `DESIGN.md`，优先遵循其中的个人偏好与 `intentional_tradeoffs`。
 6. **宁缺毋滥（Signal over Noise）**：详细挑刺清单收敛在最扎眼的 **Top 5–10 条**，按 `🔴 P0` → `🟠 P1` → `🟡 P2` → `⚪ Nitpick` 排序。
 
-详细兜底评判标准见：`references/taste_rubric.md`、`references/aesthetic_and_unslop.md` 与 `references/visual_preview_protocol.md`。
+详细兜底评判标准见：`references/taste_rubric.md`、`references/aesthetic_and_unslop.md`、`references/taste_anchors_and_craft.md` 与 `references/visual_preview_protocol.md`。
 
 ---
 
@@ -98,16 +100,18 @@ description: High-taste, nitpicky, context-aware full-stack UX, Aesthetic (Impec
 ```markdown
 # UX Critic 全栈体验、审美、AI 味、文案与逻辑闭环审查报告
 
-## 0. 审题与品味尺子（定位假设 & 协同回执）
+## 0. 审题与品味尺子（定位假设、标杆参照 & 协同回执）
 - **被测对象 / 平台 / 界面模态**：<target> / <web|desktop|mobile|ai_native> / <Persuade|Operate|Read|Experience>
 - **5 轴语境推断**：熟手度 X/5 · 使用频次 X/5 · 操作风险 X/5 · 核心诉求 X/5 · 移动场景 X/5
+- **标杆参照系 & 个人品味档案**：对标 <Linear / Things 3 / ...> · 个人档案 `~/.ux-critic/taste_profile.toml`（✅ 已加载 N 条拍板案例 / 未初始化）
 - **协同技能状态**：`impeccable`: ✅/⚠️ · `unslop`: ✅/⚠️ · `unslop-ui`: ✅/⚠️ · `ux-writing`: ✅/⚠️（已加载需附路径，未安装写明使用内置兜底）
 - **定位假设说明**：<1–2 句明示本次按什么产品标准打分>
 
-## 🎨 整体审美诊断（Impeccable 维度）
+## 🎨 整体审美、结构减法与 90+ 微观工艺诊断
 - **一句话总评**：<犀利直白，拒绝客套>
-- **排版与字阶 / 色彩克制 / 留白韵律**：<具体观察>
-- **最拉低高级感的短板**：<2–3 条>
+- **排版与字阶 / 色彩克制 / 双主题与空间景深**：<具体观察>
+- **结构级减法建议（至少 1–2 条）**：<哪个模块/入口应该直接砍掉、合并或收进二级折叠>
+- **90+ 微观工艺核查**：同心圆角 / `tabular-nums` / `text-wrap: balance` / 动效物理曲线
 - **推荐设计动作**：`distill` / `quieter` / `bolder` / `polish` / `clarify` / `delight`
 
 ## 🤖 AI 味专项体检（Unslop + Swap Test）

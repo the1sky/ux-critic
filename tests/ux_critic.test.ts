@@ -286,6 +286,11 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
           path.join(fakeHome, ".gemini", "config", "skills", "ux-critic", "references", "visual_preview_protocol.md"),
         ),
       );
+      assert.ok(
+        fs.existsSync(
+          path.join(fakeHome, ".gemini", "config", "skills", "ux-critic", "references", "taste_anchors_and_craft.md"),
+        ),
+      );
       assert.ok("companion_skills" in data);
       assert.equal(data.companion_skills.impeccable.recommended_priority, "recommended");
       assert.equal(data.companion_skills.unslop_ui.recommended_priority, "recommended");
@@ -631,6 +636,8 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
       assert.ok(data.ai_slop_overview.slop_score_raw >= 50);
       assert.ok(data.copy_redundancy_overview.redundancy_score_raw >= 30);
       assert.ok(data.flow_coherence_overview.coherence_risk_score_raw >= 50);
+      assert.ok(Array.isArray(data.benchmark_anchors) && data.benchmark_anchors.length >= 1);
+      assert.equal(typeof data.micro_craft_overview.chrome_area_ratio, "number");
       assert.ok(data.code_probe_summary.builtin_static_findings_count >= 7);
       assert.ok(fs.existsSync(data.reports.markdown));
       assert.ok(fs.existsSync(data.reports.html));
@@ -783,6 +790,62 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
       assert.ok(!tokenMatches.some((m) => m.snippet.includes("--surface-active")));
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("manages Personal Taste Profile (`taste init/show/learn`) and merges into ActiveTasteLens with benchmark anchors", async () => {
+    const { loadPersonalTasteProfile } = await import("../src/taste_kernel.js");
+    const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), "ux-critic-taste-"));
+    try {
+      // 1. Init starter profile
+      const rInit = runCli(["taste", "init", "--home-dir", fakeHome]);
+      assert.equal(rInit.status, 0, rInit.stderr);
+      const initData = JSON.parse(rInit.stdout);
+      assert.equal(initData.created, true);
+      assert.ok(fs.existsSync(initData.path));
+
+      // 2. Learn an approved Before/After taste decision
+      const rLearn = runCli([
+        "taste",
+        "learn",
+        "--home-dir",
+        fakeHome,
+        "--title",
+        "侧栏与信息卡景深层次",
+        "--rejected",
+        "机械套用 flat/recessed 把信息卡压成灰块",
+        "--preferred",
+        "侧栏沉稳做框架，独立信息卡保留微阴影悬浮层次",
+        "--why",
+        "浅色与暗色下都能清晰区分框架导航与语义浮层",
+        "--tags",
+        "depth,theme",
+      ]);
+      assert.equal(rLearn.status, 0, rLearn.stderr);
+      const learnData = JSON.parse(rLearn.stdout);
+      assert.equal(learnData.total_exemplars, 1);
+      assert.equal(learnData.exemplar.id, "TASTE-001");
+
+      // 3. Show profile via CLI & merge into ActiveTasteLens
+      const rShow = runCli(["taste", "show", "--home-dir", fakeHome]);
+      assert.equal(rShow.status, 0, rShow.stderr);
+      const showData = JSON.parse(rShow.stdout);
+      assert.equal(showData.loaded, true);
+      assert.equal(showData.profile.exemplars.length, 1);
+      assert.equal(showData.profile.exemplars[0].title, "侧栏与信息卡景深层次");
+
+      const loadedProfile = loadPersonalTasteProfile(null, fakeHome);
+      const lens = buildActiveTasteLens(
+        ProductContextSchema.parse({ target: "DesktopApp", platform: "desktop", surface_mode: "operate" }),
+        undefined,
+        loadedProfile,
+      );
+      assert.equal(lens.layer0_personal_taste_profile.exemplars.length, 1);
+      assert.ok(lens.surface_mode_guidance.benchmark_anchors.some((b) => b.includes("Linear")));
+      assert.ok(lens.layer3_project_contract.reference_benchmarks.includes("Linear"));
+      assert.match(lens.micro_craft_and_subtraction_guidance, /同心圆角/);
+    } finally {
+      fs.rmSync(fakeHome, { recursive: true, force: true });
     }
   });
 });

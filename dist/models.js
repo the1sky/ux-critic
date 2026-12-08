@@ -53,6 +53,29 @@ export const ProjectTasteContractSchema = z.object({
     pet_peeves: z.array(z.string()).default([]),
     intentional_tradeoffs: z.array(IntentionalTradeoffSchema).default([]),
 });
+export const TasteExemplarSchema = z.object({
+    id: z.string().min(1),
+    title: z.string().min(2),
+    rejected: z.string().min(2),
+    preferred: z.string().min(2),
+    why: z.string().min(4),
+    tags: z.array(z.string()).default([]),
+    recorded_at: z.string().default(() => new Date().toISOString()),
+});
+export const PersonalTasteProfileSchema = z.object({
+    source_path: z.string().nullable().default(null),
+    favorite_benchmarks: z.array(z.string()).default([]),
+    aesthetic_stances: z
+        .object({
+        depth_preference: z.string().default(""),
+        density_preference: z.string().default(""),
+        motion_preference: z.string().default(""),
+        theme_preference: z.string().default(""),
+    })
+        .default({}),
+    pet_peeves: z.array(z.string()).default([]),
+    exemplars: z.array(TasteExemplarSchema).default([]),
+});
 export const StepRecordSchema = z.object({
     step_id: z.string(),
     timestamp: z.string().default(() => new Date().toISOString()),

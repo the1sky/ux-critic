@@ -25,8 +25,11 @@ import { buildPlaybook } from "./playbooks.js";
 import { buildReportJson, renderReportMarkdown, writeReports } from "./reporter.js";
 import { discoverCompanionSkills, installPlaywrightChromium, installSkillFiles } from "./setup_cmd.js";
 import {
+  appendTasteExemplar,
   buildActiveTasteLens,
   CONTEXT_PRESETS,
+  initPersonalTasteProfile,
+  loadPersonalTasteProfile,
   loadTasteContract,
   mergeContractIntoContext,
 } from "./taste_kernel.js";
@@ -143,7 +146,7 @@ const program = new Command();
 program
   .name("ux-critic")
   .description("High-taste, context-aware UX, Aesthetic (Impeccable), AI-Slop (Unslop), Copy Economy & Flow Coherence audit engine.")
-  .version("0.8.0")
+  .version("0.9.0")
   .option(
     "--sessions-dir <dir>",
     "Directory to store audit sessions (default: ./.ux-critic-sessions or $UX_CRITIC_SESSIONS_DIR).",
@@ -221,6 +224,7 @@ program
     let aiSlopOverview: Record<string, unknown> | null = null;
     let copyRedundancyOverview: Record<string, unknown> | null = null;
     let flowCoherenceOverview: Record<string, unknown> | null = null;
+    let microCraftOverview: Record<string, unknown> | null = null;
     if (webProbe?.viewports) {
       for (const [vp, vpData] of Object.entries(webProbe.viewports as Record<string, any>)) {
         screenshots[vp] = vpData.screenshots;
@@ -241,20 +245,41 @@ program
             reload_persistence_check: vpData.torture?.reload_persistence_check ?? null,
           };
         }
+        if (!microCraftOverview && vpData.telemetry?.aesthetic_signals) {
+          microCraftOverview = {
+            heading_to_body_ratio: vpData.telemetry.aesthetic_signals.heading_to_body_ratio,
+            chrome_area_ratio: vpData.telemetry.aesthetic_signals.chrome_area_ratio,
+            chromatic_accent_buckets: vpData.telemetry.aesthetic_signals.chromatic_accent_buckets,
+            missing_tabular_nums_suspects: vpData.telemetry.aesthetic_signals.missing_tabular_nums_suspects,
+            concentric_radius_suspects: vpData.telemetry.aesthetic_signals.concentric_radius_suspects,
+          };
+        }
       }
     }
+
+    const personalProfile = lens.layer0_personal_taste_profile;
 
     emit({
       session_id: sid,
       target: normalized,
       platform,
       surface_mode: lens.resolved_surface_mode,
+      benchmark_anchors: lens.surface_mode_guidance.benchmark_anchors,
+      personal_taste_profile: {
+        loaded: Boolean(personalProfile.source_path),
+        source_path: personalProfile.source_path,
+        favorite_benchmarks: personalProfile.favorite_benchmarks,
+        exemplars_count: personalProfile.exemplars.length,
+        aesthetic_stances: personalProfile.aesthetic_stances,
+        exemplars: personalProfile.exemplars.slice(-8),
+      },
       companion_skills: companionSkills,
       reports: files,
       auto_red_flags: webProbe?.auto_red_flags ?? [],
       ai_slop_overview: aiSlopOverview,
       copy_redundancy_overview: copyRedundancyOverview,
       flow_coherence_overview: flowCoherenceOverview,
+      micro_craft_overview: microCraftOverview,
       screenshots,
       code_probe_summary: codeProbe
         ? {
@@ -273,8 +298,8 @@ program
       next_steps: [
         "若 companion_skills 中 impeccable / unslop / unslop_ui / ux_writing 为 installed=true，必须先读取对应 skill_path 再做审美/AI味/文案精简评审与代码修复",
         "对可交互页面/App 走通 1–3 条核心端到端主链路（含刷新/回退持久化与跨屏术语核对），结合 flow_coherence_overview 输出链路闭环核对表",
-        "若 Top P0/P1 涉及视觉/双主题/景深/删字/动效/交互反馈，按 references/visual_preview_protocol.md 生成可点击的「改前 vs 改后」单文件交互预演 HTML（或输出到 <session_dir>/preview.html 与 report.html 联动）",
-        "查看 screenshots、reports.html、auto_red_flags 与 copy_redundancy_overview，按 SKILL.md 模板输出完整报告",
+        "对照 benchmark_anchors 与 personal_taste_profile，至少给出 1–2 条结构级减法建议与 90+ 微观工艺核查（同心圆角 / tabular-nums / 壳内容比）",
+        "若 Top P0/P1 涉及视觉/双主题/景深/删字/动效/交互反馈，按 references/visual_preview_protocol.md 生成可点击的「改前 vs 改后」单文件交互预演 HTML（遇审美路线分歧提供方案 A/B 切换；用户拍板后用 `ux-critic taste learn` 沉淀记忆）",
       ],
     });
   });
@@ -721,6 +746,65 @@ reportCmd
 
     const summary = buildReportJson(s).summary;
     emit({ session_id: s.session_id, files, summary });
+  });
+
+// ---------------------------------------------------------------------------
+// taste group (Personal Taste Profile & Taste Flywheel)
+// ---------------------------------------------------------------------------
+const tasteCmd = program
+  .command("taste")
+  .description("Manage your global Personal Taste Profile (~/.ux-critic/taste_profile.toml) and learned Before/After exemplars.");
+
+tasteCmd
+  .command("init")
+  .description("Create a starter ~/.ux-critic/taste_profile.toml with high-taste stances and benchmarks.")
+  .option("--home-dir <dir>", "Override home directory (useful for testing).")
+  .option("--force", "Overwrite existing taste_profile.toml.", false)
+  .action((opts) => {
+    const res = initPersonalTasteProfile({
+      homeDir: opts.homeDir ?? null,
+      force: Boolean(opts.force),
+    });
+    emit(res);
+  });
+
+tasteCmd
+  .command("show")
+  .description("Show the active Personal Taste Profile and learned exemplars.")
+  .option("--home-dir <dir>", "Override home directory (useful for testing).")
+  .action((opts) => {
+    const profile = loadPersonalTasteProfile(null, opts.homeDir ?? null);
+    emit({
+      loaded: Boolean(profile.source_path),
+      profile,
+    });
+  });
+
+tasteCmd
+  .command("learn")
+  .description("Save an approved Before/After taste decision into your Personal Taste Profile.")
+  .requiredOption("--title <text>", "Short name of the design/UX decision (e.g. '侧栏与信息卡景深').")
+  .requiredOption("--rejected <text>", "What was rejected / disliked.")
+  .requiredOption("--preferred <text>", "What was chosen / approved.")
+  .requiredOption("--why <text>", "Why the preferred direction feels higher taste.")
+  .option("--tags <list>", "Comma-separated tags (e.g. 'depth,theme,motion').", "")
+  .option("--home-dir <dir>", "Override home directory (useful for testing).")
+  .action((opts) => {
+    const tags = String(opts.tags || "")
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
+    const res = appendTasteExemplar(
+      {
+        title: String(opts.title),
+        rejected: String(opts.rejected),
+        preferred: String(opts.preferred),
+        why: String(opts.why),
+        tags,
+      },
+      { homeDir: opts.homeDir ?? null },
+    );
+    emit(res);
   });
 
 // ---------------------------------------------------------------------------
