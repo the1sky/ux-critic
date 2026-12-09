@@ -10,6 +10,7 @@ import { SessionLedger } from "./ledger.js";
 import { lintFinding, lintSession } from "./linter.js";
 import {
   AestheticAssessmentSchema,
+  AiNativeUxAssessmentSchema,
   AiSlopAssessmentSchema,
   ContextAxesSchema,
   CopyAuditAssessmentSchema,
@@ -146,8 +147,8 @@ const program = new Command();
 
 program
   .name("ux-critic")
-  .description("High-taste, context-aware UX, Aesthetic (Impeccable), AI-Slop (Unslop), Copy Economy & Flow Coherence audit engine.")
-  .version("0.9.2")
+  .description("High-taste, context-aware UX, Aesthetic (Impeccable), AI-Slop (Unslop), Copy Economy, Flow Coherence, Calm UI & AI-Native UX audit engine.")
+  .version("0.10.0")
   .option(
     "--sessions-dir <dir>",
     "Directory to store audit sessions (default: ./.ux-critic-sessions or $UX_CRITIC_SESSIONS_DIR).",
@@ -158,7 +159,7 @@ program
 // ---------------------------------------------------------------------------
 program
   .command("audit <target>")
-  .description("One-command audit: init session + auto Web/AI-slop/aesthetic/copy/flow probe + optional code scan + render MD/JSON/HTML reports.")
+  .description("One-command audit: init session + auto Web/AI-slop/aesthetic/copy/flow/calm-ui/motion/ai-native probe + optional code scan + render MD/JSON/HTML reports.")
   .option("--preset <name>", "Quick context preset: saas | landing | console | consumer | docs")
   .option("--platform <platform>", "Platform: web | desktop | mobile | ai_native (auto-detected from target)")
   .option("--surface-mode <mode>", "Impeccable surface mode: auto | persuade | operate | read | experience", "auto")
@@ -195,7 +196,7 @@ program
     const sid = session.session_id;
 
     let webProbe: Record<string, any> | null = null;
-    if (platform === "web") {
+    if (platform === "web" || (platform === "ai_native" && looksLikeWeb)) {
       const viewports = String(opts.viewports)
         .split(",")
         .map((v) => v.trim())
@@ -226,6 +227,10 @@ program
     let copyRedundancyOverview: Record<string, unknown> | null = null;
     let flowCoherenceOverview: Record<string, unknown> | null = null;
     let microCraftOverview: Record<string, unknown> | null = null;
+    let calmUiOverview: Record<string, any> | null = null;
+    let motionPhysicsOverview: Record<string, any> | null = null;
+    let aiNativeOverview: Record<string, any> | null = null;
+
     if (webProbe?.viewports) {
       for (const [vp, vpData] of Object.entries(webProbe.viewports as Record<string, any>)) {
         screenshots[vp] = vpData.screenshots;
@@ -255,10 +260,68 @@ program
             concentric_radius_suspects: vpData.telemetry.aesthetic_signals.concentric_radius_suspects,
           };
         }
+        const cs = vpData.telemetry?.calm_ui_signals;
+        if (cs) {
+          if (!calmUiOverview) {
+            calmUiOverview = {
+              glass_legibility_hazards: [...(cs.glass_legibility_hazards ?? [])],
+              infinite_animations_count: cs.infinite_animations_count ?? 0,
+              infinite_animations: [...(cs.infinite_animations ?? [])],
+              blocking_cold_overlays: [...(cs.blocking_cold_overlays ?? [])],
+              fluid_type_breaks: (cs.fluid_type_breaks ?? []).map((b: Record<string, unknown>) => ({
+                viewport: vp,
+                ...b,
+              })),
+            };
+          } else {
+            calmUiOverview.infinite_animations_count = Math.max(
+              calmUiOverview.infinite_animations_count,
+              cs.infinite_animations_count ?? 0,
+            );
+            if (Array.isArray(cs.fluid_type_breaks)) {
+              for (const b of cs.fluid_type_breaks) {
+                calmUiOverview.fluid_type_breaks.push({ viewport: vp, ...b });
+              }
+            }
+            if (calmUiOverview.glass_legibility_hazards.length === 0 && Array.isArray(cs.glass_legibility_hazards)) {
+              calmUiOverview.glass_legibility_hazards.push(...cs.glass_legibility_hazards);
+            }
+          }
+        }
+        const ms = vpData.telemetry?.motion_physics_signals;
+        if (ms && !motionPhysicsOverview) {
+          motionPhysicsOverview = ms;
+        }
+        const ans = vpData.telemetry?.ai_native_signals;
+        if (ans) {
+          if (!aiNativeOverview) {
+            aiNativeOverview = { ...ans };
+          } else {
+            const merged: Record<string, any> =
+              ans.ai_surface_detected && !aiNativeOverview.ai_surface_detected ? { ...ans } : aiNativeOverview;
+            if ((ans.streaming_cls?.cls_score ?? 0) > (merged.streaming_cls?.cls_score ?? 0)) {
+              merged.streaming_cls = ans.streaming_cls;
+            }
+            aiNativeOverview = merged;
+          }
+        }
       }
     }
 
     const personalProfile = lens.layer0_personal_taste_profile;
+    const nextSteps = [
+      "若 companion_skills 中 impeccable / unslop / unslop_ui / ux_writing 为 installed=true，必须先读取对应 skill_path 再做审美/AI味/文案精简评审与代码修复",
+      "对可交互页面/App 走通 1–3 条核心端到端主链路（含刷新/回退持久化与跨屏术语核对），结合 flow_coherence_overview 输出链路闭环核对表",
+      "对照 benchmark_anchors 与 personal_taste_profile，至少给出 1–2 条结构级减法建议与 90+ 微观工艺核查（同心圆角 / tabular-nums / 壳内容比 / Calm UI 材质与动效物理）",
+      "若 Top P0/P1 涉及视觉/双主题/景深/删字/动效/交互反馈，按 references/visual_preview_protocol.md 生成可点击的「改前 vs 改后」单文件交互预演 HTML（遇审美路线分歧提供方案 A/B 切换；用户拍板后用 `ux-critic taste learn` 沉淀记忆）",
+    ];
+    if (aiNativeOverview?.ai_surface_detected || platform === "ai_native") {
+      nextSteps.splice(
+        2,
+        0,
+        "检测到 AI 交互界面：按 references/ai_native_and_calm_ui.md 增补 AI-Native UX 体检（GLASS-BOX-AI / AI-GUARDRAIL-MISSING / CHAT-ISOLATION-SMELL / STREAMING-CLS）",
+      );
+    }
 
     emit({
       session_id: sid,
@@ -281,6 +344,9 @@ program
       copy_redundancy_overview: copyRedundancyOverview,
       flow_coherence_overview: flowCoherenceOverview,
       micro_craft_overview: microCraftOverview,
+      calm_ui_overview: calmUiOverview,
+      motion_physics_overview: motionPhysicsOverview,
+      ai_native_overview: aiNativeOverview,
       screenshots,
       code_probe_summary: codeProbe
         ? {
@@ -295,13 +361,8 @@ program
             impeccable_cli_available: (codeProbe.impeccable_cli as Record<string, unknown>)?.available ?? false,
           }
         : null,
-      playbook: platform === "web" ? undefined : buildPlaybook(updated.context),
-      next_steps: [
-        "若 companion_skills 中 impeccable / unslop / unslop_ui / ux_writing 为 installed=true，必须先读取对应 skill_path 再做审美/AI味/文案精简评审与代码修复",
-        "对可交互页面/App 走通 1–3 条核心端到端主链路（含刷新/回退持久化与跨屏术语核对），结合 flow_coherence_overview 输出链路闭环核对表",
-        "对照 benchmark_anchors 与 personal_taste_profile，至少给出 1–2 条结构级减法建议与 90+ 微观工艺核查（同心圆角 / tabular-nums / 壳内容比）",
-        "若 Top P0/P1 涉及视觉/双主题/景深/删字/动效/交互反馈，按 references/visual_preview_protocol.md 生成可点击的「改前 vs 改后」单文件交互预演 HTML（遇审美路线分歧提供方案 A/B 切换；用户拍板后用 `ux-critic taste learn` 沉淀记忆）",
-      ],
+      playbook: webProbe ? undefined : buildPlaybook(updated.context),
+      next_steps: nextSteps,
     });
   });
 
@@ -720,6 +781,24 @@ assessCmd
     const assessment = FlowCoherenceAssessmentSchema.parse(payload);
     ledger.setFlowAssessment(s.session_id, assessment);
     emit({ saved: true, session_id: s.session_id, flow_assessment: assessment });
+  });
+
+assessCmd
+  .command("ai [sessionId]")
+  .description("Record conditional AI-Native UX & Agent Interaction assessment (defaults to latest session).")
+  .option("--file <path>", "Path to JSON file containing AiNativeUxAssessment payload.")
+  .option("--json <payload>", "Inline JSON string containing AiNativeUxAssessment payload.")
+  .action((sessionId: string | undefined, opts) => {
+    if (!opts.file && !opts.json) {
+      throw new Error("Provide either --file <path.json> or --json '<payload>'.");
+    }
+    const raw = opts.file ? fs.readFileSync(opts.file, "utf-8") : String(opts.json);
+    const payload = JSON.parse(raw) as Record<string, unknown>;
+    const ledger = getLedger(program);
+    const s = ledger.load(sessionId);
+    const assessment = AiNativeUxAssessmentSchema.parse(payload);
+    ledger.setAiNativeAssessment(s.session_id, assessment);
+    emit({ saved: true, session_id: s.session_id, ai_native_assessment: assessment });
   });
 
 // ---------------------------------------------------------------------------

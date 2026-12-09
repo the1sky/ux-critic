@@ -34,10 +34,14 @@ description: High-taste, nitpicky, context-aware full-stack UX, Aesthetic (Impec
 ### 1. 默认全检查（Full Check by Default — 6 大板块全开）
 - **只要用户没特别限定范围，默认必须跑完以下全部 6 大板块**，禁止偷懒跳过任意一项：
   1. **审题定尺（Stage 0）**：不反问用户填一堆问卷！先看首屏、读 **`~/.ux-critic/taste_profile.toml`**（若存在，加载用户的个人审美刻度、雷区与拍板正反例）及当前仓库 `README` / `DESIGN.md` / `.ux-critic.toml`，自动推断 **5 轴产品定位**与 **Impeccable 界面模态**（`persuade` / `operate` / `read` / `experience`）并锚定对应**世界级标杆参照系**（如 Linear / Things 3 / Raycast / Stripe，详见 `references/taste_anchors_and_craft.md`），把假设明示在报告最开头。
-  2. **交互体验、边界与动态显隐动效挑刺**：首屏 5 秒理解、主流程预期差、150ms 点击反馈、移动端/窄屏适配（375px 或最小窗口）、边界态（空态、报错说人话、超长文本、连点防重、键盘 Tab/Esc 焦点）；**强制检查动态态切滑动效（State-Transition Motion Audit）**：即使在原生桌面端或无录屏的静态源码审查中，也必须主动检索侧栏/信息栏/抽屉/弹窗/折叠区的条件硬挂载（`{open && <Panel />}`）与宽度瞬移，凡缺少平滑缓动（`opacity` + `transform`/宽度过渡 + 收起态 `inert`/`aria-hidden` + `prefers-reduced-motion`）一律判为体验短板。
-  3. **🎨 整体审美、双主题、空间景深与 90+ 微观工艺评估（优先原生 `impeccable`，未安装时降级内置标准）**：按当前 `Surface Mode` 与世界级标杆审视字阶对比、色彩克制、留白韵律、表面材质与视觉噪音，用精准设计词汇给出改造方向（`distill` / `quieter` / `bolder` / `polish` / `clarify` / `delight`）；**必须补齐四项高品味铁律**：
+  2. **交互体验、边界、动态动效与物理手感挑刺**：首屏 5 秒理解、主流程预期差、150ms 点击反馈、移动端/窄屏适配（375px 或最小窗口）、边界态（空态、报错说人话、超长文本、连点防重、键盘 Tab/Esc 焦点）；**强制检查动态态切滑动效与物理克制度（Motion & Reduced Motion Audit）**：
+     - 即使在原生桌面端或无录屏的静态源码审查中，也必须主动检索侧栏/信息栏/抽屉/弹窗/折叠区的条件硬挂载（`{open && <Panel />}`）与宽度瞬移，凡缺少平滑缓动（`opacity` + `transform`/宽度过渡 + 收起态 `inert`/`aria-hidden` + `prefers-reduced-motion`）一律判为体验短板；
+     - **高频微交互物理感（`SLUGGISH-MICRO-INTERACTION`）**：下拉菜单、Tab、Tooltip、按钮等高频操作控件过渡耗时 `> 300ms` 或使用过度回弹弹簧曲线，直接判为拖沓；
+     - **减弱动态效果兜底（`REDUCED-MOTION-RESPECT`）**：核查 `prefers-reduced-motion: reduce` 下持续动画与长过渡是否真正收敛。
+  3. **🎨 整体审美、克制材质（Calm UI）、双主题与 90+ 微观工艺评估（优先原生 `impeccable`，未安装时降级内置标准）**：按当前 `Surface Mode` 与世界级标杆审视字阶对比、色彩克制、留白韵律、表面材质与视觉噪音，用精准设计词汇给出改造方向（`distill` / `quieter` / `bolder` / `polish` / `clarify` / `delight`）；**必须补齐五项高品味铁律**：
      - **双主题与同辈选中态比对**：禁止仅凭单主题（只看暗色或只看浅色）下结论；必须跨文件对比同容器内相邻控件的选中态（如侧栏固定入口 vs 下方列表项 `.is-active`），专抓浅色下 `accent-soft` 脏底 + 重灰边框导致的割裂感。
      - **空间景深与反教条化扁平**：区分「框架导航栏」与「独立语义信息卡/浮层」的立体悬浮层次；禁止为机械套用旧文档的 flat/recessed 规范而把本应具备悬浮质感的信息面板压扁成与底色糊成一片的灰块——文档规范与视觉层次冲突时，必须明示权衡交由用户拍板，严禁擅自降级扁平化。
+     - **克制材质、Calm UI 噪音与反教条排版（Calm UI & Fluid Type）**：核查 `backdrop-filter: blur(...)` 毛玻璃浮层叠在图片/渐变/表格上时的文字可读性（`GLASS-LEGIBILITY-HAZARD`）；排查高频操作/阅读界面中的多处同时跳动无限动画或冷启动强迫弹窗（`CALM-UI-NOISE`）；检查大标题在 375px 窄屏与桌面端是否出现真实溢出、行高过紧（`< 1.08`）或过度折行（`FLUID-TYPE-BREAK`——看真实表现，绝不教条强迫写 `clamp()`）。
      - **结构级减法与视觉预算**：禁止只给“调色/加 4px 间距”的局部精装修！**每次全检必须至少给出 1–2 条结构级减法建议**（指出哪块噪音应直接删掉/合并/折叠、压低首屏壳内容比 `chrome_area_ratio < 45%`、把首屏视觉焦点收敛到 ≤ 1–2 个、做到“组内紧、组间松”）。
      - **90+ 微观工艺（Micro-Craft）**：核查同心圆角（`R_outer ≈ R_inner + padding`）、动态计数/表格数字 `tabular-nums` 防抖动、标题 `text-wrap: balance` 防孤字、以及物理动效曲线（`ease-out` 进 / `ease-in` 出）。
   4. **🤖 AI 味专项体检（优先原生 `unslop`，未安装时降级内置标准）**：核查紫蓝渐变、彩色发光阴影、卡片套卡片、大写 eyebrow、`01 //` 装饰编号、假 `LIVE` 点、Emoji 充当图标、千篇一律 3 栏图标卡、中英文 AI 套话，并强制做 **Swap Test（换名测试）**。
@@ -53,13 +57,20 @@ description: High-taste, nitpicky, context-aware full-stack UX, Aesthetic (Impec
        ④ **流程死胡同与回退黑洞（Dead-Ends）**：二级页无返回路径、提交成功后停在原地无明确落点、“取消”与 `×` 行为不一致；
        ⑤ **因果与前置条件失控（Precondition Bugs）**：0 选中却亮起“批量删除”、未配必填前置条件（如 API Key）却放用户跑完再报错。
      - **当用户只给了一张静态截图时**：诚实标注“单图模式无法实测跨屏流转”，但仍需排查**单屏内逻辑自相矛盾**（计数 vs 条数打架、0 选中亮批量按钮、标题与按钮说法冲突）。
-- **范围裁剪（Scope Override）**：**只有当用户明确说明**（例如“只查逻辑连贯性”、“只查冗余文字”、“只查 AI 味”、“只看审美”、“只测移动端”）时，才只执行用户指定的板块。
+  7. **🧠 【条件触发】AI 原生交互与 Agent 体验轨（AI-Native UX Track — 仅当产品含 AI 能力时启用）**：
+     - **触发红线（宁缺毋滥）**：**仅当**被测产品本身包含 AI 对话、Copilot、Agent 执行、AI 生成/一键改写等功能（或 `ai_native_overview.ai_surface_detected === true` / `--platform ai_native`）时开启；**普通非 AI 页面直接跳过，绝不硬凑水字数**！
+     - 启用后必查 4 项（细则见 `references/ai_native_and_calm_ui.md`）：
+       ① **`GLASS-BOX-AI`（透明思考过程）**：耗时 > 2–3 秒的 AI 调用是否只有黑盒转圈，而缺少分阶段步骤、来源依据或中止按钮；
+       ② **`AI-GUARDRAIL-MISSING`（人在回路与防误覆盖）**：AI 自动写入、批量修改或外部动作是否提供变更预览（Diff）与一键撤销（Undo）；
+       ③ **`CHAT-ISOLATION-SMELL`（去孤岛化与结构化交付）**：AI 交互是否沦为右下角孤立悬浮球或 600+ 字无行内操作的纯文本墙；
+       ④ **`STREAMING-CLS`（流式渲染稳定性）**：流式生成时容器是否剧烈布局偏移（CLS ≥ 0.1）或强制抢占用户向上回看的滚动条。
+- **范围裁剪（Scope Override）**：**只有当用户明确说明**（例如“只查逻辑连贯性”、“只查冗余文字”、“只查 AI 味”、“只查 AI 交互体验”、“只看审美”、“只测移动端”）时，才只执行用户指定的板块。
 
 ### 2. 无感取证：自动探测 CLI，无 CLI 也完全自洽
 **绝不因为没装 CLI 或不能跑终端就卡住或拒绝评审！**
 
 - **路径 A（增强模式：有终端且 `command -v ux-critic` 存在）**：
-  - 测网页 / 本地 HTML 时，后台直接跑 **1 行命令** 即可一次拿到 `personal_taste_profile`（个人品味档案）、`companion_skills`（本机原生技能绝对路径）、Desktop + Mobile 多视口截屏、Set-of-Mark 红框图、DOM 工艺与微观工艺体检（壳内容比/同心圆角/`tabular-nums`）、AI 味初筛分、`copy_redundancy_overview`、`flow_coherence_overview`、源码级静态扫描（含硬挂载面板动效缺失 `missing_transition_motion`、同容器选中态分裂、未定义 CSS Token 静默回退检测），并自动生成图文可视化的 **`report.html`**：
+  - 测网页 / 本地 HTML 时，后台直接跑 **1 行命令** 即可一次拿到 `personal_taste_profile`（个人品味档案）、`companion_skills`（本机原生技能绝对路径）、Desktop + Mobile 多视口截屏、Set-of-Mark 红框图、DOM 工艺与微观工艺体检（壳内容比/同心圆角/`tabular-nums`）、Calm UI & 动效物理实测（毛玻璃叠底风险、首屏无限动画噪音、375px 大标题异常折行、高频控件 >300ms 拖沓动效、真实 `prefers-reduced-motion: reduce` 模拟收敛与真实 `CLS`）、条件触发的 `ai_native_overview`、AI 味初筛分、`copy_redundancy_overview`、`flow_coherence_overview`、源码级静态扫描（含硬挂载面板动效缺失 `missing_transition_motion`、同容器选中态分裂、未定义 CSS Token 静默回退检测），并自动生成图文可视化的 **`report.html`**：
     ```bash
     ux-critic audit "<target>"          # 若有本地前端源码可追加 --src ./src
     ```
@@ -67,7 +78,7 @@ description: High-taste, nitpicky, context-aware full-stack UX, Aesthetic (Impec
   - *注意*：无需为了出报告去手动敲一堆 `session init` / `assess` / `finding add` 子命令；仅当用户明确要求持久化 `report.json` 时再按需调用。
 
 - **路径 B（纯 Skill 自洽模式：无终端或未装 CLI）**：
-  - **不报错、不催装 CLI**！先用 `lookup_skills` 加载本机可用协同 Skill 并读取 `~/.ux-critic/taste_profile.toml`（若存在），再直接用自身具备的浏览器 / Computer Use / 视觉看图 / 读代码工具完成 6 板块全检查（对未动态运行的交互项诚实标注“静态审查”）。
+  - **不报错、不催装 CLI**！先用 `lookup_skills` 加载本机可用协同 Skill 并读取 `~/.ux-critic/taste_profile.toml`（若存在），再直接用自身具备的浏览器 / Computer Use / 视觉看图 / 读代码工具完成全部板块检查（对未动态运行的交互项诚实标注“静态审查”）。
 
 ### 3. 可视化交付：交互式「改前 vs 改后」预演 + 品味记忆飞轮
 - 纯文字很难直观传达视觉层次、双主题对比、删字后的清爽度、动态显隐动效和点击手感。
@@ -103,7 +114,7 @@ description: High-taste, nitpicky, context-aware full-stack UX, Aesthetic (Impec
 5. **尊重项目有意取舍与个人品味档案**：若存在 `~/.ux-critic/taste_profile.toml` 或 `.ux-critic.toml` / `DESIGN.md`，优先遵循其中的个人偏好与 `intentional_tradeoffs`。
 6. **宁缺毋滥（Signal over Noise）**：详细挑刺清单收敛在最扎眼的 **Top 5–10 条**，按 `🔴 P0` → `🟠 P1` → `🟡 P2` → `⚪ Nitpick` 排序。
 
-详细兜底评判标准见：`references/taste_rubric.md`、`references/aesthetic_and_unslop.md`、`references/taste_anchors_and_craft.md` 与 `references/visual_preview_protocol.md`。
+详细兜底评判标准见：`references/taste_rubric.md`、`references/aesthetic_and_unslop.md`、`references/taste_anchors_and_craft.md`、`references/ai_native_and_calm_ui.md` 与 `references/visual_preview_protocol.md`。
 
 ---
 
@@ -119,9 +130,10 @@ description: High-taste, nitpicky, context-aware full-stack UX, Aesthetic (Impec
 - **协同技能状态**：`impeccable`: ✅/⚠️ · `unslop`: ✅/⚠️ · `unslop-ui`: ✅/⚠️ · `ux-writing`: ✅/⚠️（已加载需附路径，未安装写明使用内置兜底）
 - **定位假设说明**：<1–2 句明示本次按什么产品标准打分>
 
-## 🎨 整体审美、结构减法与 90+ 微观工艺诊断
+## 🎨 整体审美、克制材质、结构减法与 90+ 微观工艺诊断
 - **一句话总评**：<犀利直白，拒绝客套>
 - **排版与字阶 / 色彩克制 / 双主题与空间景深**：<具体观察>
+- **Calm UI 材质与动效物理**：毛玻璃叠底可读性 / 首屏动画噪音 / 375px 标题折行 / 高频控件动效耗时 / `prefers-reduced-motion` 兜底
 - **结构级减法建议（至少 1–2 条）**：<哪个模块/入口应该直接砍掉、合并或收进二级折叠>
 - **90+ 微观工艺核查**：同心圆角 / `tabular-nums` / `text-wrap: balance` / 动效物理曲线
 - **推荐设计动作**：`distill` / `quieter` / `bolder` / `polish` / `clarify` / `delight`
@@ -147,6 +159,14 @@ description: High-taste, nitpicky, context-aware full-stack UX, Aesthetic (Impec
   | :--- | :--- | :--- | :--- | :--- | :--- |
   | ... | ... | ... | ... | ✅/⚠️/❌ | `fake_control` / `state_drift` / `terminology_drift` / `dead_end` / `precondition_bug` |
 - **假控件 / 术语分裂 / 持久化异常摘要**：<列出实测命中的断层与源码证据>
+
+<!-- 仅当被测产品包含 AI 对话 / Copilot / Agent / AI 生成能力时输出本板块；普通非 AI 产品直接省略 -->
+## 🧠 AI 原生交互与 Agent 体验体检（AI-Native UX）
+- **成熟度等级**：🟢 标杆 / 🟡 可用 / 🟠 黑盒孤岛 / 🔴 严重失控
+- **透明思考过程 (`GLASS-BOX-AI`)**：<是否有分阶段进度/来源/中止控制>
+- **人在回路与撤销护栏 (`AI-GUARDRAIL-MISSING`)**：<写入/批量改动是否有 Diff 预览与一键 Undo>
+- **上下文融合度 (`CHAT-ISOLATION-SMELL`)**：<行内动作/结构化组件 vs 孤岛聊天球/纯文本墙>
+- **流式输出与 CLS 稳定性 (`STREAMING-CLS`)**：<实测 CLS 与滚屏稳定性>
 
 ## 🔍 详细挑刺清单（Top 5–10，按痛感排序）
 ### UX-001 · 🔴 P0 / 🟠 P1 / 🟡 P2 — <违背的原则>

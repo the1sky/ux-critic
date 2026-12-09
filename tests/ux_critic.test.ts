@@ -291,6 +291,11 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
           path.join(fakeHome, ".gemini", "config", "skills", "ux-critic", "references", "taste_anchors_and_craft.md"),
         ),
       );
+      assert.ok(
+        fs.existsSync(
+          path.join(fakeHome, ".gemini", "config", "skills", "ux-critic", "references", "ai_native_and_calm_ui.md"),
+        ),
+      );
       assert.ok("companion_skills" in data);
       assert.equal(data.companion_skills.impeccable.recommended_priority, "recommended");
       assert.equal(data.companion_skills.unslop_ui.recommended_priority, "recommended");
@@ -892,6 +897,253 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
       assert.equal(forgetData.total_exemplars, 0);
     } finally {
       fs.rmSync(fakeHome, { recursive: true, force: true });
+    }
+  });
+
+  it("audits Calm UI legibility/noise/typography, Motion Physics & prefers-reduced-motion, and conditional AI-Native UX (with zero false positives on non-AI pages)", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ux-critic-v010-"));
+    try {
+      const sessionsDir = path.join(tmp, "sessions");
+      const flawedHtml = path.join(tmp, "flawed_ai_calm.html");
+      const cleanHtml = path.join(tmp, "clean_non_ai.html");
+
+      fs.writeFileSync(
+        flawedHtml,
+        `<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Workspace Flawed</title>
+  <style>
+    @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    body { margin: 0; font-family: sans-serif; background: #fff; color: #111; }
+    .hero-bg {
+      position: relative;
+      height: 220px;
+      padding: 20px;
+      background: linear-gradient(135deg, #0ea5e9, #9333ea, #f97316);
+    }
+    .glass-card {
+      position: relative;
+      z-index: 2;
+      width: 280px;
+      padding: 12px 16px;
+      background: rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(10px);
+      color: #ffffff;
+      border-radius: 12px;
+    }
+    h1.cramped-title {
+      font-size: 46px;
+      line-height: 0.94;
+      margin: 12px 0;
+    }
+    .pulse-a, .pulse-b {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: #ef4444;
+      animation: pulseDot 1.2s infinite;
+    }
+    .sluggish-btn {
+      padding: 10px 16px;
+      border: 1px solid #cbd5e1;
+      background: #2563eb;
+      color: #fff;
+      border-radius: 8px;
+      transition: all 0.55s ease;
+    }
+    .spinner {
+      width: 24px;
+      height: 24px;
+      border: 3px solid #e2e8f0;
+      border-top-color: #2563eb;
+      border-radius: 999px;
+      animation: spin 0.9s linear infinite;
+    }
+    .ai-chat-widget {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      width: 140px;
+      padding: 10px 14px;
+      background: #111827;
+      color: #fff;
+      border-radius: 999px;
+    }
+    .ai-response {
+      margin: 16px;
+      padding: 12px;
+      border: 1px solid #e2e8f0;
+    }
+  </style>
+</head>
+<body>
+  <section class="hero-bg">
+    <div class="glass-card">毛玻璃悬浮提示：高饱和渐变背景上的浅色文字可读性风险</div>
+  </section>
+  <main style="padding: 16px;">
+    <h1 class="cramped-title">超长展示主标题在移动端窄屏视口下缺乏缩放且行高过紧导致严重折行挤压</h1>
+    <div><span class="pulse-a"></span> <span class="pulse-b"></span> 实时状态提醒</div>
+    <button class="sluggish-btn" type="button">AI 一键批量覆盖文档</button>
+    <div class="ai-loading-box" data-ai-loading="true">
+      <div class="spinner" role="progressbar"></div>
+      <span>Loading...</span>
+    </div>
+    <div class="ai-response">${"这是一段没有结构化卡片、没有行内操作按钮、也没有变更对比预览的冗长 AI 纯文本墙输出内容，用户只能手动复制粘贴去核对每一行修改。".repeat(14)}</div>
+  </main>
+  <button class="ai-chat-widget" type="button">Ask AI 助手</button>
+</body>
+</html>`,
+      );
+
+      fs.writeFileSync(
+        cleanHtml,
+        `<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Clean Billing Ledger</title>
+  <style>
+    @keyframes subtlePulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #f8fafc; color: #0f172a; padding: 20px; }
+    h1 { font-size: 24px; line-height: 1.3; margin: 0 0 12px; }
+    .sync-dot { display: inline-block; width: 8px; height: 8px; border-radius: 999px; background: #16a34a; animation: subtlePulse 2s infinite; }
+    .action-btn { padding: 10px 16px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; transition: background-color 150ms ease-out; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>账单明细</h1>
+    <p><span class="sync-dot"></span> 本月已完成对账 12 笔。</p>
+    <button class="action-btn" type="button">导出 CSV</button>
+  </main>
+</body>
+</html>`,
+      );
+
+      // 1. Audit flawed AI + Calm UI + Motion page
+      const rFlawed = runCli([
+        "--sessions-dir",
+        sessionsDir,
+        "audit",
+        flawedHtml,
+        "--preset",
+        "saas",
+        "--no-torture",
+        "--wait-ms",
+        "80",
+      ]);
+      assert.equal(rFlawed.status, 0, rFlawed.stderr);
+      const flawed = JSON.parse(rFlawed.stdout);
+
+      assert.ok(flawed.calm_ui_overview.glass_legibility_hazards.length >= 1, "Expected GLASS-LEGIBILITY-HAZARD");
+      assert.ok(flawed.calm_ui_overview.infinite_animations_count >= 2, "Expected CALM-UI-NOISE infinite animations");
+      assert.ok(flawed.calm_ui_overview.fluid_type_breaks.length >= 1, "Expected FLUID-TYPE-BREAK on cramped/wrapping H1");
+
+      assert.ok(
+        flawed.motion_physics_overview.sluggish_micro_interactions.length >= 1,
+        "Expected SLUGGISH-MICRO-INTERACTION on 550ms button",
+      );
+      assert.equal(flawed.motion_physics_overview.reduced_motion_audit.tested, true);
+      assert.equal(flawed.motion_physics_overview.reduced_motion_audit.respected, false);
+
+      assert.equal(flawed.ai_native_overview.ai_surface_detected, true);
+      assert.ok(
+        flawed.ai_native_overview.chat_isolation_suspects.some((s: { type: string }) => s.type === "floating_chat_island"),
+        "Expected floating_chat_island suspect",
+      );
+      assert.ok(
+        flawed.ai_native_overview.chat_isolation_suspects.some(
+          (s: { type: string }) => s.type === "unstructured_ai_text_wall",
+        ),
+        "Expected unstructured_ai_text_wall suspect",
+      );
+      assert.ok(flawed.ai_native_overview.black_box_spinner_suspects.length >= 1, "Expected GLASS-BOX-AI spinner suspect");
+      assert.ok(
+        flawed.ai_native_overview.missing_ai_guardrail_suspects.length >= 1,
+        "Expected AI-GUARDRAIL-MISSING suspect",
+      );
+      assert.equal(typeof flawed.ai_native_overview.streaming_cls.cls_score, "number");
+
+      const flagsStr = (flawed.auto_red_flags as string[]).join("\n");
+      assert.match(flagsStr, /GLASS-LEGIBILITY-HAZARD/);
+      assert.match(flagsStr, /CALM-UI-NOISE/);
+      assert.match(flagsStr, /FLUID-TYPE-BREAK/);
+      assert.match(flagsStr, /SLUGGISH-MICRO-INTERACTION/);
+      assert.match(flagsStr, /REDUCED-MOTION-RESPECT/);
+      assert.match(flagsStr, /CHAT-ISOLATION-SMELL/);
+      assert.match(flagsStr, /GLASS-BOX-AI/);
+      assert.match(flagsStr, /AI-GUARDRAIL-MISSING/);
+
+      // 2. Record `ux-critic assess ai` and verify MD & HTML rendering
+      const rAssessAi = runCli([
+        "--sessions-dir",
+        sessionsDir,
+        "assess",
+        "ai",
+        flawed.session_id,
+        "--json",
+        JSON.stringify({
+          ai_surface_detected: true,
+          maturity_level: "black_box",
+          summary_verdict: "AI 功能仍停留在孤岛悬浮球 + 黑盒转圈 + 一键静默覆盖阶段，缺少分阶段进度与变更撤销护栏。",
+          glass_box_transparency: "长耗时任务仅展示 Spinner + Loading...，缺少步骤拆解与中止入口。",
+          guardrails_and_undo: "点击「AI 一键批量覆盖文档」前无 Diff 对比预览，且覆盖后无一键撤销按钮。",
+          context_integration: "输出为 800+ 字纯文本墙且无行内采纳按钮，悬浮球与正文脱节。",
+          streaming_stability: "首屏实测 CLS 稳定，但流式追加仍需防止抢占用户回看滚动。",
+          top_ai_ux_gaps: ["缺少分阶段推理步骤与中止按钮", "批量写入前缺少 Diff 预览与 Undo"],
+        }),
+      ]);
+      assert.equal(rAssessAi.status, 0, rAssessAi.stderr);
+
+      const rRender = runCli(["--sessions-dir", sessionsDir, "report", "render", flawed.session_id]);
+      assert.equal(rRender.status, 0, rRender.stderr);
+      const rendered = JSON.parse(rRender.stdout);
+      const md = fs.readFileSync(rendered.files.markdown, "utf-8");
+      const html = fs.readFileSync(rendered.files.html, "utf-8");
+      assert.match(md, /AI 原生交互与 Agent 体验体检/);
+      assert.match(md, /GLASS-BOX-AI/);
+      assert.match(html, /AI 原生交互与 Agent 体验体检/);
+      assert.match(html, /BLACK_BOX/);
+
+      // 3. Audit clean non-AI page: MUST NOT false-positive AI-Native UX & MUST pass reduced-motion!
+      const rClean = runCli([
+        "--sessions-dir",
+        sessionsDir,
+        "audit",
+        cleanHtml,
+        "--preset",
+        "saas",
+        "--no-torture",
+        "--wait-ms",
+        "80",
+      ]);
+      assert.equal(rClean.status, 0, rClean.stderr);
+      const clean = JSON.parse(rClean.stdout);
+      assert.equal(clean.ai_native_overview.ai_surface_detected, false);
+      assert.equal(clean.calm_ui_overview.glass_legibility_hazards.length, 0);
+      assert.equal(clean.calm_ui_overview.fluid_type_breaks.length, 0);
+      assert.equal(clean.motion_physics_overview.sluggish_micro_interactions.length, 0);
+      assert.equal(clean.motion_physics_overview.reduced_motion_audit.tested, true);
+      assert.equal(clean.motion_physics_overview.reduced_motion_audit.respected, true);
+      const cleanFlags = (clean.auto_red_flags as string[]).join("\n");
+      assert.ok(!cleanFlags.includes("CHAT-ISOLATION-SMELL"));
+      assert.ok(!cleanFlags.includes("GLASS-BOX-AI"));
+      assert.ok(!cleanFlags.includes("AI-GUARDRAIL-MISSING"));
+      assert.ok(!cleanFlags.includes("REDUCED-MOTION-RESPECT"));
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
 });

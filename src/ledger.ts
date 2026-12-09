@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   AestheticAssessment,
+  AiNativeUxAssessment,
   AiSlopAssessment,
   AuditSession,
   AuditSessionSchema,
@@ -160,6 +161,13 @@ export class SessionLedger {
   setFlowAssessment(sessionId: string, assessment: FlowCoherenceAssessment): AuditSession {
     const session = this.load(sessionId);
     session.flow_assessment = assessment;
+    this.save(session);
+    return session;
+  }
+
+  setAiNativeAssessment(sessionId: string, assessment: AiNativeUxAssessment): AuditSession {
+    const session = this.load(sessionId);
+    session.ai_native_assessment = assessment;
     this.save(session);
     return session;
   }

@@ -73,6 +73,8 @@ export interface ActiveTasteLens {
     copy_economy_guidance: string;
     flow_coherence_guidance: string;
     micro_craft_and_subtraction_guidance: string;
+    ai_native_ux_guidance: string;
+    calm_ui_and_motion_guidance: string;
     axes_summary: Record<string, string>;
     dimension_weights: Record<string, number>;
     layer0_personal_taste_profile: PersonalTasteProfile;

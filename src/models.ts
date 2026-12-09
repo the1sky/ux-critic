@@ -18,6 +18,7 @@ export const CategorySchema = z.enum([
   "ai_slop",
   "copy_redundancy",
   "flow_coherence",
+  "ai_native_ux",
   "interaction_feedback",
   "microcopy",
   "cognitive_load",
@@ -239,6 +240,19 @@ export const FlowCoherenceAssessmentSchema = z.object({
 });
 export type FlowCoherenceAssessment = z.infer<typeof FlowCoherenceAssessmentSchema>;
 
+export const AiNativeUxAssessmentSchema = z.object({
+  ai_surface_detected: z.boolean().default(true),
+  maturity_level: z.enum(["exemplary", "usable", "black_box", "broken"]),
+  summary_verdict: z.string().min(10),
+  glass_box_transparency: z.string().default(""),
+  guardrails_and_undo: z.string().default(""),
+  context_integration: z.string().default(""),
+  streaming_stability: z.string().default(""),
+  top_ai_ux_gaps: z.array(z.string()).default([]),
+  updated_at: z.string().default(() => new Date().toISOString()),
+});
+export type AiNativeUxAssessment = z.infer<typeof AiNativeUxAssessmentSchema>;
+
 export const AuditSessionSchema = z.object({
   session_id: z.string(),
   created_at: z.string().default(() => new Date().toISOString()),
@@ -253,5 +267,6 @@ export const AuditSessionSchema = z.object({
   ai_slop_assessment: AiSlopAssessmentSchema.nullable().default(null),
   copy_assessment: CopyAuditAssessmentSchema.nullable().default(null),
   flow_assessment: FlowCoherenceAssessmentSchema.nullable().default(null),
+  ai_native_assessment: AiNativeUxAssessmentSchema.nullable().default(null),
 });
 export type AuditSession = z.infer<typeof AuditSessionSchema>;

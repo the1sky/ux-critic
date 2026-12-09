@@ -129,6 +129,12 @@ export class SessionLedger {
         this.save(session);
         return session;
     }
+    setAiNativeAssessment(sessionId, assessment) {
+        const session = this.load(sessionId);
+        session.ai_native_assessment = assessment;
+        this.save(session);
+        return session;
+    }
     listSessions() {
         if (!fs.existsSync(this.rootDir))
             return [];

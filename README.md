@@ -89,16 +89,18 @@ curl -fsSL https://raw.githubusercontent.com/the1sky/ux-critic/main/install.sh |
    - **AI 味专项**：Playwright 探针无需源码即可扫描紫蓝渐变、彩色发光阴影、卡片套卡片、大写 eyebrow、`01 //` 装饰编号、假 `LIVE` 徽章、Emoji 充当图标、中英文 AI 套话，并强制执行 **Swap Test（换名测试）**。
    - **文字精简与去冗余（删字测试）**：自动扫描复读机副标题（Echo Subtitles）、保姆式废话引导（Botsplaining）、Label/Placeholder 复读、重复文案块与装饰性双语标签，逐条给出“删除/精简/改写”对照表；同时内置**防误删红线**（严禁删可见表单 `<label>`、高风险后果警告、格式限制与无障碍名称）。
    - **逻辑连贯性与任务闭环（Flow Coherence）**：静态源码 + 运行时双探针自动捕捉死链入口、空壳事件处理器（`onClick={() => {}}` / `TODO` 弹窗）、0 选中可点批量操作、计数徽章与列表条数冲突以及提交后刷新（`reload`）数据蒸发；配合 Agent 跑通 1–3 条核心主链路，揪出跨屏状态脱节、术语分裂与流程死胡同。
+   - **Calm UI 材质、现代排版与动效物理探针**：Playwright 实测毛玻璃浮层叠在图片/渐变/表格上的文字可读性风险（`GLASS-LEGIBILITY-HAZARD`）、首屏持续跳动动画与冷启动遮罩噪音（`CALM-UI-NOISE`）、375px 大标题真实溢出/过紧行高/异常折行（`FLUID-TYPE-BREAK`，不教条强迫 `clamp()`）、高频交互控件 `> 300ms` 拖沓动效或过度回弹（`SLUGGISH-MICRO-INTERACTION`），以及真实 `prefers-reduced-motion: reduce` 模拟收敛验证（`REDUCED-MOTION-RESPECT`）。
+   - **🧠 条件触发 · AI 原生交互轨（AI-Native UX）**：仅当被测产品包含 AI 对话 / Copilot / Agent / AI 生成能力时自动启用（普通非 AI 页面零误报），专查黑盒转圈缺步骤（`GLASS-BOX-AI`）、自动写入缺 Diff/Undo 护栏（`AI-GUARDRAIL-MISSING`）、孤岛聊天球或无行内动作纯文本墙（`CHAT-ISOLATION-SMELL`）以及真实 `PerformanceObserver` 流式布局偏移（`STREAMING-CLS`）。
 3. **本机原生协同技能优先联动（4 槽位自动探测）**
    - 评审与修复前自动探测本机已安装的 **`impeccable`**、**`unslop`**（视觉重设计）、**`unslop-ui`**（`felipebasurto/unslop-ui`，专注手术刀式裁剪 UI 冗余文案）及 **`ux-writing` / `stop-slop-zh`**（微文案/中文去废话），存在即强制优先加载原生 Skill，未安装则自动用内置标准兜底。
 4. **双驱动真机采集（Web Playwright + Computer Use 像素探针）**
-   - Web 端自动抓 Desktop (`1440×900`) + Mobile (`375×812`) 干净图 / Set-of-Mark 红框图、DOM 工艺体检与边界折磨（键盘焦点环、超长文本、150ms 提交假死、刷新持久化）；
+   - Web 端自动抓 Desktop (`1440×900`) + Mobile (`375×812`) 干净图 / Set-of-Mark 红框图、DOM 工艺体检与边界折磨（键盘焦点环、超长文本、150ms 提交假死、刷新持久化、`prefers-reduced-motion` 模拟）；
    - 桌面 App / 原生模拟器端由纯 JS `pngjs`（零原生编译）提供无 DOM 帧差分、局部 WCAG 对比度实测与 2× 放大标注。
 5. **可视化报告 (`report.html`) + 交互式「改前 vs 改后」双方案预演**
-   - `ux-critic audit` 与 `ux-critic report render` 自动生成离线可打开的 **`report.html`**（内嵌实拍截图放大预览、浅/暗主题切换、红绿删字 Diff、链路状态表与严重度筛选）；
+   - `ux-critic audit` 与 `ux-critic report render` 自动生成离线可打开的 **`report.html`**（内嵌实拍截图放大预览、浅/暗主题切换、红绿删字 Diff、链路状态表、AI 交互体检卡与严重度筛选）；
    - 面对视觉、双主题、景深、删字、动效或交互反馈问题时，Skill 默认同步生成**可上手点击的「改前 Before vs 改后 After」单文件交互预演 HTML**；遇到审美路线分歧时提供 **`方案 A` vs `方案 B`** 双气质对照供你直接点选。
 6. **90+ 品味飞轮：个人品味档案 + 世界级标杆解剖 + 结构减法与微观工艺**
-   - **`~/.ux-critic/taste_profile.toml`**：通过 `ux-critic taste init` 与 `ux-critic taste learn` 沉淀你自己的审美刻度、雷区与拍板正反例，每次评审自动加载，越用越贴合你的真实品味；
+   - **`~/.ux-critic/taste_profile.toml`**：安装时自动初始化模板档案，在评审拍板或 UI 调整中由 Agent 自动隐式沉淀你的审美刻度、雷区与拍板正反例（支持 `ux-critic taste show|learn|forget`），越用越贴合你的真实品味；
    - **标杆对标与结构减法**：按界面模态对标 Linear / Things 3 / Raycast / Stripe 等标杆结构原则，强制给出结构级减法建议，并自动探测首屏壳内容比（`chrome_area_ratio`）、同心圆角几何与数字 `tabular-nums`。
 
 ---
@@ -107,13 +109,14 @@ curl -fsSL https://raw.githubusercontent.com/the1sky/ux-critic/main/install.sh |
 <summary>进阶：开发者手动 CLI / CI 脚本调用</summary>
 
 ```bash
-# 一行跑完：建会话 + 多视口截屏 + DOM/审美/AI味/冗余文案/逻辑连贯性/微观工艺探针 + 边界折磨 + 出 MD/JSON/HTML 报告
+# 一行跑完：建会话 + 多视口截屏 + DOM/审美/AI味/冗余文案/逻辑连贯性/Calm UI/动效物理/AI原生交互探针 + 边界折磨 + 出 MD/JSON/HTML 报告
 ux-critic audit localhost:3000 --preset saas --src ./src
 
 # 个人品味记忆档案（越用越懂你的品味）：
 ux-critic taste init
 ux-critic taste show
 ux-critic taste learn --title "信息卡景深" --rejected "教条 flat 压成灰块" --preferred "侧栏沉稳、独立卡片保留微悬浮景深" --why "双主题下层次清晰"
+ux-critic taste forget TASTE-001
 
 # 5 个内置预设：saas | landing | console | consumer | docs
 # 演练页面试跑：
@@ -124,6 +127,7 @@ ux-critic assess aesthetic --file aesthetic.json
 ux-critic assess unslop --file unslop.json
 ux-critic assess copy --file copy.json
 ux-critic assess flow --file flow.json
+ux-critic assess ai --file ai_native.json
 ux-critic finding add --file finding.json
 ux-critic finding lint
 ux-critic report render

@@ -441,6 +441,8 @@ export function buildActiveTasteLens(context, contract, personalProfile) {
         ? "必须走通 1–3 条核心端到端主链路（入口 → 创建/修改 → 刷新/返回核对持久化与计数 → 删除/取消闭环），严查假功能空壳（noop/死链）、跨屏状态脱节、术语分裂、流程死胡同与前置条件失控（如 0 选中却可批量删除）。"
         : "核查页面承诺与实际落点是否一致（无死链、无假入口、术语前后统一、表单或转化步骤有明确返回与成功落点）；若仅审静态截图，则重点查单屏内数据/术语/前置逻辑自相矛盾。";
     const microCraftAndSubtractionGuidance = "对照标杆（Linear / Things 3 / Raycast / Stripe）执行结构级减法与 90+ 微观工艺核查：每次评审必须至少给出 1–2 条「删/合/降权」结构减法建议（控制首屏焦点 <= 2 个、壳内容比 Chrome < 45%），并检查同心圆角（R_outer ≈ R_inner + padding）、数字 tabular-nums、标题 text-wrap: balance 与 ease-out/ease-in 物理动效曲线。";
+    const aiNativeUxGuidance = "若被测对象包含 AI 对话/生成/Agent 能力（条件触发，绝不对非 AI 页面误报）：严查 GLASS-BOX-AI（>2-3s 异步调用必须有分阶段进度与来源依据，禁止干转 Spinner）、AI-GUARDRAIL-MISSING（写入/动作必须有 Diff 预览与一键 Undo）、CHAT-ISOLATION-SMELL（反孤岛聊天气泡与无结构纯文本墙，提倡行内操作与结构化生成组件）以及 STREAMING-CLS（流式输出布局稳定且不抢滚动条）。";
+    const calmUiAndMotionGuidance = "结合 Playwright 真机探针核查：GLASS-LEGIBILITY-HAZARD（毛玻璃下方叠放图片/渐变/密集表格的可读性）、CALM-UI-NOISE（operate/read 模式下多个无限脉冲动画与冷启动遮罩）、FLUID-TYPE-BREAK（375px 窄屏大标题不溢出、行高不贴脸、不过度折行，不教条强制 clamp）、SLUGGISH-MICRO-INTERACTION（高频控件 transition <= 300ms）与 REDUCED-MOTION-RESPECT（prefers-reduced-motion: reduce 实测收敛）。";
     const weights = {
         clarity: axes.user_expertise <= 2 || axes.primary_intent >= 4 ? 5 : 3,
         visual_craft: 4,
@@ -448,6 +450,7 @@ export function buildActiveTasteLens(context, contract, personalProfile) {
         ai_slop: 5,
         copy_redundancy: resolvedSurface === "operate" || axes.usage_frequency >= 4 ? 5 : 4,
         flow_coherence: resolvedSurface === "operate" || axes.action_risk >= 3 ? 5 : 4,
+        ai_native_ux: context.platform === "ai_native" ? 5 : 3,
         interaction_feedback: axes.usage_frequency >= 4 || axes.action_risk >= 4 ? 5 : 4,
         microcopy: axes.user_expertise <= 2 || axes.action_risk >= 4 ? 5 : 4,
         cognitive_load: axes.usage_frequency >= 4 || axes.user_expertise <= 2 ? 5 : 4,
@@ -470,6 +473,8 @@ export function buildActiveTasteLens(context, contract, personalProfile) {
         copy_economy_guidance: copyEconomyGuidance,
         flow_coherence_guidance: flowCoherenceGuidance,
         micro_craft_and_subtraction_guidance: microCraftAndSubtractionGuidance,
+        ai_native_ux_guidance: aiNativeUxGuidance,
+        calm_ui_and_motion_guidance: calmUiAndMotionGuidance,
         axes_summary: {
             user_expertise: axisLabel(axes.user_expertise, "首次访客/新手", "混合用户", "专业熟手"),
             usage_frequency: axisLabel(axes.usage_frequency, "低频/一次性", "中频", "每日高频"),

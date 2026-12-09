@@ -54,6 +54,7 @@ export function buildReportJson(session) {
         ai_slop_assessment: session.ai_slop_assessment,
         copy_assessment: session.copy_assessment,
         flow_assessment: session.flow_assessment,
+        ai_native_assessment: session.ai_native_assessment,
         lint_status: lint,
         summary: {
             total_findings: sortedFindings.length,
@@ -233,6 +234,34 @@ export function renderReportMarkdown(session) {
         }
         if (fl.persistence_and_navigation_note) {
             lines.push(`- **刷新持久化与回退表现**: ${fl.persistence_and_navigation_note}`);
+        }
+        lines.push("");
+    }
+    // Dedicated AI-Native UX & Agent Interaction Assessment Card (conditional)
+    if (session.ai_native_assessment) {
+        const ai = session.ai_native_assessment;
+        const maturityBadge = {
+            exemplary: "🟢 EXEMPLARY（标杆级 AI 原生交互）",
+            usable: "🟡 USABLE（可用，但仍有透明性或护栏打磨空间）",
+            black_box: "🟠 BLACK BOX（黑盒等待/孤岛聊天框明显）",
+            broken: "🔴 BROKEN（缺护栏易误覆盖或流式体验失控）",
+        };
+        lines.push("## 🧠 AI 原生交互与 Agent 体验体检（AI-Native UX）");
+        lines.push("");
+        lines.push(`- **成熟度等级**: ${maturityBadge[ai.maturity_level] ?? ai.maturity_level}`);
+        lines.push(`- **整体判断**: ${ai.summary_verdict}`);
+        if (ai.glass_box_transparency)
+            lines.push(`- **透明思考过程 (GLASS-BOX-AI)**: ${ai.glass_box_transparency}`);
+        if (ai.guardrails_and_undo)
+            lines.push(`- **人在回路与防误操作护栏 (AI-GUARDRAIL-MISSING)**: ${ai.guardrails_and_undo}`);
+        if (ai.context_integration)
+            lines.push(`- **上下文融合与结构化交付 (CHAT-ISOLATION-SMELL)**: ${ai.context_integration}`);
+        if (ai.streaming_stability)
+            lines.push(`- **流式渲染稳定性 (STREAMING-CLS)**: ${ai.streaming_stability}`);
+        if (ai.top_ai_ux_gaps.length > 0) {
+            lines.push("- **核心 AI 体验短板**:");
+            for (const gap of ai.top_ai_ux_gaps)
+                lines.push(`  - ${gap}`);
         }
         lines.push("");
     }
@@ -522,6 +551,35 @@ export function renderReportHtml(session, baseDir) {
         </section>`;
         })()
         : "";
+    const aiNativeHtml = session.ai_native_assessment
+        ? (() => {
+            const ai = session.ai_native_assessment;
+            const levelCls = {
+                exemplary: "status-ok",
+                usable: "chip-accent",
+                black_box: "status-warn",
+                broken: "status-err",
+            };
+            return `<section class="card">
+          <div class="card-head">
+            <h2>🧠 AI 原生交互与 Agent 体验体检（AI-Native UX）</h2>
+            <span class="chip ${levelCls[ai.maturity_level] ?? ""}">Maturity: ${escapeHtml(ai.maturity_level.toUpperCase())}</span>
+          </div>
+          <div class="card-body">
+            <p class="lead">${escapeHtml(ai.summary_verdict)}</p>
+            <div class="kv-grid">
+              ${ai.glass_box_transparency ? `<div><strong>透明思考过程 (GLASS-BOX-AI)</strong><p>${escapeHtml(ai.glass_box_transparency)}</p></div>` : ""}
+              ${ai.guardrails_and_undo ? `<div><strong>人在回路与撤销护栏 (AI-GUARDRAIL)</strong><p>${escapeHtml(ai.guardrails_and_undo)}</p></div>` : ""}
+              ${ai.context_integration ? `<div><strong>上下文融合与结构化交付</strong><p>${escapeHtml(ai.context_integration)}</p></div>` : ""}
+              ${ai.streaming_stability ? `<div><strong>流式渲染稳定性 (STREAMING-CLS)</strong><p>${escapeHtml(ai.streaming_stability)}</p></div>` : ""}
+            </div>
+            ${ai.top_ai_ux_gaps.length > 0
+                ? `<div class="sub-block"><strong>核心 AI 体验短板</strong><ul>${ai.top_ai_ux_gaps.map((g) => `<li>${escapeHtml(g)}</li>`).join("")}</ul></div>`
+                : ""}
+          </div>
+        </section>`;
+        })()
+        : "";
     const findingsHtml = sortedFindings.length > 0
         ? sortedFindings
             .map((f) => `<article class="finding-card" data-sev="${escapeHtml(f.severity)}">
@@ -743,6 +801,7 @@ export function renderReportHtml(session, baseDir) {
     ${unslopHtml}
     ${copyHtml}
     ${flowHtml}
+    ${aiNativeHtml}
 
     <section class="card">
       <div class="card-head">

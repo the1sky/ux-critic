@@ -710,6 +710,276 @@ const DOM_TELEMETRY_SCRIPT = `
     count_mismatch_suspects: countMismatchSuspects,
   };
 
+  // --- Calm UI Material, Noise & Narrow-Viewport Typography Probe ---
+  function parseMaxCssTimeMs(raw) {
+    if (!raw || typeof raw !== 'string') return 0;
+    let maxMs = 0;
+    for (const part of raw.split(',')) {
+      const t = part.trim().toLowerCase();
+      if (!t || t === '0s' || t === '0ms') continue;
+      if (t.endsWith('ms')) {
+        const v = parseFloat(t);
+        if (Number.isFinite(v) && v > maxMs) maxMs = v;
+      } else if (t.endsWith('s')) {
+        const v = parseFloat(t) * 1000;
+        if (Number.isFinite(v) && v > maxMs) maxMs = v;
+      }
+    }
+    return Math.round(maxMs);
+  }
+
+  const glassLegibilityHazards = [];
+  const infiniteAnimations = [];
+  const blockingColdOverlays = [];
+
+  for (const el of allEls.slice(0, 550)) {
+    const s = window.getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+
+    // 1. GLASS-LEGIBILITY-HAZARD: backdrop-filter blur with text over image/gradient/table/dense content
+    const bf = (s.backdropFilter || s.webkitBackdropFilter || '').toLowerCase();
+    if (bf && bf !== 'none' && bf.includes('blur') && rect.width >= 40 && rect.height >= 20) {
+      const txt = (el.innerText || '').trim();
+      if (txt.length >= 2 && glassLegibilityHazards.length < 8) {
+        const cx = Math.min(vw - 2, Math.max(2, rect.left + rect.width / 2));
+        const cy = Math.min(vh - 2, Math.max(2, rect.top + rect.height / 2));
+        const stack = document.elementsFromPoint ? document.elementsFromPoint(cx, cy) : [];
+        const selfIdx = stack.indexOf(el);
+        const below = selfIdx >= 0 ? stack.slice(selfIdx + 1) : [];
+        let busyUnderlay = null;
+        for (const under of below) {
+          if (el.contains(under)) continue;
+          const utag = under.tagName;
+          const us = window.getComputedStyle(under);
+          const ubg = (us.backgroundImage || '').toLowerCase();
+          if (/^(IMG|VIDEO|CANVAS|SVG|TABLE)$/.test(utag)) {
+            busyUnderlay = utag.toLowerCase();
+            break;
+          }
+          if (ubg && ubg !== 'none' && (ubg.includes('url(') || ubg.includes('gradient('))) {
+            busyUnderlay = ubg.includes('url(') ? 'background-image' : 'gradient-surface';
+            break;
+          }
+        }
+        if (busyUnderlay) {
+          glassLegibilityHazards.push({
+            selector: selectorHint(el),
+            backdrop_filter: bf.slice(0, 50),
+            underlay_type: busyUnderlay,
+            text_sample: txt.slice(0, 50),
+          });
+        }
+      }
+    }
+
+    // 2. CALM-UI-NOISE: running infinite CSS animations & cold-load blocking fixed overlays
+    const animName = (s.animationName || '').trim();
+    const animIter = (s.animationIterationCount || '').trim().toLowerCase();
+    const animState = (s.animationPlayState || '').trim().toLowerCase();
+    const animDurMs = parseMaxCssTimeMs(s.animationDuration);
+    if (animName && animName !== 'none' && animIter.includes('infinite') && animState === 'running' && animDurMs > 0) {
+      if (infiniteAnimations.length < 10) {
+        infiniteAnimations.push({
+          selector: selectorHint(el),
+          animation_name: animName.slice(0, 40),
+          duration_ms: animDurMs,
+          text: (el.innerText || '').trim().slice(0, 40),
+        });
+      }
+    }
+
+    const zIdx = parseInt(s.zIndex, 10) || 0;
+    if (
+      s.position === 'fixed' &&
+      zIdx >= 10 &&
+      rect.width >= vw * 0.25 &&
+      rect.height >= vh * 0.25 &&
+      blockingColdOverlays.length < 5
+    ) {
+      blockingColdOverlays.push({
+        selector: selectorHint(el),
+        coverage_ratio: Math.round(((rect.width * rect.height) / Math.max(1, vw * vh)) * 100) / 100,
+        z_index: zIdx,
+      });
+    }
+  }
+
+  // 3. FLUID-TYPE-BREAK (anti-dogmatic: measures actual overflow, tight line-height, or extreme wrapping)
+  const fluidTypeBreaks = [];
+  for (const hEl of Array.from(document.querySelectorAll('h1, h2')).filter(isVisible).slice(0, 8)) {
+    const hs = window.getComputedStyle(hEl);
+    const fs = parseFloat(hs.fontSize) || 16;
+    if (fs < 20) continue;
+    const rawLh = parseFloat(hs.lineHeight);
+    const lh = Number.isFinite(rawLh) && rawLh > 0 ? rawLh : fs * 1.2;
+    const lhRatio = Math.round((lh / fs) * 100) / 100;
+    const r = hEl.getBoundingClientRect();
+    const approxLines = Math.max(1, Math.round(r.height / Math.max(lh, 1)));
+    const overflows = hEl.scrollWidth > hEl.clientWidth + 2 || r.right > expectedVw + 2;
+    const reasons = [];
+    if (overflows) reasons.push('heading_horizontal_overflow');
+    if (lhRatio < 1.08) reasons.push('cramped_line_height(' + lhRatio + ')');
+    if (expectedVw <= 430 && fs >= 22 && approxLines >= 4) {
+      reasons.push('excessive_mobile_wrap(' + approxLines + '_lines)');
+    }
+    if (reasons.length > 0 && fluidTypeBreaks.length < 6) {
+      fluidTypeBreaks.push({
+        selector: selectorHint(hEl),
+        text: (hEl.innerText || '').trim().slice(0, 60),
+        font_size_px: Math.round(fs),
+        line_height_ratio: lhRatio,
+        approx_lines: approxLines,
+        reasons,
+      });
+    }
+  }
+
+  const calmUiSignals = {
+    glass_legibility_hazards: glassLegibilityHazards,
+    infinite_animations_count: infiniteAnimations.length,
+    infinite_animations: infiniteAnimations,
+    blocking_cold_overlays: blockingColdOverlays,
+    fluid_type_breaks: fluidTypeBreaks,
+  };
+
+  // --- Motion Physics Probe (SLUGGISH-MICRO-INTERACTION) ---
+  const sluggishMicroInteractions = [];
+  let runningAnimationCount = 0;
+  let longTransitionCount = 0;
+  const overshootRe = /cubic-bezier\\(\\s*[^,]+,\\s*([^,]+),\\s*[^,]+,\\s*([^)]+)\\)/i;
+
+  for (const ctrl of interactives) {
+    const cs = window.getComputedStyle(ctrl);
+    const durMs = parseMaxCssTimeMs(cs.transitionDuration);
+    const tProp = (cs.transitionProperty || '').trim().toLowerCase();
+    const tFn = (cs.transitionTimingFunction || '').trim();
+    let bouncyOvershoot = false;
+    const bm = tFn.match(overshootRe);
+    if (bm) {
+      const y1 = parseFloat(bm[1]);
+      const y2 = parseFloat(bm[2]);
+      if ((Number.isFinite(y1) && y1 < -0.15) || (Number.isFinite(y2) && y2 > 1.15)) {
+        bouncyOvershoot = true;
+      }
+    }
+    if (durMs > 200 && tProp !== 'none') longTransitionCount += 1;
+    if ((durMs > 300 && tProp !== 'none') || bouncyOvershoot) {
+      if (sluggishMicroInteractions.length < 10) {
+        sluggishMicroInteractions.push({
+          selector: selectorHint(ctrl),
+          text: (ctrl.innerText || ctrl.getAttribute('aria-label') || '').trim().slice(0, 40),
+          duration_ms: durMs,
+          transition_property: tProp.slice(0, 40),
+          timing_function: tFn.slice(0, 50),
+          reason: durMs > 300 ? 'transition_over_300ms' : 'excessive_spring_overshoot',
+        });
+      }
+    }
+  }
+  runningAnimationCount = infiniteAnimations.length;
+
+  const motionPhysicsSignals = {
+    sluggish_micro_interactions: sluggishMicroInteractions,
+    running_infinite_animations_baseline: runningAnimationCount,
+    long_transitions_baseline: longTransitionCount,
+  };
+
+  // --- AI-Native UX Conditional Probe & Real CLS ---
+  const clsState = window.__uxCriticCls || { cls_score: 0, shift_entries: 0 };
+  const streamingCls = {
+    cls_score: Math.round((clsState.cls_score || 0) * 10000) / 10000,
+    shift_entries: clsState.shift_entries || 0,
+    verdict: (clsState.cls_score || 0) >= 0.25 ? 'poor' : (clsState.cls_score || 0) >= 0.1 ? 'needs_improvement' : 'good',
+  };
+
+  const aiTriggerRe = /(?:ask\\s*ai|ai\\s*(?:assistant|chat|copilot|agent)|问\\s*ai|ai\\s*助手|智能助手|copilot|prompt|chat-widget|ai-chat|ai-response|assistant-message)/i;
+  const aiMarkers = [];
+  for (const el of allEls.slice(0, 400)) {
+    const idCls = ((el.id || '') + ' ' + (typeof el.className === 'string' ? el.className : '') + ' ' + (el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('placeholder') || '')).trim();
+    const shortTxt = el.children.length === 0 ? (el.innerText || '').trim().slice(0, 60) : '';
+    if (aiTriggerRe.test(idCls) || aiTriggerRe.test(shortTxt)) {
+      aiMarkers.push({ el, selector: selectorHint(el), label: (shortTxt || idCls).slice(0, 60) });
+      if (aiMarkers.length >= 12) break;
+    }
+  }
+  const aiSurfaceDetected = aiMarkers.length > 0;
+  const chatIsolationSuspects = [];
+  const blackBoxSpinnerSuspects = [];
+  const missingAiGuardrailSuspects = [];
+
+  if (aiSurfaceDetected) {
+    for (const marker of aiMarkers) {
+      const r = marker.el.getBoundingClientRect();
+      const ms = window.getComputedStyle(marker.el);
+      // Floating bottom-right isolated AI bubble/launcher
+      if (
+        ms.position === 'fixed' &&
+        r.bottom >= vh - 96 &&
+        r.right >= vw - 96 &&
+        r.width <= 380 &&
+        chatIsolationSuspects.length < 6
+      ) {
+        chatIsolationSuspects.push({
+          type: 'floating_chat_island',
+          selector: marker.selector,
+          label: marker.label,
+        });
+      }
+      // Large unstructured AI text wall without inline action controls
+      const fullTxt = (marker.el.innerText || '').trim();
+      if (fullTxt.length >= 650 && chatIsolationSuspects.length < 6) {
+        const inlineCtrls = marker.el.querySelectorAll('button, a, input, select').length;
+        if (inlineCtrls === 0) {
+          chatIsolationSuspects.push({
+            type: 'unstructured_ai_text_wall',
+            selector: marker.selector,
+            char_count: fullTxt.length,
+          });
+        }
+      }
+    }
+
+    // Black-box spinner inside or near AI regions without staged step labels
+    const stageRe = /(?:step\\s*\\d|步骤|检索|分析|来源|source|reading|searching|planning)/i;
+    for (const sp of Array.from(document.querySelectorAll('[role="progressbar"], .spinner, .animate-spin, [data-ai-loading]')).filter(isVisible)) {
+      const parentTxt = (sp.parentElement ? sp.parentElement.innerText : '').trim();
+      if (!stageRe.test(parentTxt) && blackBoxSpinnerSuspects.length < 5) {
+        blackBoxSpinnerSuspects.push({
+          selector: selectorHint(sp),
+          surrounding_text: parentTxt.slice(0, 80) || '(spinner only)',
+        });
+      }
+    }
+
+    // AI auto-apply / mutation buttons without visible diff/preview/undo controls on page
+    const guardrailCtrlRe = /(?:diff|对比预览|变更预览|预览变更|undo|撤销|回滚|revert)/i;
+    const hasGuardrailControl =
+      interactives.some((ctrl) =>
+        guardrailCtrlRe.test((ctrl.innerText || ctrl.getAttribute('aria-label') || '').trim()),
+      ) || Boolean(document.querySelector('[data-diff], .diff-view, ins, del'));
+    if (!hasGuardrailControl) {
+      const aiMutateRe = /(?:ai\\s*一键|ai\\s*批量|auto-?apply|apply\\s+all|一键应用|自动覆盖|run\\s+agent)/i;
+      for (const ctrl of interactives) {
+        const txt = (ctrl.innerText || ctrl.getAttribute('aria-label') || '').trim();
+        if (aiMutateRe.test(txt) && missingAiGuardrailSuspects.length < 5) {
+          missingAiGuardrailSuspects.push({
+            selector: selectorHint(ctrl),
+            text: txt.slice(0, 50),
+          });
+        }
+      }
+    }
+  }
+
+  const aiNativeSignals = {
+    ai_surface_detected: aiSurfaceDetected,
+    markers_count: aiMarkers.length,
+    chat_isolation_suspects: chatIsolationSuspects,
+    black_box_spinner_suspects: blackBoxSpinnerSuspects,
+    missing_ai_guardrail_suspects: missingAiGuardrailSuspects,
+    streaming_cls: streamingCls,
+  };
+
   return {
     title: document.title,
     url: window.location.href,
@@ -738,6 +1008,9 @@ const DOM_TELEMETRY_SCRIPT = `
     aesthetic_signals: aestheticSignals,
     copy_redundancy_signals: copyRedundancySignals,
     flow_coherence_signals: flowCoherenceSignals,
+    calm_ui_signals: calmUiSignals,
+    motion_physics_signals: motionPhysicsSignals,
+    ai_native_signals: aiNativeSignals,
   };
 }
 `;
@@ -936,6 +1209,22 @@ export async function runWebProbe(options) {
                 hasTouch: isMobile,
             });
             const page = await context.newPage();
+            await page.addInitScript(`(() => {
+        window.__uxCriticCls = { cls_score: 0, shift_entries: 0 };
+        try {
+          if (typeof PerformanceObserver !== 'undefined') {
+            const po = new PerformanceObserver((list) => {
+              for (const entry of list.getEntries()) {
+                if (!entry.hadRecentInput) {
+                  window.__uxCriticCls.cls_score += entry.value || 0;
+                  window.__uxCriticCls.shift_entries += 1;
+                }
+              }
+            });
+            po.observe({ type: 'layout-shift', buffered: true });
+          }
+        } catch {}
+      })();`);
             const consoleErrors = [];
             const pageErrors = [];
             const failedRequests = [];
@@ -1062,6 +1351,101 @@ export async function runWebProbe(options) {
             }
             if (consoleErrors.length > 0 || pageErrors.length > 0 || failedRequests.length > 0) {
                 autoRedFlags.push(`[${vpName}] 运行时异常: ${consoleErrors.length} console errors, ${pageErrors.length} page errors, ${failedRequests.length} HTTP>=400`);
+            }
+            const calmSig = telemetry.calm_ui_signals;
+            if (calmSig) {
+                if (calmSig.glass_legibility_hazards?.length > 0) {
+                    autoRedFlags.push(`[${vpName}][GLASS-LEGIBILITY-HAZARD] 检测到 ${calmSig.glass_legibility_hazards.length} 处毛玻璃浮层叠放在图片/渐变/表格之上，存在文字对比度塌陷风险`);
+                }
+                if (calmSig.infinite_animations_count >= 2 || calmSig.blocking_cold_overlays?.length > 0) {
+                    autoRedFlags.push(`[${vpName}][CALM-UI-NOISE] 检测到首屏噪音干扰：${calmSig.infinite_animations_count} 个持续运行无限动画、${calmSig.blocking_cold_overlays?.length ?? 0} 个冷启动大面积遮罩`);
+                }
+                if (calmSig.fluid_type_breaks?.length > 0) {
+                    autoRedFlags.push(`[${vpName}][FLUID-TYPE-BREAK] 检测到 ${calmSig.fluid_type_breaks.length} 处大标题在当前视口下溢出、行高过紧或过度折行`);
+                }
+            }
+            const motionSig = telemetry.motion_physics_signals;
+            if (motionSig?.sluggish_micro_interactions?.length > 0) {
+                autoRedFlags.push(`[${vpName}][SLUGGISH-MICRO-INTERACTION] 检测到 ${motionSig.sluggish_micro_interactions.length} 个高频交互控件动效耗时 >300ms 或过度回弹，影响操作利落感`);
+            }
+            const aiNativeSig = telemetry.ai_native_signals;
+            if (aiNativeSig?.streaming_cls && aiNativeSig.streaming_cls.cls_score >= 0.1) {
+                autoRedFlags.push(`[${vpName}][STREAMING-CLS] 实测累计布局偏移 CLS=${aiNativeSig.streaming_cls.cls_score} (${aiNativeSig.streaming_cls.verdict})，页面存在明显跳动`);
+            }
+            if (aiNativeSig?.ai_surface_detected) {
+                if (aiNativeSig.chat_isolation_suspects?.length > 0) {
+                    autoRedFlags.push(`[${vpName}][CHAT-ISOLATION-SMELL] 检测到 ${aiNativeSig.chat_isolation_suspects.length} 处孤岛悬浮 AI 聊天入口或无行内操作的大段纯文本墙`);
+                }
+                if (aiNativeSig.black_box_spinner_suspects?.length > 0) {
+                    autoRedFlags.push(`[${vpName}][GLASS-BOX-AI] AI 区域检测到 ${aiNativeSig.black_box_spinner_suspects.length} 处缺少分阶段进度的黑盒 Spinner`);
+                }
+                if (aiNativeSig.missing_ai_guardrail_suspects?.length > 0) {
+                    autoRedFlags.push(`[${vpName}][AI-GUARDRAIL-MISSING] 检测到 AI 自动写入/批量动作按钮但页面缺少明显 Diff 预览或撤销 (Undo) 护栏`);
+                }
+            }
+            // Real Playwright `prefers-reduced-motion: reduce` verification on first viewport
+            if (idx === 0) {
+                let reducedMotionAudit = { tested: false };
+                try {
+                    const hadMotionBaseline = (motionSig?.running_infinite_animations_baseline ?? 0) > 0 ||
+                        (motionSig?.long_transitions_baseline ?? 0) > 0;
+                    await page.emulateMedia({ reducedMotion: "reduce" });
+                    await page.waitForTimeout(80);
+                    const unreduced = (await page.evaluate(`(() => {
+            function maxMs(raw) {
+              if (!raw || typeof raw !== 'string') return 0;
+              let m = 0;
+              for (const p of raw.split(',')) {
+                const t = p.trim().toLowerCase();
+                if (!t || t === '0s' || t === '0ms') continue;
+                if (t.endsWith('ms')) { const v = parseFloat(t); if (v > m) m = v; }
+                else if (t.endsWith('s')) { const v = parseFloat(t) * 1000; if (v > m) m = v; }
+              }
+              return Math.round(m);
+            }
+            const offenders = [];
+            for (const el of Array.from(document.querySelectorAll('*')).slice(0, 500)) {
+              const r = el.getBoundingClientRect();
+              if (r.width <= 0 || r.height <= 0) continue;
+              const s = window.getComputedStyle(el);
+              if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) === 0) continue;
+              const animName = (s.animationName || '').trim();
+              const animState = (s.animationPlayState || '').trim().toLowerCase();
+              const animMs = maxMs(s.animationDuration);
+              const transMs = maxMs(s.transitionDuration);
+              const transProp = (s.transitionProperty || '').trim().toLowerCase();
+              if ((animName && animName !== 'none' && animState === 'running' && animMs > 100) || (transProp !== 'none' && transMs > 250)) {
+                if (offenders.length < 8) {
+                  offenders.push({
+                    tag: el.tagName.toLowerCase(),
+                    class_name: typeof el.className === 'string' ? el.className.trim().slice(0, 40) : '',
+                    animation_ms: animMs,
+                    transition_ms: transMs,
+                  });
+                }
+              }
+            }
+            return offenders;
+          })()`));
+                    await page.emulateMedia({ reducedMotion: "no-preference" });
+                    const respected = !hadMotionBaseline || unreduced.length === 0;
+                    reducedMotionAudit = {
+                        tested: true,
+                        had_motion_to_reduce: hadMotionBaseline,
+                        respected,
+                        unreduced_offenders_count: unreduced.length,
+                        unreduced_offenders: unreduced,
+                    };
+                    if (!respected) {
+                        autoRedFlags.push(`[${vpName}][REDUCED-MOTION-RESPECT] 开启 prefers-reduced-motion: reduce 后仍有 ${unreduced.length} 个元素持续播放长动画或长过渡未收敛`);
+                    }
+                }
+                catch (err) {
+                    reducedMotionAudit = { tested: false, error: String(err) };
+                }
+                if (telemetry.motion_physics_signals) {
+                    telemetry.motion_physics_signals.reduced_motion_audit = reducedMotionAudit;
+                }
             }
             if (runTorture && idx === 0) {
                 const torture = await runTortureSuite(page, framesDir, vpName);
