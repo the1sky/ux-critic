@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { Command, InvalidArgumentError } from "commander";
+import { CiFailOnPolicy, runCiGate, writeWorkflowTemplate } from "./ci_gate.js";
 import { runCodeDetect } from "./code_bridge.js";
 import { SessionLedger } from "./ledger.js";
 import { lintFinding, lintSession } from "./linter.js";
@@ -147,8 +148,8 @@ const program = new Command();
 
 program
   .name("ux-critic")
-  .description("High-taste, context-aware UX, Aesthetic (Impeccable), AI-Slop (Unslop), Copy Economy, Flow Coherence, Calm UI & AI-Native UX audit engine.")
-  .version("0.10.0")
+  .description("High-taste, context-aware UX, Aesthetic (Impeccable), AI-Slop (Unslop), Copy Economy, Flow Coherence, Calm UI, AI-Native UX & Design Governance audit engine.")
+  .version("0.11.0")
   .option(
     "--sessions-dir <dir>",
     "Directory to store audit sessions (default: ./.ux-critic-sessions or $UX_CRITIC_SESSIONS_DIR).",
@@ -353,10 +354,11 @@ program
             files_scanned: codeProbe.files_scanned,
             builtin_static_findings_count: codeProbe.builtin_static_findings_count,
             counts_by_rule: codeProbe.counts_by_rule ?? {},
+            token_governance: codeProbe.token_governance ?? null,
             structural_highlights: Array.isArray(codeProbe.matches)
               ? (codeProbe.matches as Array<Record<string, unknown>>)
-                  .filter((m) => /^(?:MOTION-|THEME-|FLOW-)/.test(String(m.rule_id || "")))
-                  .slice(0, 12)
+                  .filter((m) => /^(?:MOTION-|THEME-|FLOW-|TOKEN-)/.test(String(m.rule_id || "")))
+                  .slice(0, 15)
               : [],
             impeccable_cli_available: (codeProbe.impeccable_cli as Record<string, unknown>)?.available ?? false,
           }
@@ -894,6 +896,80 @@ tasteCmd
   .action((id: string, opts) => {
     const res = removeTasteExemplar(id, { homeDir: opts.homeDir ?? null });
     emit(res);
+  });
+
+// ---------------------------------------------------------------------------
+// ci command (PR / CI Design Governance & UX Regression Gate)
+// ---------------------------------------------------------------------------
+program
+  .command("ci")
+  .description("Run automated PR/CI UX & Design Token governance gate, compare against base branch, and emit a Markdown PR comment.")
+  .option("--url <target>", "PR / head build URL or local HTML file to probe with Playwright.")
+  .option("--base-url <target>", "Base branch URL or local HTML file for visual diff and red-flag delta.")
+  .option("--src <path>", "PR / head frontend source directory for static + TOKEN-ESCAPE-VIOLATION governance scan.")
+  .option("--base-src <path>", "Optional base branch source directory for static delta comparison.")
+  .option("--base-report <path>", "Optional baseline CI JSON report path for delta comparison.")
+  .option("--viewports <list>", "Comma-separated viewports for web probes.", "desktop,mobile")
+  .option("--torture", "Run torture suite on web targets.", true)
+  .option("--no-torture", "Skip torture suite on web targets.")
+  .option("--wait-ms <ms>", "Post-load settle wait in ms.", (v) => Number.parseInt(v, 10), 300)
+  .option("--work-dir <dir>", "Working directory for CI screenshots and diff images.", ".ux-critic-ci")
+  .option("--fail-on <policy>", "Blocking severity policy: high | any | none", "high")
+  .option("--max-token-escape-rate <pct>", "Block PR if Design Token escape rate (%) exceeds this value.", (v) => Number.parseFloat(v))
+  .option("--max-token-escapes <n>", "Block PR if Design Token escape count exceeds this value.", (v) => Number.parseInt(v, 10))
+  .option("--max-visual-diff-pct <pct>", "Visual diff threshold (%) against --base-url.", (v) => Number.parseFloat(v), 5.0)
+  .option("--fail-on-visual-diff", "Block PR if visual diff against --base-url exceeds --max-visual-diff-pct.", false)
+  .option("--comment-out <path>", "Write ready-to-post GitHub PR Markdown comment to this file.")
+  .option("--json-out <path>", "Write structured CI gate JSON report to this file.")
+  .option("--init-workflow [path]", "Scaffold a ready-to-use GitHub Actions workflow YAML (default: .github/workflows/ux-critic.yml).")
+  .option("--force", "Overwrite existing workflow file when used with --init-workflow.", false)
+  .action(async (opts) => {
+    if (opts.initWorkflow) {
+      const targetPath = typeof opts.initWorkflow === "string" ? opts.initWorkflow : ".github/workflows/ux-critic.yml";
+      const res = writeWorkflowTemplate(targetPath, Boolean(opts.force));
+      emit({
+        action: "init_workflow",
+        ...res,
+      });
+      return;
+    }
+
+    const rawPolicy = String(opts.failOn || "high").toLowerCase();
+    if (!["high", "any", "none"].includes(rawPolicy)) {
+      throw new Error(`Invalid --fail-on policy '${rawPolicy}'. Choose: high | any | none.`);
+    }
+
+    const viewports = String(opts.viewports || "desktop,mobile")
+      .split(",")
+      .map((v) => v.trim())
+      .filter(Boolean);
+
+    const headUrl = opts.url ? normalizeTarget(String(opts.url)).normalized : undefined;
+    const baseUrl = opts.baseUrl ? normalizeTarget(String(opts.baseUrl)).normalized : undefined;
+
+    const result = await runCiGate({
+      url: headUrl,
+      baseUrl,
+      src: opts.src ? String(opts.src) : undefined,
+      baseSrc: opts.baseSrc ? String(opts.baseSrc) : undefined,
+      baseReportPath: opts.baseReport ? String(opts.baseReport) : undefined,
+      viewports,
+      runTorture: Boolean(opts.torture),
+      waitMs: opts.waitMs,
+      workDir: path.resolve(String(opts.workDir || ".ux-critic-ci")),
+      failOn: rawPolicy as CiFailOnPolicy,
+      maxTokenEscapeRate: opts.maxTokenEscapeRate,
+      maxTokenEscapes: opts.maxTokenEscapes,
+      maxVisualDiffPct: opts.maxVisualDiffPct,
+      failOnVisualDiff: Boolean(opts.failOnVisualDiff),
+      commentOut: opts.commentOut ? String(opts.commentOut) : undefined,
+      jsonOut: opts.jsonOut ? String(opts.jsonOut) : undefined,
+    });
+
+    emit(result);
+    if (!result.passed) {
+      process.exit(1);
+    }
   });
 
 // ---------------------------------------------------------------------------

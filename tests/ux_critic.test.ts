@@ -1146,4 +1146,214 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it("quantifies Design Token escapes (`TOKEN-ESCAPE-VIOLATION`) without false-positiving token files or var(--...) arbitrary utilities", async () => {
+    const { runCodeDetect } = await import("../src/code_bridge.js");
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ux-critic-token-gov-"));
+    try {
+      // 1. Clean token definitions + token-compliant component (0 escapes expected!)
+      const cleanDir = path.join(tmp, "clean");
+      fs.mkdirSync(cleanDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(cleanDir, "tokens.css"),
+        `:root { --surface: #ffffff; --fg: #0f172a; --accent: #2563eb; }\n[data-theme="dark"] { --surface: #0f172a; --fg: #f8fafc; }\n`,
+      );
+      fs.writeFileSync(
+        path.join(cleanDir, "CleanCard.tsx"),
+        `export function CleanCard() {
+          return <div className="p-4 rounded-lg bg-[var(--surface)] text-[var(--fg)] shadow-sm">Clean</div>;
+        }\n`,
+      );
+
+      const cleanRes = runCodeDetect(cleanDir) as {
+        token_governance: {
+          defined_css_tokens_count: number;
+          token_escape_count: number;
+          token_escape_rate_pct: number;
+          verdict: string;
+        };
+        matches: Array<{ rule_id: string; file: string }>;
+      };
+      assert.equal(cleanRes.token_governance.defined_css_tokens_count, 3);
+      assert.equal(cleanRes.token_governance.token_escape_count, 0);
+      assert.equal(cleanRes.token_governance.token_escape_rate_pct, 0);
+      assert.equal(cleanRes.token_governance.verdict, "clean");
+
+      // 2. Wild component escaping tokens in CSS, Tailwind arbitrary values, shadow-2xl, and inline JSX styles
+      const wildDir = path.join(tmp, "wild");
+      fs.mkdirSync(wildDir, { recursive: true });
+      fs.writeFileSync(path.join(wildDir, "tokens.css"), `:root { --accent: #2563eb; }\n`);
+      fs.writeFileSync(
+        path.join(wildDir, "wild.css"),
+        `.wild-card {
+          color: #ef4444;
+          background-color: #1e293b;
+          box-shadow: 0 24px 48px rgba(0, 0, 0, 0.25);
+        }\n`,
+      );
+      fs.writeFileSync(
+        path.join(wildDir, "WildCard.tsx"),
+        `export function WildCard() {
+          return (
+            <div className="p-[13px] text-[#3b82f6] bg-[var(--accent)] shadow-2xl" style={{ borderColor: "#f59e0b" }}>
+              Wild
+            </div>
+          );
+        }\n`,
+      );
+
+      const wildRes = runCodeDetect(wildDir) as {
+        token_governance: {
+          token_escape_count: number;
+          token_escape_rate_pct: number;
+          escape_breakdown: {
+            hardcoded_hex_color: number;
+            tailwind_arbitrary_value: number;
+            heavy_diffuse_shadow: number;
+          };
+          verdict: string;
+        };
+        matches: Array<{ rule_id: string; code?: string; file: string; snippet: string }>;
+      };
+
+      const gov = wildRes.token_governance;
+      assert.ok(gov.token_escape_count >= 6, `Expected >= 6 token escapes, got ${JSON.stringify(gov)}`);
+      assert.equal(gov.escape_breakdown.hardcoded_hex_color, 3);
+      assert.equal(gov.escape_breakdown.tailwind_arbitrary_value, 2);
+      assert.equal(gov.escape_breakdown.heavy_diffuse_shadow, 2);
+      assert.ok(gov.token_escape_rate_pct > 20);
+      assert.ok(!wildRes.matches.some((m) => m.rule_id === "TOKEN-ESCAPE-VIOLATION" && m.file === "tokens.css"));
+      assert.ok(
+        !wildRes.matches.some(
+          (m) => m.rule_id === "TOKEN-ESCAPE-VIOLATION" && m.code === "tailwind_arbitrary_value" && m.snippet.includes("var(--accent)") && !m.snippet.includes("p-[13px]"),
+        ),
+      );
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("runs `ux-critic ci` PR gate with base visual diff, delta blocking, PR Markdown comment, and `--init-workflow`", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ux-critic-ci-gate-"));
+    try {
+      const baseHtml = path.join(tmp, "base.html");
+      const headHtml = path.join(tmp, "head.html");
+      const baseSrc = path.join(tmp, "base_src");
+      const headSrc = path.join(tmp, "head_src");
+      fs.mkdirSync(baseSrc, { recursive: true });
+      fs.mkdirSync(headSrc, { recursive: true });
+
+      fs.writeFileSync(
+        baseHtml,
+        `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Base</title>
+        <style>body{margin:0;padding:20px;font-family:sans-serif;background:#f8fafc;color:#0f172a;} .box{padding:16px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;}</style></head>
+        <body><main><div class="box"><h1>账单中心</h1><p>一切正常。</p></div></main></body></html>`,
+      );
+      fs.writeFileSync(
+        headHtml,
+        `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Head</title>
+        <style>body{margin:0;padding:20px;font-family:sans-serif;background:#0f172a;color:#f8fafc;} .overflow-banner{width:620px;padding:24px;background:#7c3aed;color:#fff;}</style></head>
+        <body><main><div class="overflow-banner"><h1>账单中心（改版溢出）</h1><p>这条横幅在 375px 移动端会触发严重横向溢出。</p></div></main></body></html>`,
+      );
+
+      fs.writeFileSync(path.join(baseSrc, "tokens.css"), `:root { --bg: #fff; --fg: #111; }\n`);
+      fs.writeFileSync(path.join(baseSrc, "App.tsx"), `export const App = () => <div className="p-4 bg-[var(--bg)]">ok</div>;\n`);
+
+      fs.writeFileSync(path.join(headSrc, "tokens.css"), `:root { --bg: #fff; --fg: #111; }\n`);
+      fs.writeFileSync(
+        path.join(headSrc, "App.tsx"),
+        `export const App = () => <div className="p-[13px] text-[#3b82f6] shadow-2xl">wild</div>;\n`,
+      );
+
+      const commentOut = path.join(tmp, "pr-comment.md");
+      const jsonOut = path.join(tmp, "ci.json");
+      const workDir = path.join(tmp, "ci-work");
+
+      // 1. Failing PR gate: head introduces mobile overflow + visual diff + token escape rate > 20%
+      const rFail = runCli([
+        "ci",
+        "--url",
+        headHtml,
+        "--base-url",
+        baseHtml,
+        "--src",
+        headSrc,
+        "--base-src",
+        baseSrc,
+        "--no-torture",
+        "--wait-ms",
+        "60",
+        "--work-dir",
+        workDir,
+        "--fail-on",
+        "high",
+        "--max-token-escape-rate",
+        "20",
+        "--comment-out",
+        commentOut,
+        "--json-out",
+        jsonOut,
+      ]);
+      assert.equal(rFail.status, 1, `Expected CI gate exit code 1, got ${rFail.status}: ${rFail.stderr}`);
+      const failData = JSON.parse(rFail.stdout);
+      assert.equal(failData.passed, false);
+      assert.equal(failData.has_baseline, true);
+      assert.ok(failData.blocking_issues.some((i: { rule_id: string }) => i.rule_id === "UX-HORIZONTAL-OVERFLOW"));
+      assert.ok(failData.blocking_issues.some((i: { rule_id: string }) => i.rule_id === "TOKEN-ESCAPE-RATE-EXCEEDED"));
+      assert.ok(failData.visual_diffs.length === 2);
+      assert.ok(failData.visual_diffs.every((d: { changed_pct: number; diff_image: string }) => d.changed_pct > 5 && fs.existsSync(d.diff_image)));
+      assert.ok(fs.existsSync(commentOut));
+      assert.ok(fs.existsSync(jsonOut));
+      const commentMd = fs.readFileSync(commentOut, "utf-8");
+      assert.match(commentMd, /<!-- ux-critic-ci-comment -->/);
+      assert.match(commentMd, /BLOCKED/);
+      assert.match(commentMd, /Design Token 逃逸率/);
+      assert.match(commentMd, /TOKEN-ESCAPE-VIOLATION/);
+
+      // 2. Passing PR gate: clean head matches base
+      const rPass = runCli([
+        "ci",
+        "--url",
+        baseHtml,
+        "--base-url",
+        baseHtml,
+        "--src",
+        baseSrc,
+        "--base-src",
+        baseSrc,
+        "--no-torture",
+        "--wait-ms",
+        "60",
+        "--work-dir",
+        path.join(tmp, "ci-work-pass"),
+        "--fail-on",
+        "high",
+        "--max-token-escape-rate",
+        "20",
+      ]);
+      assert.equal(rPass.status, 0, rPass.stderr);
+      const passData = JSON.parse(rPass.stdout);
+      assert.equal(passData.passed, true);
+      assert.equal(passData.summary.blocking_issues_count, 0);
+      assert.equal(passData.summary.max_visual_diff_pct_observed, 0);
+
+      // 3. Scaffold GitHub Actions workflow template (`--init-workflow`)
+      const wfPath = path.join(tmp, ".github", "workflows", "ux-critic.yml");
+      const rWf = runCli(["ci", "--init-workflow", wfPath]);
+      assert.equal(rWf.status, 0, rWf.stderr);
+      const wfData = JSON.parse(rWf.stdout);
+      assert.equal(wfData.created, true);
+      assert.ok(fs.existsSync(wfPath));
+      const wfYaml = fs.readFileSync(wfPath, "utf-8");
+      assert.match(wfYaml, /ux-critic ci/);
+      assert.match(wfYaml, /<!-- ux-critic-ci-comment -->/);
+
+      // Second run without --force MUST NOT overwrite
+      const rWf2 = runCli(["ci", "--init-workflow", wfPath]);
+      assert.equal(rWf2.status, 0, rWf2.stderr);
+      assert.equal(JSON.parse(rWf2.stdout).already_existed, true);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });

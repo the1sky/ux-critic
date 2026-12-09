@@ -57,10 +57,10 @@ export declare const ProductContextSchema: z.ZodObject<{
     reference_benchmarks: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
     assumptions: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
 }, "strip", z.ZodTypeAny, {
-    target: string;
-    platform: "web" | "desktop" | "mobile" | "ai_native";
-    surface_mode: "auto" | "persuade" | "operate" | "read" | "experience";
     summary: string;
+    target: string;
+    platform: "desktop" | "mobile" | "web" | "ai_native";
+    surface_mode: "auto" | "persuade" | "operate" | "read" | "experience";
     target_user: string;
     calibration_mode: "explicit" | "inferred" | "uncalibrated";
     axes: {
@@ -74,9 +74,9 @@ export declare const ProductContextSchema: z.ZodObject<{
     assumptions: string[];
 }, {
     target: string;
-    platform?: "web" | "desktop" | "mobile" | "ai_native" | undefined;
-    surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | undefined;
     summary?: string | undefined;
+    platform?: "desktop" | "mobile" | "web" | "ai_native" | undefined;
+    surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | undefined;
     target_user?: string | undefined;
     calibration_mode?: "explicit" | "inferred" | "uncalibrated" | undefined;
     axes?: {
@@ -96,14 +96,14 @@ export declare const IntentionalTradeoffSchema: z.ZodObject<{
     reason: z.ZodString;
     keywords: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
 }, "strip", z.ZodTypeAny, {
+    reason: string;
     id: string;
     rule: string;
-    reason: string;
     keywords: string[];
 }, {
+    reason: string;
     id: string;
     rule: string;
-    reason: string;
     keywords?: string[] | undefined;
 }>;
 export type IntentionalTradeoff = z.infer<typeof IntentionalTradeoffSchema>;
@@ -123,14 +123,14 @@ export declare const ProjectTasteContractSchema: z.ZodObject<{
         reason: z.ZodString;
         keywords: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
+        reason: string;
         id: string;
         rule: string;
-        reason: string;
         keywords: string[];
     }, {
+        reason: string;
         id: string;
         rule: string;
-        reason: string;
         keywords?: string[] | undefined;
     }>, "many">>;
 }, "strip", z.ZodTypeAny, {
@@ -140,19 +140,19 @@ export declare const ProjectTasteContractSchema: z.ZodObject<{
     tone_notes: string[];
     pet_peeves: string[];
     intentional_tradeoffs: {
+        reason: string;
         id: string;
         rule: string;
-        reason: string;
         keywords: string[];
     }[];
-    platform?: "web" | "desktop" | "mobile" | "ai_native" | null | undefined;
-    surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | null | undefined;
     summary?: string | null | undefined;
+    platform?: "desktop" | "mobile" | "web" | "ai_native" | null | undefined;
+    surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | null | undefined;
     target_user?: string | null | undefined;
 }, {
-    platform?: "web" | "desktop" | "mobile" | "ai_native" | null | undefined;
-    surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | null | undefined;
     summary?: string | null | undefined;
+    platform?: "desktop" | "mobile" | "web" | "ai_native" | null | undefined;
+    surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | null | undefined;
     target_user?: string | null | undefined;
     axes?: Record<string, number> | undefined;
     reference_benchmarks?: string[] | undefined;
@@ -160,9 +160,9 @@ export declare const ProjectTasteContractSchema: z.ZodObject<{
     tone_notes?: string[] | undefined;
     pet_peeves?: string[] | undefined;
     intentional_tradeoffs?: {
+        reason: string;
         id: string;
         rule: string;
-        reason: string;
         keywords?: string[] | undefined;
     }[] | undefined;
 }>;
@@ -294,6 +294,8 @@ export declare const StepRecordSchema: z.ZodObject<{
     visual_diff_metrics: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodUnknown>>;
     notes: z.ZodDefault<z.ZodNullable<z.ZodString>>;
 }, "strip", z.ZodTypeAny, {
+    diff_image: string | null;
+    viewport: string | null;
     expected: string;
     step_id: string;
     timestamp: string;
@@ -301,11 +303,9 @@ export declare const StepRecordSchema: z.ZodObject<{
     action: string;
     actual: string;
     expectation_gap: boolean;
-    viewport: string | null;
     elapsed_ms: number | null;
     before_image: string | null;
     after_image: string | null;
-    diff_image: string | null;
     visual_diff_metrics: Record<string, unknown>;
     notes: string | null;
 }, {
@@ -313,14 +313,14 @@ export declare const StepRecordSchema: z.ZodObject<{
     step_id: string;
     action: string;
     actual: string;
+    diff_image?: string | null | undefined;
+    viewport?: string | null | undefined;
     timestamp?: string | undefined;
     driver?: "playwright" | "computer_use" | "manual" | undefined;
     expectation_gap?: boolean | undefined;
-    viewport?: string | null | undefined;
     elapsed_ms?: number | null | undefined;
     before_image?: string | null | undefined;
     after_image?: string | null | undefined;
-    diff_image?: string | null | undefined;
     visual_diff_metrics?: Record<string, unknown> | undefined;
     notes?: string | null | undefined;
 }>;
@@ -333,15 +333,15 @@ export declare const EvidenceSchema: z.ZodObject<{
     probe_metrics: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodUnknown>>;
     observed_quote: z.ZodDefault<z.ZodNullable<z.ZodString>>;
 }, "strip", z.ZodTypeAny, {
-    repro_steps: string[];
     screenshots: string[];
+    repro_steps: string[];
     step_ids: string[];
     target_selector: string | null;
     probe_metrics: Record<string, unknown>;
     observed_quote: string | null;
 }, {
-    repro_steps?: string[] | undefined;
     screenshots?: string[] | undefined;
+    repro_steps?: string[] | undefined;
     step_ids?: string[] | undefined;
     target_selector?: string | null | undefined;
     probe_metrics?: Record<string, unknown> | undefined;
@@ -385,15 +385,15 @@ export declare const FindingSchema: z.ZodObject<{
         probe_metrics: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodUnknown>>;
         observed_quote: z.ZodDefault<z.ZodNullable<z.ZodString>>;
     }, "strip", z.ZodTypeAny, {
-        repro_steps: string[];
         screenshots: string[];
+        repro_steps: string[];
         step_ids: string[];
         target_selector: string | null;
         probe_metrics: Record<string, unknown>;
         observed_quote: string | null;
     }, {
-        repro_steps?: string[] | undefined;
         screenshots?: string[] | undefined;
+        repro_steps?: string[] | undefined;
         step_ids?: string[] | undefined;
         target_selector?: string | null | undefined;
         probe_metrics?: Record<string, unknown> | undefined;
@@ -424,19 +424,19 @@ export declare const FindingSchema: z.ZodObject<{
     tradeoff_override_reason: z.ZodDefault<z.ZodNullable<z.ZodString>>;
     created_at: z.ZodDefault<z.ZodString>;
 }, "strip", z.ZodTypeAny, {
+    viewport: string;
     id: string;
     why: {
         user_impact: string;
         product_impact: string;
     };
-    viewport: string;
     severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
     category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "interaction_feedback" | "clarity" | "visual_craft" | "ai_native_ux" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
     taste_principle: string;
     context_link: string;
     evidence: {
-        repro_steps: string[];
         screenshots: string[];
+        repro_steps: string[];
         step_ids: string[];
         target_selector: string | null;
         probe_metrics: Record<string, unknown>;
@@ -460,8 +460,8 @@ export declare const FindingSchema: z.ZodObject<{
     category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "interaction_feedback" | "clarity" | "visual_craft" | "ai_native_ux" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
     taste_principle: string;
     evidence: {
-        repro_steps?: string[] | undefined;
         screenshots?: string[] | undefined;
+        repro_steps?: string[] | undefined;
         step_ids?: string[] | undefined;
         target_selector?: string | null | undefined;
         probe_metrics?: Record<string, unknown> | undefined;
@@ -759,10 +759,10 @@ export declare const AuditSessionSchema: z.ZodObject<{
         reference_benchmarks: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
         assumptions: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
-        target: string;
-        platform: "web" | "desktop" | "mobile" | "ai_native";
-        surface_mode: "auto" | "persuade" | "operate" | "read" | "experience";
         summary: string;
+        target: string;
+        platform: "desktop" | "mobile" | "web" | "ai_native";
+        surface_mode: "auto" | "persuade" | "operate" | "read" | "experience";
         target_user: string;
         calibration_mode: "explicit" | "inferred" | "uncalibrated";
         axes: {
@@ -776,9 +776,9 @@ export declare const AuditSessionSchema: z.ZodObject<{
         assumptions: string[];
     }, {
         target: string;
-        platform?: "web" | "desktop" | "mobile" | "ai_native" | undefined;
-        surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | undefined;
         summary?: string | undefined;
+        platform?: "desktop" | "mobile" | "web" | "ai_native" | undefined;
+        surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | undefined;
         target_user?: string | undefined;
         calibration_mode?: "explicit" | "inferred" | "uncalibrated" | undefined;
         axes?: {
@@ -807,14 +807,14 @@ export declare const AuditSessionSchema: z.ZodObject<{
             reason: z.ZodString;
             keywords: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
         }, "strip", z.ZodTypeAny, {
+            reason: string;
             id: string;
             rule: string;
-            reason: string;
             keywords: string[];
         }, {
+            reason: string;
             id: string;
             rule: string;
-            reason: string;
             keywords?: string[] | undefined;
         }>, "many">>;
     }, "strip", z.ZodTypeAny, {
@@ -824,19 +824,19 @@ export declare const AuditSessionSchema: z.ZodObject<{
         tone_notes: string[];
         pet_peeves: string[];
         intentional_tradeoffs: {
+            reason: string;
             id: string;
             rule: string;
-            reason: string;
             keywords: string[];
         }[];
-        platform?: "web" | "desktop" | "mobile" | "ai_native" | null | undefined;
-        surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | null | undefined;
         summary?: string | null | undefined;
+        platform?: "desktop" | "mobile" | "web" | "ai_native" | null | undefined;
+        surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | null | undefined;
         target_user?: string | null | undefined;
     }, {
-        platform?: "web" | "desktop" | "mobile" | "ai_native" | null | undefined;
-        surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | null | undefined;
         summary?: string | null | undefined;
+        platform?: "desktop" | "mobile" | "web" | "ai_native" | null | undefined;
+        surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | null | undefined;
         target_user?: string | null | undefined;
         axes?: Record<string, number> | undefined;
         reference_benchmarks?: string[] | undefined;
@@ -844,9 +844,9 @@ export declare const AuditSessionSchema: z.ZodObject<{
         tone_notes?: string[] | undefined;
         pet_peeves?: string[] | undefined;
         intentional_tradeoffs?: {
+            reason: string;
             id: string;
             rule: string;
-            reason: string;
             keywords?: string[] | undefined;
         }[] | undefined;
     }>>;
@@ -866,6 +866,8 @@ export declare const AuditSessionSchema: z.ZodObject<{
         visual_diff_metrics: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodUnknown>>;
         notes: z.ZodDefault<z.ZodNullable<z.ZodString>>;
     }, "strip", z.ZodTypeAny, {
+        diff_image: string | null;
+        viewport: string | null;
         expected: string;
         step_id: string;
         timestamp: string;
@@ -873,11 +875,9 @@ export declare const AuditSessionSchema: z.ZodObject<{
         action: string;
         actual: string;
         expectation_gap: boolean;
-        viewport: string | null;
         elapsed_ms: number | null;
         before_image: string | null;
         after_image: string | null;
-        diff_image: string | null;
         visual_diff_metrics: Record<string, unknown>;
         notes: string | null;
     }, {
@@ -885,14 +885,14 @@ export declare const AuditSessionSchema: z.ZodObject<{
         step_id: string;
         action: string;
         actual: string;
+        diff_image?: string | null | undefined;
+        viewport?: string | null | undefined;
         timestamp?: string | undefined;
         driver?: "playwright" | "computer_use" | "manual" | undefined;
         expectation_gap?: boolean | undefined;
-        viewport?: string | null | undefined;
         elapsed_ms?: number | null | undefined;
         before_image?: string | null | undefined;
         after_image?: string | null | undefined;
-        diff_image?: string | null | undefined;
         visual_diff_metrics?: Record<string, unknown> | undefined;
         notes?: string | null | undefined;
     }>, "many">>;
@@ -911,15 +911,15 @@ export declare const AuditSessionSchema: z.ZodObject<{
             probe_metrics: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodUnknown>>;
             observed_quote: z.ZodDefault<z.ZodNullable<z.ZodString>>;
         }, "strip", z.ZodTypeAny, {
-            repro_steps: string[];
             screenshots: string[];
+            repro_steps: string[];
             step_ids: string[];
             target_selector: string | null;
             probe_metrics: Record<string, unknown>;
             observed_quote: string | null;
         }, {
-            repro_steps?: string[] | undefined;
             screenshots?: string[] | undefined;
+            repro_steps?: string[] | undefined;
             step_ids?: string[] | undefined;
             target_selector?: string | null | undefined;
             probe_metrics?: Record<string, unknown> | undefined;
@@ -950,19 +950,19 @@ export declare const AuditSessionSchema: z.ZodObject<{
         tradeoff_override_reason: z.ZodDefault<z.ZodNullable<z.ZodString>>;
         created_at: z.ZodDefault<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
+        viewport: string;
         id: string;
         why: {
             user_impact: string;
             product_impact: string;
         };
-        viewport: string;
         severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
         category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "interaction_feedback" | "clarity" | "visual_craft" | "ai_native_ux" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
         taste_principle: string;
         context_link: string;
         evidence: {
-            repro_steps: string[];
             screenshots: string[];
+            repro_steps: string[];
             step_ids: string[];
             target_selector: string | null;
             probe_metrics: Record<string, unknown>;
@@ -986,8 +986,8 @@ export declare const AuditSessionSchema: z.ZodObject<{
         category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "interaction_feedback" | "clarity" | "visual_craft" | "ai_native_ux" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
         taste_principle: string;
         evidence: {
-            repro_steps?: string[] | undefined;
             screenshots?: string[] | undefined;
+            repro_steps?: string[] | undefined;
             step_ids?: string[] | undefined;
             target_selector?: string | null | undefined;
             probe_metrics?: Record<string, unknown> | undefined;
@@ -1210,10 +1210,10 @@ export declare const AuditSessionSchema: z.ZodObject<{
     updated_at: string;
     session_id: string;
     context: {
-        target: string;
-        platform: "web" | "desktop" | "mobile" | "ai_native";
-        surface_mode: "auto" | "persuade" | "operate" | "read" | "experience";
         summary: string;
+        target: string;
+        platform: "desktop" | "mobile" | "web" | "ai_native";
+        surface_mode: "auto" | "persuade" | "operate" | "read" | "experience";
         target_user: string;
         calibration_mode: "explicit" | "inferred" | "uncalibrated";
         axes: {
@@ -1233,17 +1233,19 @@ export declare const AuditSessionSchema: z.ZodObject<{
         tone_notes: string[];
         pet_peeves: string[];
         intentional_tradeoffs: {
+            reason: string;
             id: string;
             rule: string;
-            reason: string;
             keywords: string[];
         }[];
-        platform?: "web" | "desktop" | "mobile" | "ai_native" | null | undefined;
-        surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | null | undefined;
         summary?: string | null | undefined;
+        platform?: "desktop" | "mobile" | "web" | "ai_native" | null | undefined;
+        surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | null | undefined;
         target_user?: string | null | undefined;
     };
     steps: {
+        diff_image: string | null;
+        viewport: string | null;
         expected: string;
         step_id: string;
         timestamp: string;
@@ -1251,28 +1253,26 @@ export declare const AuditSessionSchema: z.ZodObject<{
         action: string;
         actual: string;
         expectation_gap: boolean;
-        viewport: string | null;
         elapsed_ms: number | null;
         before_image: string | null;
         after_image: string | null;
-        diff_image: string | null;
         visual_diff_metrics: Record<string, unknown>;
         notes: string | null;
     }[];
     findings: {
+        viewport: string;
         id: string;
         why: {
             user_impact: string;
             product_impact: string;
         };
-        viewport: string;
         severity: "P0_BLOCKER" | "P1_FRICTION" | "P2_CRAFT" | "NITPICK";
         category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "interaction_feedback" | "clarity" | "visual_craft" | "ai_native_ux" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
         taste_principle: string;
         context_link: string;
         evidence: {
-            repro_steps: string[];
             screenshots: string[];
+            repro_steps: string[];
             step_ids: string[];
             target_selector: string | null;
             probe_metrics: Record<string, unknown>;
@@ -1354,9 +1354,9 @@ export declare const AuditSessionSchema: z.ZodObject<{
     session_id: string;
     context: {
         target: string;
-        platform?: "web" | "desktop" | "mobile" | "ai_native" | undefined;
-        surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | undefined;
         summary?: string | undefined;
+        platform?: "desktop" | "mobile" | "web" | "ai_native" | undefined;
+        surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | undefined;
         target_user?: string | undefined;
         calibration_mode?: "explicit" | "inferred" | "uncalibrated" | undefined;
         axes?: {
@@ -1372,9 +1372,9 @@ export declare const AuditSessionSchema: z.ZodObject<{
     created_at?: string | undefined;
     updated_at?: string | undefined;
     contract?: {
-        platform?: "web" | "desktop" | "mobile" | "ai_native" | null | undefined;
-        surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | null | undefined;
         summary?: string | null | undefined;
+        platform?: "desktop" | "mobile" | "web" | "ai_native" | null | undefined;
+        surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | null | undefined;
         target_user?: string | null | undefined;
         axes?: Record<string, number> | undefined;
         reference_benchmarks?: string[] | undefined;
@@ -1382,9 +1382,9 @@ export declare const AuditSessionSchema: z.ZodObject<{
         tone_notes?: string[] | undefined;
         pet_peeves?: string[] | undefined;
         intentional_tradeoffs?: {
+            reason: string;
             id: string;
             rule: string;
-            reason: string;
             keywords?: string[] | undefined;
         }[] | undefined;
     } | undefined;
@@ -1393,14 +1393,14 @@ export declare const AuditSessionSchema: z.ZodObject<{
         step_id: string;
         action: string;
         actual: string;
+        diff_image?: string | null | undefined;
+        viewport?: string | null | undefined;
         timestamp?: string | undefined;
         driver?: "playwright" | "computer_use" | "manual" | undefined;
         expectation_gap?: boolean | undefined;
-        viewport?: string | null | undefined;
         elapsed_ms?: number | null | undefined;
         before_image?: string | null | undefined;
         after_image?: string | null | undefined;
-        diff_image?: string | null | undefined;
         visual_diff_metrics?: Record<string, unknown> | undefined;
         notes?: string | null | undefined;
     }[] | undefined;
@@ -1414,8 +1414,8 @@ export declare const AuditSessionSchema: z.ZodObject<{
         category: "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "interaction_feedback" | "clarity" | "visual_craft" | "ai_native_ux" | "microcopy" | "cognitive_load" | "edge_case" | "responsive" | "accessibility";
         taste_principle: string;
         evidence: {
-            repro_steps?: string[] | undefined;
             screenshots?: string[] | undefined;
+            repro_steps?: string[] | undefined;
             step_ids?: string[] | undefined;
             target_selector?: string | null | undefined;
             probe_metrics?: Record<string, unknown> | undefined;

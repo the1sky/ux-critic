@@ -102,6 +102,9 @@ curl -fsSL https://raw.githubusercontent.com/the1sky/ux-critic/main/install.sh |
 6. **90+ 品味飞轮：个人品味档案 + 世界级标杆解剖 + 结构减法与微观工艺**
    - **`~/.ux-critic/taste_profile.toml`**：安装时自动初始化模板档案，在评审拍板或 UI 调整中由 Agent 自动隐式沉淀你的审美刻度、雷区与拍板正反例（支持 `ux-critic taste show|learn|forget`），越用越贴合你的真实品味；
    - **标杆对标与结构减法**：按界面模态对标 Linear / Things 3 / Raycast / Stripe 等标杆结构原则，强制给出结构级减法建议，并自动探测首屏壳内容比（`chrome_area_ratio`）、同心圆角几何与数字 `tabular-nums`。
+7. **🛡️ 工程化 Design Token 治理与 GitHub PR / CI 门禁（`ux-critic ci`）**
+   - **硬编码样式逃逸探针（`TOKEN-ESCAPE-VIOLATION`）**：在 `--src` 扫描中精准捕获绕过 Design Tokens 的野生样式（组件内硬编码 `#hex` 色值、Tailwind 任意魔法值如 `p-[13px]` / `text-[#3b82f6]`、重度弥散阴影 `shadow-2xl` / `blur ≥ 36px`；自动放行 `:root` / `tokens.css` 变量定义与 `bg-[var(--...)]` 合法 Token 引用），输出可量化的 **Token 逃逸率（`token_escape_rate_pct`）**；
+   - **PR / CI 自动化门禁（`ux-critic ci`）**：支持对比 `--base-url` / `--base-src` / `--base-report`，仅阻断本 PR **新增**高危 UX/流程/Token 违例（不被历史债卡死），计算多视口截图像素差异，并自动生成带 Sticky Comment 标记的 Markdown PR 审查评论；一行 `ux-critic ci --init-workflow` 即可在项目中生成开箱即用的 `.github/workflows/ux-critic.yml`（模板见 [templates/ux-critic-ci.yml](templates/ux-critic-ci.yml)）。
 
 ---
 
@@ -109,8 +112,12 @@ curl -fsSL https://raw.githubusercontent.com/the1sky/ux-critic/main/install.sh |
 <summary>进阶：开发者手动 CLI / CI 脚本调用</summary>
 
 ```bash
-# 一行跑完：建会话 + 多视口截屏 + DOM/审美/AI味/冗余文案/逻辑连贯性/Calm UI/动效物理/AI原生交互探针 + 边界折磨 + 出 MD/JSON/HTML 报告
+# 一行跑完：建会话 + 多视口截屏 + DOM/审美/AI味/冗余文案/逻辑连贯性/Calm UI/动效物理/AI原生交互/Token治理探针 + 边界折磨 + 出 MD/JSON/HTML 报告
 ux-critic audit localhost:3000 --preset saas --src ./src
+
+# PR / CI 自动化门禁（支持对比 base 分支截图差异与新增违例、输出 PR Markdown 评论）：
+ux-critic ci --src ./src --url http://localhost:3000 --base-url https://staging.example.com --max-token-escape-rate 20 --comment-out ux-critic-pr-comment.md
+ux-critic ci --init-workflow   # 自动生成 .github/workflows/ux-critic.yml
 
 # 个人品味记忆档案（越用越懂你的品味）：
 ux-critic taste init

@@ -7,7 +7,13 @@ import path from "node:path";
 const SOURCE_EXTENSIONS = new Set([".tsx", ".jsx", ".ts", ".js", ".vue", ".svelte", ".html", ".css", ".scss"]);
 const IGNORE_DIRS = new Set(["node_modules", ".git", "dist", ".next", "build", ".nuxt", ".test-dist", "coverage"]);
 
-type StaticTrack = "ai_slop" | "aesthetic" | "copy_redundancy" | "flow_coherence" | "interaction_feedback";
+type StaticTrack =
+  | "ai_slop"
+  | "aesthetic"
+  | "copy_redundancy"
+  | "flow_coherence"
+  | "interaction_feedback"
+  | "design_governance";
 
 interface StaticRule {
   id: string;
@@ -487,6 +493,244 @@ function detectUndefinedCssTokens(loaded: LoadedFile[], cssBlocks: CssBlock[]): 
   return out;
 }
 
+export interface TokenGovernanceSummary {
+  defined_css_tokens_count: number;
+  token_usages_count: number;
+  token_escape_count: number;
+  token_escape_rate_pct: number;
+  escape_breakdown: {
+    hardcoded_hex_color: number;
+    tailwind_arbitrary_value: number;
+    heavy_diffuse_shadow: number;
+  };
+  verdict: "clean" | "minor_drift" | "drifting" | "severe_escape";
+}
+
+function detectTokenEscapes(
+  loaded: LoadedFile[],
+  cssBlocks: CssBlock[],
+  cssRules: ParsedCssRule[],
+): { matches: StaticMatch[]; governance: TokenGovernanceSummary } {
+  const definedTokens = new Set<string>();
+  let tokenUsagesCount = 0;
+
+  for (const blk of cssBlocks) {
+    for (const m of blk.content.matchAll(/(?:^|[;{\s])(--[a-zA-Z0-9_-]+)\s*:/gm)) {
+      definedTokens.add(m[1]);
+    }
+    for (const _ of blk.content.matchAll(/\bvar\(\s*--[a-zA-Z0-9_-]+/g)) {
+      tokenUsagesCount += 1;
+    }
+  }
+
+  for (const lf of loaded) {
+    if ([".tsx", ".jsx", ".ts", ".js", ".vue", ".svelte", ".html"].includes(lf.ext)) {
+      for (const _ of lf.content.matchAll(/\bvar\(\s*--[a-zA-Z0-9_-]+/g)) {
+        tokenUsagesCount += 1;
+      }
+      // Count semantic Tailwind token utility classes (excluding arbitrary-[...] and shadow-2xl)
+      for (const m of lf.content.matchAll(
+        /(?:^|[\s"'`:])(?:bg|text|border|ring|p|px|py|pt|pr|pb|pl|m|mx|my|gap|rounded|shadow)-[a-z0-9]+(?:-[a-z0-9]+)?(?=$|[\s"'`])/g,
+      )) {
+        const cls = m[0].trim();
+        if (!cls.includes("[") && !cls.endsWith("shadow-2xl")) {
+          tokenUsagesCount += 1;
+        }
+      }
+    }
+  }
+
+  const tokenDefFileRe = /(?:^|[/_-])(?:tokens?|themes?|variables?|palette|colors?)\.(?:css|scss)$/i;
+  const visualColorPropRe =
+    /^(?:color|background|background-color|border|border-color|border-top|border-right|border-bottom|border-left|outline|outline-color|fill|stroke|caret-color|accent-color)$/i;
+
+  const matches: StaticMatch[] = [];
+  const breakdown = {
+    hardcoded_hex_color: 0,
+    tailwind_arbitrary_value: 0,
+    heavy_diffuse_shadow: 0,
+  };
+  let totalEscapes = 0;
+
+  const pushEscape = (
+    code: "hardcoded_hex_color" | "tailwind_arbitrary_value" | "heavy_diffuse_shadow",
+    label: string,
+    file: string,
+    line: number,
+    snippet: string,
+  ) => {
+    totalEscapes += 1;
+    breakdown[code] += 1;
+    if (matches.length < 30) {
+      matches.push({
+        rule_id: "TOKEN-ESCAPE-VIOLATION",
+        code,
+        track: "design_governance",
+        label,
+        file,
+        line,
+        snippet: snippet.slice(0, 120),
+      });
+    }
+  };
+
+  // 1. Scan CSS component rules for hardcoded hex colors & heavy diffuse box-shadows
+  for (const rule of cssRules) {
+    if (tokenDefFileRe.test(rule.relPath)) continue;
+    const isRootThemeDefOnly = /^(?::root|html|\[data-theme[^\]]*\]|\.dark|\.light|@theme)(?:\s*,\s*(?::root|html|\[data-theme[^\]]*\]|\.dark|\.light))*$/i.test(
+      rule.selector.trim(),
+    );
+
+    const decls = rule.body.split(";");
+    let offsetInBody = 0;
+    for (const rawDecl of decls) {
+      const decl = rawDecl.trim();
+      const declLine = rule.line + countLinesBefore(rule.body, offsetInBody);
+      offsetInBody += rawDecl.length + 1;
+      if (!decl || !decl.includes(":")) continue;
+
+      const colonIdx = decl.indexOf(":");
+      const prop = decl.slice(0, colonIdx).trim();
+      const val = decl.slice(colonIdx + 1).trim();
+
+      // Custom property declarations (--foo: #hex) are valid token definitions, never escapes!
+      if (prop.startsWith("--")) continue;
+
+      // Strip var(--token, fallback) before checking bare hex so fallback colors aren't double-counted
+      const valWithoutVar = val.replace(/var\(\s*--[a-zA-Z0-9_-]+(?:\s*,\s*[^)]+)?\)/g, "");
+
+      if (!isRootThemeDefOnly && visualColorPropRe.test(prop)) {
+        const hexMatch = valWithoutVar.match(/#[0-9a-fA-F]{3,8}\b/);
+        if (hexMatch) {
+          pushEscape(
+            "hardcoded_hex_color",
+            `绕过 Design Token 硬编码色值 (${hexMatch[0]})`,
+            rule.relPath,
+            declLine,
+            `${rule.selector} { ${prop}: ${val} }`,
+          );
+        }
+      }
+
+      if (/^box-shadow$/i.test(prop)) {
+        // Detect heavy diffuse shadow blur radius >= 36px (e.g. `0 25px 50px ...` or `0px 25px 50px ...`)
+        const shadowMatch = valWithoutVar.match(
+          /-?\d+(?:\.\d+)?(?:px)?\s+-?\d+(?:\.\d+)?(?:px)?\s+(\d+(?:\.\d+)?)px/i,
+        );
+        if (shadowMatch && Number.parseFloat(shadowMatch[1]) >= 36) {
+          pushEscape(
+            "heavy_diffuse_shadow",
+            `重度弥散阴影逃逸 (blur=${shadowMatch[1]}px ≥ 36px)`,
+            rule.relPath,
+            declLine,
+            `${rule.selector} { box-shadow: ${val} }`,
+          );
+        }
+      }
+    }
+  }
+
+  // 2. Scan JSX/TSX/HTML/Vue/Svelte for Tailwind arbitrary values, shadow-2xl, and inline hex styles
+  const twArbitraryRe =
+    /(?:^|[\s"'`:])((?:p|px|py|pt|pr|pb|pl|m|mx|my|mt|mr|mb|ml|gap|gap-x|gap-y|space-x|space-y|text|bg|border|ring|fill|stroke|rounded|w|h|min-w|max-w|min-h|max-h|shadow|leading|tracking)-\[([^\]]+)\])/g;
+  const twHeavyShadowRe = /(?:^|[\s"'`:])(shadow-2xl)(?=$|[\s"'`])/;
+  const inlineJsxStyleRe = /\bstyle\s*=\s*\{\{([^}]+)\}\}/g;
+  const inlineHtmlStyleRe = /\bstyle\s*=\s*["']([^"']+)["']/g;
+
+  for (const lf of loaded) {
+    if (![".tsx", ".jsx", ".ts", ".js", ".vue", ".svelte", ".html"].includes(lf.ext)) continue;
+    for (let i = 0; i < lf.lines.length; i++) {
+      const lineText = lf.lines[i];
+      const trimmed = lineText.trim();
+      if (!trimmed || trimmed.startsWith("//") || trimmed.startsWith("/*") || trimmed.startsWith("*")) continue;
+
+      // 2a. Tailwind arbitrary values (skipping token-backed `bg-[var(--...)]`)
+      twArbitraryRe.lastIndex = 0;
+      let am: RegExpExecArray | null;
+      while ((am = twArbitraryRe.exec(lineText)) !== null) {
+        const fullCls = am[1];
+        const inner = am[2].trim();
+        if (/^var\(\s*--/i.test(inner)) continue; // var(--token) is valid token usage!
+        if (/^(?:#[0-9a-fA-F]{3,8}|rgba?\(|hsla?\(|\d+(?:\.\d+)?(?:px|rem|em)|0_)/i.test(inner)) {
+          pushEscape(
+            "tailwind_arbitrary_value",
+            `Tailwind 任意魔法值逃逸 (${fullCls})`,
+            lf.relPath,
+            i + 1,
+            trimmed,
+          );
+        }
+      }
+
+      // 2b. Heavy diffuse Tailwind shadow-2xl
+      if (twHeavyShadowRe.test(lineText)) {
+        pushEscape(
+          "heavy_diffuse_shadow",
+          "重度弥散阴影逃逸 (shadow-2xl)",
+          lf.relPath,
+          i + 1,
+          trimmed,
+        );
+      }
+
+      // 2c. Inline style hardcoded hex colors
+      inlineJsxStyleRe.lastIndex = 0;
+      let sm: RegExpExecArray | null;
+      while ((sm = inlineJsxStyleRe.exec(lineText)) !== null) {
+        const cleaned = sm[1].replace(/var\(\s*--[a-zA-Z0-9_-]+(?:\s*,\s*[^)]+)?\)/g, "");
+        const hm = cleaned.match(/#[0-9a-fA-F]{3,8}\b/);
+        if (hm) {
+          pushEscape(
+            "hardcoded_hex_color",
+            `内联样式硬编码色值逃逸 (${hm[0]})`,
+            lf.relPath,
+            i + 1,
+            trimmed,
+          );
+        }
+      }
+
+      inlineHtmlStyleRe.lastIndex = 0;
+      while ((sm = inlineHtmlStyleRe.exec(lineText)) !== null) {
+        const cleaned = sm[1].replace(/var\(\s*--[a-zA-Z0-9_-]+(?:\s*,\s*[^)]+)?\)/g, "");
+        const hm = cleaned.match(/#[0-9a-fA-F]{3,8}\b/);
+        if (hm) {
+          pushEscape(
+            "hardcoded_hex_color",
+            `内联样式硬编码色值逃逸 (${hm[0]})`,
+            lf.relPath,
+            i + 1,
+            trimmed,
+          );
+        }
+      }
+    }
+  }
+
+  const denom = Math.max(1, tokenUsagesCount + totalEscapes);
+  const escapeRatePct = totalEscapes === 0 ? 0 : Math.round((totalEscapes / denom) * 1000) / 10;
+  const verdict: TokenGovernanceSummary["verdict"] =
+    totalEscapes === 0
+      ? "clean"
+      : totalEscapes >= 10 || escapeRatePct > 35
+        ? "severe_escape"
+        : totalEscapes >= 4 || escapeRatePct >= 15
+          ? "drifting"
+          : "minor_drift";
+
+  return {
+    matches,
+    governance: {
+      defined_css_tokens_count: definedTokens.size,
+      token_usages_count: tokenUsagesCount,
+      token_escape_count: totalEscapes,
+      token_escape_rate_pct: escapeRatePct,
+      escape_breakdown: breakdown,
+      verdict,
+    },
+  };
+}
+
 function tryImpeccableDetect(srcDir: string): Record<string, unknown> {
   // Check local node_modules/.bin/impeccable or global `impeccable` binary (never downloads over network!)
   const candidates = [
@@ -572,17 +816,20 @@ export function runCodeDetect(srcDir: string): Record<string, unknown> {
     if (lineMatches.length >= 45) break;
   }
 
-  // Cross-file structural analyzers (motion, peer active-state parity, undefined CSS tokens)
+  // Cross-file structural analyzers (motion, peer active-state parity, undefined CSS tokens, token escape governance)
   const cssBlocks = extractCssBlocks(loadedFiles);
   const cssRules: ParsedCssRule[] = [];
   for (const blk of cssBlocks) {
     parseCssRulesRecursive(blk.content, blk.relPath, blk.startLine, "", cssRules);
   }
 
+  const tokenEscapeResult = detectTokenEscapes(loadedFiles, cssBlocks, cssRules);
+
   const structuralMatches: StaticMatch[] = [
     ...detectHardMountedPanels(loadedFiles, cssRules),
     ...detectPeerActiveStateSplit(cssRules),
     ...detectUndefinedCssTokens(loadedFiles, cssBlocks),
+    ...tokenEscapeResult.matches,
   ];
 
   // Prioritize structural findings so they are never truncated out by noisy line matches
@@ -605,7 +852,8 @@ export function runCodeDetect(srcDir: string): Record<string, unknown> {
     has_design_md: hasDesignMd,
     builtin_static_findings_count: matches.length,
     counts_by_rule: byRule,
-    matches: matches.slice(0, 50),
+    token_governance: tokenEscapeResult.governance,
+    matches: matches.slice(0, 60),
     impeccable_cli: impeccableResult,
   };
 }

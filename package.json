@@ -1,6 +1,6 @@
 {
   "name": "ux-critic",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "High-taste, context-aware UX audit engine and agent toolkit supporting Playwright Web probes, Computer Use workflows, and zero-native DOM-free visual probes.",
   "type": "module",
   "license": "MIT",
@@ -17,6 +17,7 @@
   "files": [
     "dist",
     "skill",
+    "templates",
     "demo",
     ".ux-critic.example.toml",
     "README.md"

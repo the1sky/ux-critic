@@ -70,10 +70,11 @@ description: High-taste, nitpicky, context-aware full-stack UX, Aesthetic (Impec
 **绝不因为没装 CLI 或不能跑终端就卡住或拒绝评审！**
 
 - **路径 A（增强模式：有终端且 `command -v ux-critic` 存在）**：
-  - 测网页 / 本地 HTML 时，后台直接跑 **1 行命令** 即可一次拿到 `personal_taste_profile`（个人品味档案）、`companion_skills`（本机原生技能绝对路径）、Desktop + Mobile 多视口截屏、Set-of-Mark 红框图、DOM 工艺与微观工艺体检（壳内容比/同心圆角/`tabular-nums`）、Calm UI & 动效物理实测（毛玻璃叠底风险、首屏无限动画噪音、375px 大标题异常折行、高频控件 >300ms 拖沓动效、真实 `prefers-reduced-motion: reduce` 模拟收敛与真实 `CLS`）、条件触发的 `ai_native_overview`、AI 味初筛分、`copy_redundancy_overview`、`flow_coherence_overview`、源码级静态扫描（含硬挂载面板动效缺失 `missing_transition_motion`、同容器选中态分裂、未定义 CSS Token 静默回退检测），并自动生成图文可视化的 **`report.html`**：
+  - 测网页 / 本地 HTML 时，后台直接跑 **1 行命令** 即可一次拿到 `personal_taste_profile`（个人品味档案）、`companion_skills`（本机原生技能绝对路径）、Desktop + Mobile 多视口截屏、Set-of-Mark 红框图、DOM 工艺与微观工艺体检（壳内容比/同心圆角/`tabular-nums`）、Calm UI & 动效物理实测（毛玻璃叠底风险、首屏无限动画噪音、375px 大标题异常折行、高频控件 >300ms 拖沓动效、真实 `prefers-reduced-motion: reduce` 模拟收敛与真实 `CLS`）、条件触发的 `ai_native_overview`、AI 味初筛分、`copy_redundancy_overview`、`flow_coherence_overview`、源码级静态扫描（含硬挂载面板动效缺失 `missing_transition_motion`、同容器选中态分裂、未定义 CSS Token 静默回退、以及量化 **Design Token 逃逸率 `TOKEN-ESCAPE-VIOLATION`**），并自动生成图文可视化的 **`report.html`**：
     ```bash
     ux-critic audit "<target>"          # 若有本地前端源码可追加 --src ./src
     ```
+  - 若用户需要把设计规范治理接入 GitHub PR / CI 门禁，可直接执行 `ux-critic ci --init-workflow` 生成 `.github/workflows/ux-critic.yml`，或本地运行 `ux-critic ci --src ./src --url <preview> --base-url <base>` 输出可贴入 PR 的 Markdown 审查评论。
   - **立即按返回的 `companion_skills` 路径加载已安装的原生 Skill**，并用视觉能力查看生成的截图，同时对可交互站点用浏览器工具或源码补跑 1–3 条核心链路闭环核对。
   - *注意*：无需为了出报告去手动敲一堆 `session init` / `assess` / `finding add` 子命令；仅当用户明确要求持久化 `report.json` 时再按需调用。
 

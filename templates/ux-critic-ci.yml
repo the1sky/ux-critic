@@ -1,0 +1,89 @@
+name: UX Critic PR Gate
+
+on:
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  ux-critic-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install ux-critic
+        run: npm install -g github:the1sky/ux-critic
+
+      # Optional: uncomment if running live URL Playwright checks without system Chrome
+      # - name: Install Playwright Chromium
+      #   run: npx playwright install chromium
+
+      # Tip: Start your preview server or pass your preview URL + base URL below.
+      # For static Design Token & code-only governance, --src alone works out of the box!
+      - name: Run ux-critic CI gate
+        id: ux_critic
+        continue-on-error: true
+        run: |
+          ux-critic ci \
+            --src ./src \
+            --fail-on high \
+            --max-token-escape-rate 20 \
+            --comment-out ux-critic-pr-comment.md \
+            --json-out ux-critic-ci.json
+          # To include live visual diff & runtime UX checks against base branch:
+          #   --url http://localhost:3000 \
+          #   --base-url https://staging.example.com
+
+      - name: Upsert Sticky PR Comment
+        if: always() && hashFiles('ux-critic-pr-comment.md') != ''
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const body = fs.readFileSync('ux-critic-pr-comment.md', 'utf8');
+            const marker = '<!-- ux-critic-ci-comment -->';
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find((c) => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
+
+      - name: Upload UX Critic CI artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ux-critic-ci-report
+          path: |
+            ux-critic-ci.json
+            ux-critic-pr-comment.md
+            .ux-critic-ci/
+          if-no-files-found: ignore
+
+      - name: Enforce Gate Status
+        if: steps.ux_critic.outcome == 'failure'
+        run: exit 1
