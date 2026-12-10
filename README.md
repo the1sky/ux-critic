@@ -7,6 +7,7 @@
 - **对人只需说一句话**：默认全检查，无需记任何 CLI 命令。
 - **双模式自适应**：支持 Antigravity (`agy`) / Codex / Claude Code / Cursor；装 CLI 自动启用 Playwright 真机与源码探针，不装 CLI 也能纯 Skill 独立工作。
 - **纯 Node.js（20+）**：零 Python 依赖，零原生编译。
+- **事前创意搭档**：[`ux-taste`](https://github.com/the1sky/ux-taste)（动工前结合业务与代码库做感官转译定调、生成可点击风格试衣间，共享品味记忆并自动交棒 `data-ux-keep`）。
 
 ---
 
