@@ -258,6 +258,43 @@ export const AiNativeUxAssessmentSchema = z.object({
 });
 export type AiNativeUxAssessment = z.infer<typeof AiNativeUxAssessmentSchema>;
 
+export const RegressionVisualDeltaSchema = z.object({
+  viewport: z.string(),
+  previous_image: z.string(),
+  current_image: z.string(),
+  diff_image: z.string().nullable().default(null),
+  changed_pct: z.number(),
+});
+export type RegressionVisualDelta = z.infer<typeof RegressionVisualDeltaSchema>;
+
+export const RegressionMetricDeltaSchema = z.object({
+  metric: z.string(),
+  viewport: z.string().default("all"),
+  previous: z.number(),
+  current: z.number(),
+  direction: z.enum(["improved", "regressed", "unchanged"]),
+});
+export type RegressionMetricDelta = z.infer<typeof RegressionMetricDeltaSchema>;
+
+export const RegressionGuardSummarySchema = z.object({
+  previous_session_id: z.string(),
+  previous_updated_at: z.string(),
+  round_number: z.number().int().min(2).default(2),
+  status: z.enum(["regressed", "improved", "converged", "mixed"]),
+  convergence_verdict: z.enum(["stop_recommended", "fix_regressions_first", "continue_targeted_fixes"]),
+  convergence_note: z.string(),
+  regressions_detected: z.array(z.string()).default([]),
+  fixed_since_previous: z.array(z.string()).default([]),
+  persisting_red_flags: z.array(z.string()).default([]),
+  metric_deltas: z.array(RegressionMetricDeltaSchema).default([]),
+  visual_deltas: z.array(RegressionVisualDeltaSchema).default([]),
+  previous_decisions_locked: z
+    .array(z.string())
+    .default([])
+    .describe("Summary of signature keep-lists, tradeoffs, and prior findings to prevent ping-pong oscillation."),
+});
+export type RegressionGuardSummary = z.infer<typeof RegressionGuardSummarySchema>;
+
 export const AuditSessionSchema = z.object({
   session_id: z.string(),
   created_at: z.string().default(() => new Date().toISOString()),
@@ -273,5 +310,6 @@ export const AuditSessionSchema = z.object({
   copy_assessment: CopyAuditAssessmentSchema.nullable().default(null),
   flow_assessment: FlowCoherenceAssessmentSchema.nullable().default(null),
   ai_native_assessment: AiNativeUxAssessmentSchema.nullable().default(null),
+  regression_guard: RegressionGuardSummarySchema.nullable().default(null),
 });
 export type AuditSession = z.infer<typeof AuditSessionSchema>;

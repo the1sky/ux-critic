@@ -118,6 +118,17 @@ description: High-taste, nitpicky, context-aware full-stack UX, Aesthetic (Impec
     > `📝 已自动沉淀到你的品味档案 (TASTE-XXX：<标题>)，下次评审自动生效；若只是一次性特例可随时让我撤销。`
   - 若用户说“撤销 / 不算长期偏好”，立即执行 `ux-critic taste forget <id>`（或从 `.toml` 移除该条目）。
 
+### 5. 多轮迭代防改坏与收敛即止门禁（Regression Guard + Stop-When-Good）
+**当对同一个项目执行第 2 轮及以上复验/打磨时，严禁出现“改新伤破旧伤”“左右互搏”或“硬凑毛病过度折腾”：**
+1. **回归优先报警（Regression First）**：
+   - 运行 `ux-critic audit` 时会自动对比同一目标的上一轮会话并返回 `regression_guard`（含已修复项、回归恶化指标与截图像素变化）；纯 Skill 模式下则先对照上一轮结论与验收条件逐项复验。
+   - **只要出现任何 `🚨 Regression`（改坏了上一轮已通过的功能/对比度/溢出/动效/持久化）**：必须置顶优先回滚或修复，**禁止继续叠加新的风格改造**！
+2. **收敛即止，严禁硬凑刺（Stop-When-Good Gate）**：
+   - 彻底打破“每次必须凑满 5–10 条”的强迫症！
+   - 若复验轮实测 **0 个 P0、0 个 P1 且零回归**（或 `regression_guard.convergence_verdict === "stop_recommended"`），**直接宣布「✅ 已收敛达标，建议停手通过」**，最多附 1–2 条明确标为“可选微调、不改完全没问题”的建议，严禁为了交差硬挑刺！
+3. **禁止左右互搏（Anti-Oscillation Lock）**：
+   - 复验前必须读取 `regression_guard.previous_decisions_locked`、上一轮改动摘要与 `~/.ux-critic/taste_profile.toml`，**严禁提出与上一轮刚落地优化方向相反的建议**（如上轮刚加留白/微景深，下轮又让缩回去/压扁）；若确有充分理由需要推翻上一轮做法，必须醒目标注 **`⚠️ 推翻上一轮决策`** 并说明权衡交由用户拍板。
+
 ---
 
 ## 挑刺硬纪律（防废话 + 反平庸准则）

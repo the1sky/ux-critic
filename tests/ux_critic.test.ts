@@ -1510,4 +1510,144 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it("tracks multi-round regressions automatically (`regression_guard`), recommends stopping when converged, and catches accidental regressions on Round 3", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ux-critic-multiround-"));
+    try {
+      const sessionsDir = path.join(tmp, "sessions");
+      const pagePath = path.join(tmp, "app.html");
+      const srcDir = path.join(tmp, "src");
+      fs.mkdirSync(srcDir, { recursive: true });
+
+      // Round 1: Initial flawed page (mobile horizontal overflow + wild token escape)
+      fs.writeFileSync(
+        pagePath,
+        `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Billing</title>
+        <style>body{margin:0;padding:16px;font-family:sans-serif;background:#f8fafc;color:#0f172a;} .banner{width:640px;padding:16px;background:#1d4ed8;color:#fff;}</style></head>
+        <body><main><div class="banner"><h1>账单中心</h1><p>初始版本：移动端存在横向溢出。</p></div></main></body></html>`,
+      );
+      fs.writeFileSync(path.join(srcDir, "tokens.css"), `:root { --bg: #f8fafc; --fg: #0f172a; }\n`);
+      fs.writeFileSync(path.join(srcDir, "App.tsx"), `export const App = () => <div className="p-[13px] text-[#3b82f6]">v1</div>;\n`);
+
+      const r1 = runCli([
+        "--sessions-dir",
+        sessionsDir,
+        "audit",
+        pagePath,
+        "--preset",
+        "saas",
+        "--src",
+        srcDir,
+        "--no-torture",
+        "--wait-ms",
+        "60",
+      ]);
+      assert.equal(r1.status, 0, r1.stderr);
+      const d1 = JSON.parse(r1.stdout);
+      assert.equal(d1.regression_guard, null, "Round 1 should have no previous session");
+      assert.ok((d1.auto_red_flags as string[]).some((f) => f.includes("水平溢出")));
+
+      // Record a signature keep decision in Round 1 so Round 2 locks it against oscillation
+      const rAes1 = runCli([
+        "--sessions-dir",
+        sessionsDir,
+        "assess",
+        "aesthetic",
+        d1.session_id,
+        "--json",
+        JSON.stringify({
+          surface_mode: "operate",
+          signature_keep_list: ["卡片保留轻边框与柔和微阴影景深"],
+          overall_verdict: "主体框架清晰，但移动端横幅写死宽度导致严重溢出。",
+          top_gaps: ["移动端横向溢出 265px"],
+          recommended_moves: ["polish"],
+        }),
+      ]);
+      assert.equal(rAes1.status, 0, rAes1.stderr);
+
+      // Round 2: Clean fix! Overflow fixed, tokens cleaned up -> SHOULD CONVERGE & RECOMMEND STOPPING!
+      fs.writeFileSync(
+        pagePath,
+        `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Billing</title>
+        <style>body{margin:0;padding:16px;font-family:sans-serif;background:#f8fafc;color:#0f172a;} .banner{max-width:100%;padding:16px;background:#ffffff;color:#0f172a;border:1px solid #e2e8f0;border-radius:10px;}</style></head>
+        <body><main><div class="banner"><h1>账单中心</h1><p>修复版本：自适应宽度，双端干净。</p></div></main></body></html>`,
+      );
+      fs.writeFileSync(path.join(srcDir, "App.tsx"), `export const App = () => <div className="p-4 bg-[var(--bg)]">v2</div>;\n`);
+
+      const r2 = runCli([
+        "--sessions-dir",
+        sessionsDir,
+        "audit",
+        pagePath,
+        "--preset",
+        "saas",
+        "--src",
+        srcDir,
+        "--no-torture",
+        "--wait-ms",
+        "60",
+      ]);
+      assert.equal(r2.status, 0, r2.stderr);
+      const d2 = JSON.parse(r2.stdout);
+      assert.ok(d2.regression_guard, "Round 2 should auto-compare with Round 1");
+      assert.equal(d2.regression_guard.previous_session_id, d1.session_id);
+      assert.equal(d2.regression_guard.round_number, 2);
+      assert.equal(d2.regression_guard.status, "converged");
+      assert.equal(d2.regression_guard.convergence_verdict, "stop_recommended");
+      assert.equal(d2.regression_guard.regressions_detected.length, 0);
+      assert.ok(d2.regression_guard.fixed_since_previous.length >= 1);
+      assert.ok(
+        d2.regression_guard.previous_decisions_locked.some((x: string) => x.includes("DO NOT FLATTEN")),
+        "Expected Round 1 signature keep list to be locked in Round 2",
+      );
+      assert.ok(d2.regression_guard.visual_deltas.length === 2);
+      assert.match(d2.next_steps[0], /收敛即止/);
+
+      const md2 = fs.readFileSync(d2.reports.markdown, "utf-8");
+      const html2 = fs.readFileSync(d2.reports.html, "utf-8");
+      assert.match(md2, /多轮迭代回归守卫与收敛判定/);
+      assert.match(html2, /多轮迭代回归守卫/);
+
+      // Round 3: Accidental regression! Re-introduces mobile overflow + noop button handler -> MUST ALARM!
+      fs.writeFileSync(
+        pagePath,
+        `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Billing</title>
+        <style>body{margin:0;padding:16px;font-family:sans-serif;background:#f8fafc;color:#0f172a;} .banner{width:700px;padding:16px;background:#ffffff;color:#0f172a;border:1px solid #e2e8f0;}</style></head>
+        <body><main><div class="banner"><h1>账单中心</h1><p>第3轮手抖改回固定宽度引发回归。</p></div></main></body></html>`,
+      );
+      fs.writeFileSync(
+        path.join(srcDir, "App.tsx"),
+        `export const App = () => <button onClick={() => {}}>假按钮</button>;\n`,
+      );
+
+      const r3 = runCli([
+        "--sessions-dir",
+        sessionsDir,
+        "audit",
+        pagePath,
+        "--preset",
+        "saas",
+        "--src",
+        srcDir,
+        "--no-torture",
+        "--wait-ms",
+        "60",
+      ]);
+      assert.equal(r3.status, 0, r3.stderr);
+      const d3 = JSON.parse(r3.stdout);
+      assert.equal(d3.regression_guard.previous_session_id, d2.session_id);
+      assert.equal(d3.regression_guard.round_number, 3);
+      assert.equal(d3.regression_guard.status, "regressed");
+      assert.equal(d3.regression_guard.convergence_verdict, "fix_regressions_first");
+      assert.ok(d3.regression_guard.regressions_detected.length >= 2);
+      assert.ok(
+        d3.regression_guard.metric_deltas.some(
+          (m: { metric: string; direction: string }) => m.metric === "horizontal_overflow_px" && m.direction === "regressed",
+        ),
+      );
+      assert.match(d3.next_steps[0], /多轮回归警报/);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });

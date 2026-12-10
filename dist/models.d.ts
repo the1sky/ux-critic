@@ -734,6 +734,147 @@ export declare const AiNativeUxAssessmentSchema: z.ZodObject<{
     top_ai_ux_gaps?: string[] | undefined;
 }>;
 export type AiNativeUxAssessment = z.infer<typeof AiNativeUxAssessmentSchema>;
+export declare const RegressionVisualDeltaSchema: z.ZodObject<{
+    viewport: z.ZodString;
+    previous_image: z.ZodString;
+    current_image: z.ZodString;
+    diff_image: z.ZodDefault<z.ZodNullable<z.ZodString>>;
+    changed_pct: z.ZodNumber;
+}, "strip", z.ZodTypeAny, {
+    diff_image: string | null;
+    viewport: string;
+    previous_image: string;
+    current_image: string;
+    changed_pct: number;
+}, {
+    viewport: string;
+    previous_image: string;
+    current_image: string;
+    changed_pct: number;
+    diff_image?: string | null | undefined;
+}>;
+export type RegressionVisualDelta = z.infer<typeof RegressionVisualDeltaSchema>;
+export declare const RegressionMetricDeltaSchema: z.ZodObject<{
+    metric: z.ZodString;
+    viewport: z.ZodDefault<z.ZodString>;
+    previous: z.ZodNumber;
+    current: z.ZodNumber;
+    direction: z.ZodEnum<["improved", "regressed", "unchanged"]>;
+}, "strip", z.ZodTypeAny, {
+    viewport: string;
+    metric: string;
+    previous: number;
+    current: number;
+    direction: "improved" | "regressed" | "unchanged";
+}, {
+    metric: string;
+    previous: number;
+    current: number;
+    direction: "improved" | "regressed" | "unchanged";
+    viewport?: string | undefined;
+}>;
+export type RegressionMetricDelta = z.infer<typeof RegressionMetricDeltaSchema>;
+export declare const RegressionGuardSummarySchema: z.ZodObject<{
+    previous_session_id: z.ZodString;
+    previous_updated_at: z.ZodString;
+    round_number: z.ZodDefault<z.ZodNumber>;
+    status: z.ZodEnum<["regressed", "improved", "converged", "mixed"]>;
+    convergence_verdict: z.ZodEnum<["stop_recommended", "fix_regressions_first", "continue_targeted_fixes"]>;
+    convergence_note: z.ZodString;
+    regressions_detected: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+    fixed_since_previous: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+    persisting_red_flags: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+    metric_deltas: z.ZodDefault<z.ZodArray<z.ZodObject<{
+        metric: z.ZodString;
+        viewport: z.ZodDefault<z.ZodString>;
+        previous: z.ZodNumber;
+        current: z.ZodNumber;
+        direction: z.ZodEnum<["improved", "regressed", "unchanged"]>;
+    }, "strip", z.ZodTypeAny, {
+        viewport: string;
+        metric: string;
+        previous: number;
+        current: number;
+        direction: "improved" | "regressed" | "unchanged";
+    }, {
+        metric: string;
+        previous: number;
+        current: number;
+        direction: "improved" | "regressed" | "unchanged";
+        viewport?: string | undefined;
+    }>, "many">>;
+    visual_deltas: z.ZodDefault<z.ZodArray<z.ZodObject<{
+        viewport: z.ZodString;
+        previous_image: z.ZodString;
+        current_image: z.ZodString;
+        diff_image: z.ZodDefault<z.ZodNullable<z.ZodString>>;
+        changed_pct: z.ZodNumber;
+    }, "strip", z.ZodTypeAny, {
+        diff_image: string | null;
+        viewport: string;
+        previous_image: string;
+        current_image: string;
+        changed_pct: number;
+    }, {
+        viewport: string;
+        previous_image: string;
+        current_image: string;
+        changed_pct: number;
+        diff_image?: string | null | undefined;
+    }>, "many">>;
+    previous_decisions_locked: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+}, "strip", z.ZodTypeAny, {
+    status: "improved" | "regressed" | "converged" | "mixed";
+    previous_session_id: string;
+    previous_updated_at: string;
+    round_number: number;
+    convergence_verdict: "stop_recommended" | "fix_regressions_first" | "continue_targeted_fixes";
+    convergence_note: string;
+    regressions_detected: string[];
+    fixed_since_previous: string[];
+    persisting_red_flags: string[];
+    metric_deltas: {
+        viewport: string;
+        metric: string;
+        previous: number;
+        current: number;
+        direction: "improved" | "regressed" | "unchanged";
+    }[];
+    visual_deltas: {
+        diff_image: string | null;
+        viewport: string;
+        previous_image: string;
+        current_image: string;
+        changed_pct: number;
+    }[];
+    previous_decisions_locked: string[];
+}, {
+    status: "improved" | "regressed" | "converged" | "mixed";
+    previous_session_id: string;
+    previous_updated_at: string;
+    convergence_verdict: "stop_recommended" | "fix_regressions_first" | "continue_targeted_fixes";
+    convergence_note: string;
+    round_number?: number | undefined;
+    regressions_detected?: string[] | undefined;
+    fixed_since_previous?: string[] | undefined;
+    persisting_red_flags?: string[] | undefined;
+    metric_deltas?: {
+        metric: string;
+        previous: number;
+        current: number;
+        direction: "improved" | "regressed" | "unchanged";
+        viewport?: string | undefined;
+    }[] | undefined;
+    visual_deltas?: {
+        viewport: string;
+        previous_image: string;
+        current_image: string;
+        changed_pct: number;
+        diff_image?: string | null | undefined;
+    }[] | undefined;
+    previous_decisions_locked?: string[] | undefined;
+}>;
+export type RegressionGuardSummary = z.infer<typeof RegressionGuardSummarySchema>;
 export declare const AuditSessionSchema: z.ZodObject<{
     session_id: z.ZodString;
     created_at: z.ZodDefault<z.ZodString>;
@@ -1216,6 +1357,106 @@ export declare const AuditSessionSchema: z.ZodObject<{
         streaming_stability?: string | undefined;
         top_ai_ux_gaps?: string[] | undefined;
     }>>>;
+    regression_guard: z.ZodDefault<z.ZodNullable<z.ZodObject<{
+        previous_session_id: z.ZodString;
+        previous_updated_at: z.ZodString;
+        round_number: z.ZodDefault<z.ZodNumber>;
+        status: z.ZodEnum<["regressed", "improved", "converged", "mixed"]>;
+        convergence_verdict: z.ZodEnum<["stop_recommended", "fix_regressions_first", "continue_targeted_fixes"]>;
+        convergence_note: z.ZodString;
+        regressions_detected: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+        fixed_since_previous: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+        persisting_red_flags: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+        metric_deltas: z.ZodDefault<z.ZodArray<z.ZodObject<{
+            metric: z.ZodString;
+            viewport: z.ZodDefault<z.ZodString>;
+            previous: z.ZodNumber;
+            current: z.ZodNumber;
+            direction: z.ZodEnum<["improved", "regressed", "unchanged"]>;
+        }, "strip", z.ZodTypeAny, {
+            viewport: string;
+            metric: string;
+            previous: number;
+            current: number;
+            direction: "improved" | "regressed" | "unchanged";
+        }, {
+            metric: string;
+            previous: number;
+            current: number;
+            direction: "improved" | "regressed" | "unchanged";
+            viewport?: string | undefined;
+        }>, "many">>;
+        visual_deltas: z.ZodDefault<z.ZodArray<z.ZodObject<{
+            viewport: z.ZodString;
+            previous_image: z.ZodString;
+            current_image: z.ZodString;
+            diff_image: z.ZodDefault<z.ZodNullable<z.ZodString>>;
+            changed_pct: z.ZodNumber;
+        }, "strip", z.ZodTypeAny, {
+            diff_image: string | null;
+            viewport: string;
+            previous_image: string;
+            current_image: string;
+            changed_pct: number;
+        }, {
+            viewport: string;
+            previous_image: string;
+            current_image: string;
+            changed_pct: number;
+            diff_image?: string | null | undefined;
+        }>, "many">>;
+        previous_decisions_locked: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+    }, "strip", z.ZodTypeAny, {
+        status: "improved" | "regressed" | "converged" | "mixed";
+        previous_session_id: string;
+        previous_updated_at: string;
+        round_number: number;
+        convergence_verdict: "stop_recommended" | "fix_regressions_first" | "continue_targeted_fixes";
+        convergence_note: string;
+        regressions_detected: string[];
+        fixed_since_previous: string[];
+        persisting_red_flags: string[];
+        metric_deltas: {
+            viewport: string;
+            metric: string;
+            previous: number;
+            current: number;
+            direction: "improved" | "regressed" | "unchanged";
+        }[];
+        visual_deltas: {
+            diff_image: string | null;
+            viewport: string;
+            previous_image: string;
+            current_image: string;
+            changed_pct: number;
+        }[];
+        previous_decisions_locked: string[];
+    }, {
+        status: "improved" | "regressed" | "converged" | "mixed";
+        previous_session_id: string;
+        previous_updated_at: string;
+        convergence_verdict: "stop_recommended" | "fix_regressions_first" | "continue_targeted_fixes";
+        convergence_note: string;
+        round_number?: number | undefined;
+        regressions_detected?: string[] | undefined;
+        fixed_since_previous?: string[] | undefined;
+        persisting_red_flags?: string[] | undefined;
+        metric_deltas?: {
+            metric: string;
+            previous: number;
+            current: number;
+            direction: "improved" | "regressed" | "unchanged";
+            viewport?: string | undefined;
+        }[] | undefined;
+        visual_deltas?: {
+            viewport: string;
+            previous_image: string;
+            current_image: string;
+            changed_pct: number;
+            diff_image?: string | null | undefined;
+        }[] | undefined;
+        previous_decisions_locked?: string[] | undefined;
+    }>>>;
 }, "strip", z.ZodTypeAny, {
     created_at: string;
     updated_at: string;
@@ -1362,6 +1603,32 @@ export declare const AuditSessionSchema: z.ZodObject<{
         streaming_stability: string;
         top_ai_ux_gaps: string[];
     } | null;
+    regression_guard: {
+        status: "improved" | "regressed" | "converged" | "mixed";
+        previous_session_id: string;
+        previous_updated_at: string;
+        round_number: number;
+        convergence_verdict: "stop_recommended" | "fix_regressions_first" | "continue_targeted_fixes";
+        convergence_note: string;
+        regressions_detected: string[];
+        fixed_since_previous: string[];
+        persisting_red_flags: string[];
+        metric_deltas: {
+            viewport: string;
+            metric: string;
+            previous: number;
+            current: number;
+            direction: "improved" | "regressed" | "unchanged";
+        }[];
+        visual_deltas: {
+            diff_image: string | null;
+            viewport: string;
+            previous_image: string;
+            current_image: string;
+            changed_pct: number;
+        }[];
+        previous_decisions_locked: string[];
+    } | null;
 }, {
     session_id: string;
     context: {
@@ -1507,6 +1774,32 @@ export declare const AuditSessionSchema: z.ZodObject<{
         context_integration?: string | undefined;
         streaming_stability?: string | undefined;
         top_ai_ux_gaps?: string[] | undefined;
+    } | null | undefined;
+    regression_guard?: {
+        status: "improved" | "regressed" | "converged" | "mixed";
+        previous_session_id: string;
+        previous_updated_at: string;
+        convergence_verdict: "stop_recommended" | "fix_regressions_first" | "continue_targeted_fixes";
+        convergence_note: string;
+        round_number?: number | undefined;
+        regressions_detected?: string[] | undefined;
+        fixed_since_previous?: string[] | undefined;
+        persisting_red_flags?: string[] | undefined;
+        metric_deltas?: {
+            metric: string;
+            previous: number;
+            current: number;
+            direction: "improved" | "regressed" | "unchanged";
+            viewport?: string | undefined;
+        }[] | undefined;
+        visual_deltas?: {
+            viewport: string;
+            previous_image: string;
+            current_image: string;
+            changed_pct: number;
+            diff_image?: string | null | undefined;
+        }[] | undefined;
+        previous_decisions_locked?: string[] | undefined;
     } | null | undefined;
 }>;
 export type AuditSession = z.infer<typeof AuditSessionSchema>;

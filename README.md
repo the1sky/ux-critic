@@ -94,7 +94,11 @@ npm install -g github:the1sky/ux-critic && ux-critic setup --no-browser
 ### 3. 越用越懂你的品味飞轮
 你无需手动编辑配置文件。只要你在对话中拍板了偏好（例如“保留这个微景深，别压扁”或“这个创意光影别动”），Agent 会自动将其沉淀到 **`~/.ux-critic/taste_profile.toml`**，下次评审自动生效；随时可一句话撤销。
 
-### 4. 可接入 GitHub PR / CI 门禁
+### 4. 多轮打磨不改坏（自动回归守卫 + 收敛即止）
+- **自动比对上一轮**：对同一目标第 2 轮起运行 `ux-critic audit`，自动对比上一轮红旗、DOM 指标与截图像素差异——一旦把之前修好的点改坏，立即置顶 **`🚨 REGRESSION`** 报警；
+- **收敛即止、不硬凑刺**：实测 0 个 P0/P1 且零回归时直接建议停手通过，并锁定上一轮决策防止左右互搏。
+
+### 5. 可接入 GitHub PR / CI 门禁
 通过 `ux-critic ci` 将设计规范与体验底线接入流水线：
 - **Design Token 逃逸扫描**：量化硬编码 `#hex`、Tailwind 任意魔法值（`p-[13px]` / `text-[#3b82f6]`）与重度弥散阴影逃逸率（自动放行 `tokens.css`、`bg-[var(--...)]` 与 `ux-critic-keep`）；
 - **增量阻断不卡历史债**：对比 `--base-url` / `--base-src` 计算多视口视觉像素差异，**仅阻断本 PR 新增高危违例**，并自动生成 Sticky PR 审查评论。

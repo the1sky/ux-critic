@@ -63,6 +63,7 @@ export function buildReportJson(session: AuditSession): Record<string, any> {
     copy_assessment: session.copy_assessment,
     flow_assessment: session.flow_assessment,
     ai_native_assessment: session.ai_native_assessment,
+    regression_guard: session.regression_guard,
     lint_status: lint,
     summary: {
       total_findings: sortedFindings.length,
@@ -101,6 +102,48 @@ export function renderReportMarkdown(session: AuditSession): string {
   if (ctx.summary) lines.push(`- **产品定位**: ${ctx.summary}`);
   if (ctx.target_user) lines.push(`- **目标用户**: ${ctx.target_user}`);
   lines.push("");
+
+  if (session.regression_guard) {
+    const rg = session.regression_guard;
+    const statusBadge: Record<string, string> = {
+      converged: "✅ CONVERGED（已收敛达标，建议停手）",
+      improved: "📈 IMPROVED（本轮正向改善且零回归）",
+      regressed: "🚨 REGRESSED（检测到回归退步，改坏了上一轮优化！）",
+      mixed: "ℹ️ MIXED（零回归，仍有遗留项）",
+    };
+    lines.push(`## 🔄 多轮迭代回归守卫与收敛判定（Round ${rg.round_number} vs \`${rg.previous_session_id}\`）`);
+    lines.push("");
+    lines.push(`- **本轮状态**: ${statusBadge[rg.status] ?? rg.status}`);
+    lines.push(`- **收敛判定**: ${rg.convergence_note}`);
+    if (rg.regressions_detected.length > 0) {
+      lines.push("- **🚨 检测到回归退步（必须先回滚或修复）**:");
+      for (const r of rg.regressions_detected) lines.push(`  - ${r}`);
+    }
+    if (rg.fixed_since_previous.length > 0) {
+      lines.push(`- **✅ 较上一轮已修复 (${rg.fixed_since_previous.length} 项)**:`);
+      for (const f of rg.fixed_since_previous.slice(0, 10)) lines.push(`  - ~~${f}~~`);
+    }
+    if (rg.metric_deltas.length > 0) {
+      lines.push("");
+      lines.push("| 指标 | 视口 | 上一轮 | 本轮 | 趋势 |");
+      lines.push("| :--- | :--- | :--- | :--- | :--- |");
+      for (const md of rg.metric_deltas) {
+        const icon = md.direction === "regressed" ? "🚨 恶化" : md.direction === "improved" ? "✅ 改善" : "— 持平";
+        lines.push(`| \`${md.metric}\` | \`${md.viewport}\` | ${md.previous} | ${md.current} | ${icon} |`);
+      }
+    }
+    if (rg.visual_deltas.length > 0) {
+      lines.push("");
+      lines.push(
+        `- **视觉像素变化 (vs 上一轮)**: ${rg.visual_deltas.map((v) => `${v.viewport}: ${v.changed_pct}%`).join(" · ")}`,
+      );
+    }
+    if (rg.previous_decisions_locked.length > 0) {
+      lines.push("- **🔒 上一轮已锁定决策（禁止左右互搏推翻）**:");
+      for (const d of rg.previous_decisions_locked.slice(0, 8)) lines.push(`  - ${d}`);
+    }
+    lines.push("");
+  }
 
   lines.push("## 0. 本次评审使用的「品味尺子」（Stage 0 语境契约）");
   lines.push("");
@@ -429,6 +472,67 @@ export function renderReportHtml(session: AuditSession, baseDir?: string): strin
       }
     }
   }
+  if (session.regression_guard?.visual_deltas) {
+    for (const vd of session.regression_guard.visual_deltas) {
+      addFrame(`${vd.viewport} 较上一轮视觉差异 (${vd.changed_pct}%)`, `ROUND DIFF`, vd.diff_image);
+    }
+  }
+
+  const regressionHtml = session.regression_guard
+    ? (() => {
+        const rg = session.regression_guard;
+        const badgeCls =
+          rg.status === "regressed"
+            ? "status-err"
+            : rg.status === "converged"
+              ? "status-ok"
+              : rg.status === "improved"
+                ? "chip-accent"
+                : "status-warn";
+        const metricRows = rg.metric_deltas
+          .map((m) => {
+            const cls = m.direction === "regressed" ? "status-err" : m.direction === "improved" ? "status-ok" : "";
+            const label = m.direction === "regressed" ? "🚨 恶化" : m.direction === "improved" ? "✅ 改善" : "— 持平";
+            return `<tr>
+              <td><code>${escapeHtml(m.metric)}</code></td>
+              <td><code>${escapeHtml(m.viewport)}</code></td>
+              <td>${escapeHtml(m.previous)}</td>
+              <td>${escapeHtml(m.current)}</td>
+              <td><span class="chip ${cls}">${label}</span></td>
+            </tr>`;
+          })
+          .join("");
+        return `<section class="card">
+          <div class="card-head">
+            <h2>🔄 多轮迭代回归守卫（Round ${rg.round_number} vs <code>${escapeHtml(rg.previous_session_id)}</code>）</h2>
+            <span class="chip ${badgeCls}">${escapeHtml(rg.status.toUpperCase())} · ${escapeHtml(rg.convergence_verdict)}</span>
+          </div>
+          <div class="card-body">
+            <p class="lead">${escapeHtml(rg.convergence_note)}</p>
+            ${
+              rg.regressions_detected.length > 0
+                ? `<div class="sub-block"><strong>🚨 检测到回归退步（请先修复再继续）：</strong><ul class="flag-list">${rg.regressions_detected.map((r) => `<li>${escapeHtml(r)}</li>`).join("")}</ul></div>`
+                : ""
+            }
+            ${
+              rg.fixed_since_previous.length > 0
+                ? `<div class="guardrail"><strong>✅ 较上一轮已修复 (${rg.fixed_since_previous.length} 项)：</strong>${escapeHtml(rg.fixed_since_previous.slice(0, 6).join("；"))}</div>`
+                : ""
+            }
+            ${
+              rg.metric_deltas.length > 0
+                ? `<div class="table-wrap"><table><thead><tr><th>指标</th><th>视口</th><th>上一轮</th><th>本轮</th><th>趋势</th></tr></thead><tbody>${metricRows}</tbody></table></div>`
+                : ""
+            }
+            ${
+              rg.previous_decisions_locked.length > 0
+                ? `<p class="muted"><strong>🔒 上一轮已锁定决策（禁左右互搏）：</strong>${escapeHtml(rg.previous_decisions_locked.slice(0, 5).join("；"))}</p>`
+                : ""
+            }
+          </div>
+        </section>`;
+      })()
+    : "";
 
   const galleryHtml =
     galleryItems.length > 0
@@ -853,6 +957,7 @@ export function renderReportHtml(session: AuditSession, baseDir?: string): strin
       <div class="metric"><div class="m-label">🚩 自动红旗探针</div><div class="m-val">${autoFlags.length}</div></div>
     </section>
 
+    ${regressionHtml}
     ${galleryHtml}
     ${aestheticHtml}
     ${unslopHtml}

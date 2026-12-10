@@ -24,6 +24,7 @@ import {
   SurfaceModeSchema,
 } from "./models.js";
 import { buildPlaybook } from "./playbooks.js";
+import { computeRegressionGuard } from "./regression_guard.js";
 import { buildReportJson, renderReportMarkdown, writeReports } from "./reporter.js";
 import { discoverCompanionSkills, installPlaywrightChromium, installSkillFiles } from "./setup_cmd.js";
 import {
@@ -148,8 +149,8 @@ const program = new Command();
 
 program
   .name("ux-critic")
-  .description("High-taste, context-aware UX, Aesthetic (Impeccable), AI-Slop (Unslop), Copy Economy, Flow Coherence, Calm UI, AI-Native UX, Creative Preservation & Design Governance audit engine.")
-  .version("0.12.0")
+  .description("High-taste, context-aware UX, Aesthetic (Impeccable), AI-Slop (Unslop), Copy Economy, Flow Coherence, Calm UI, AI-Native UX, Creative Preservation, Regression Guard & Design Governance audit engine.")
+  .version("0.13.0")
   .option(
     "--sessions-dir <dir>",
     "Directory to store audit sessions (default: ./.ux-critic-sessions or $UX_CRITIC_SESSIONS_DIR).",
@@ -160,7 +161,7 @@ program
 // ---------------------------------------------------------------------------
 program
   .command("audit <target>")
-  .description("One-command audit: init session + auto Web/AI-slop/aesthetic/copy/flow/calm-ui/motion/ai-native probe + optional code scan + render MD/JSON/HTML reports.")
+  .description("One-command audit: init session + auto Web/AI-slop/aesthetic/copy/flow/calm-ui/motion/ai-native probe + optional code scan + multi-round regression guard + render MD/JSON/HTML reports.")
   .option("--preset <name>", "Quick context preset: saas | landing | console | consumer | docs")
   .option("--platform <platform>", "Platform: web | desktop | mobile | ai_native (auto-detected from target)")
   .option("--surface-mode <mode>", "Impeccable surface mode: auto | persuade | operate | read | experience", "auto")
@@ -170,6 +171,8 @@ program
   .option("--viewports <list>", "Comma-separated viewports for web targets.", "desktop,mobile")
   .option("--torture", "Run keyboard, long-text, and double-submit torture tests.", true)
   .option("--no-torture", "Skip torture tests.")
+  .option("--compare-with <sessionId>", "Compare against a specific previous session ID for regression checks (auto-detected by default).")
+  .option("--no-compare", "Disable automatic comparison against the previous round for this target.")
   .option("--wait-ms <ms>", "Post-load settle wait in ms.", (v) => Number.parseInt(v, 10), 400)
   .option("--config <path>", "Optional Layer 3 .ux-critic.toml / .json contract.")
   .action(async (rawTarget: string, opts) => {
@@ -218,7 +221,25 @@ program
       ledger.appendCodeProbe(sid, codeProbe);
     }
 
-    const updated = ledger.load(sid);
+    let updated = ledger.load(sid);
+
+    // Automatic Multi-Round Regression Guard (compares against previous round for the same target)
+    let regressionGuard = null;
+    if (opts.compare !== false) {
+      const prevLookup = opts.compareWith
+        ? { previous: ledger.load(String(opts.compareWith)), roundNumber: 2 }
+        : ledger.findPreviousSessionForTarget(normalized, sid);
+      if (prevLookup) {
+        regressionGuard = await computeRegressionGuard(
+          prevLookup.previous,
+          updated,
+          ledger.framesDir(sid),
+          prevLookup.roundNumber,
+        );
+        updated = ledger.setRegressionGuard(sid, regressionGuard);
+      }
+    }
+
     const files = writeReports(updated, ledger.sessionDir(sid));
     const lens = buildActiveTasteLens(updated.context, updated.contract);
     const companionSkills = discoverCompanionSkills();
@@ -328,6 +349,15 @@ program
         "检测到 AI 交互界面：按 references/ai_native_and_calm_ui.md 增补 AI-Native UX 体检（GLASS-BOX-AI / AI-GUARDRAIL-MISSING / CHAT-ISOLATION-SMELL / STREAMING-CLS）",
       );
     }
+    if (regressionGuard?.convergence_verdict === "fix_regressions_first") {
+      nextSteps.unshift(
+        `🚨 【多轮回归警报】较上一轮 (${regressionGuard.previous_session_id}) 检测到 ${regressionGuard.regressions_detected.length} 项回归退步！必须先回滚或修复回归项，严禁继续新增风格改动。`,
+      );
+    } else if (regressionGuard?.convergence_verdict === "stop_recommended") {
+      nextSteps.unshift(
+        `✅ 【收敛即止 · Stop-When-Good】第 ${regressionGuard.round_number} 轮复验零回归且自动红旗清零！建议直接宣布通过停手，严禁为了找茬而硬凑毛病或推翻上一轮优化。`,
+      );
+    }
 
     emit({
       session_id: sid,
@@ -335,6 +365,7 @@ program
       platform,
       surface_mode: lens.resolved_surface_mode,
       benchmark_anchors: lens.surface_mode_guidance.benchmark_anchors,
+      regression_guard: regressionGuard,
       protected_signature_elements: protectedSignatureElements,
       personal_taste_profile: {
         loaded: Boolean(personalProfile.source_path),

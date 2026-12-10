@@ -14,6 +14,7 @@ import {
   FlowCoherenceAssessment,
   ProductContext,
   ProjectTasteContract,
+  RegressionGuardSummary,
   StepRecord,
 } from "./models.js";
 
@@ -170,6 +171,47 @@ export class SessionLedger {
     session.ai_native_assessment = assessment;
     this.save(session);
     return session;
+  }
+
+  setRegressionGuard(sessionId: string, summary: RegressionGuardSummary): AuditSession {
+    const session = this.load(sessionId);
+    session.regression_guard = summary;
+    this.save(session);
+    return session;
+  }
+
+  findPreviousSessionForTarget(
+    target: string,
+    excludeSessionId?: string,
+  ): { previous: AuditSession; roundNumber: number } | null {
+    if (!fs.existsSync(this.rootDir)) return null;
+    const norm = (t: string) => t.trim().replace(/\/+$/, "").toLowerCase();
+    const wanted = norm(target);
+
+    const entries = fs.readdirSync(this.rootDir, { withFileTypes: true }).sort((a, b) =>
+      b.name.localeCompare(a.name),
+    );
+    const matching: AuditSession[] = [];
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      if (excludeSessionId && entry.name === excludeSessionId) continue;
+      const sf = path.join(this.rootDir, entry.name, "session.json");
+      if (!fs.existsSync(sf)) continue;
+      try {
+        const s = AuditSessionSchema.parse(JSON.parse(fs.readFileSync(sf, "utf-8")));
+        if (norm(s.context.target) === wanted) {
+          matching.push(s);
+        }
+      } catch {
+        continue;
+      }
+    }
+    if (matching.length === 0) return null;
+    matching.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    return {
+      previous: matching[0],
+      roundNumber: matching.length + 1,
+    };
   }
 
   listSessions(): Array<Record<string, string | number>> {
