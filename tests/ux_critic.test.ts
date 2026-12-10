@@ -296,6 +296,11 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
           path.join(fakeHome, ".gemini", "config", "skills", "ux-critic", "references", "ai_native_and_calm_ui.md"),
         ),
       );
+      assert.ok(
+        fs.existsSync(
+          path.join(fakeHome, ".gemini", "config", "skills", "ux-critic", "references", "creative_preservation.md"),
+        ),
+      );
       assert.ok("companion_skills" in data);
       assert.equal(data.companion_skills.impeccable.recommended_priority, "recommended");
       assert.equal(data.companion_skills.unslop_ui.recommended_priority, "recommended");
@@ -1352,6 +1357,155 @@ describe("ux-critic pure Node/TS + Playwright suite", () => {
       const rWf2 = runCli(["ci", "--init-workflow", wfPath]);
       assert.equal(rWf2.status, 0, rWf2.stderr);
       assert.equal(JSON.parse(rWf2.stdout).already_existed, true);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("protects intentional creative choices via `data-ux-keep`, `/* ux-critic-keep */`, and `signature_keep_list` while still catching real functional bugs", async () => {
+    const { runCodeDetect } = await import("../src/code_bridge.js");
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ux-critic-creative-keep-"));
+    try {
+      const sessionsDir = path.join(tmp, "sessions");
+      const creativeHtml = path.join(tmp, "creative_hero.html");
+      const srcDir = path.join(tmp, "src");
+      fs.mkdirSync(srcDir, { recursive: true });
+
+      // 1. HTML page with bold aurora lighting, glow shadow, ambient motion, and ceremonial button transition protected by data-ux-keep
+      fs.writeFileSync(
+        creativeHtml,
+        `<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Aurora Studio</title>
+  <style>
+    @keyframes auroraFloat { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-6px); } }
+    body { margin: 0; font-family: Georgia, serif; background: #0b1020; color: #f8fafc; }
+    .aurora-hero {
+      padding: 40px 24px;
+      background: linear-gradient(135deg, #4f46e5, #9333ea);
+      box-shadow: 0 24px 48px rgba(147, 51, 234, 0.45);
+    }
+    .aurora-orb {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: #c084fc;
+      animation: auroraFloat 3s ease-in-out infinite;
+    }
+    .ceremonial-cta {
+      padding: 12px 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.35);
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1), background-color 480ms ease;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <section class="aurora-hero" data-ux-keep="品牌极光光影与仪式感动效，请保留氛围勿改回灰白卡片">
+    <div class="aurora-orb"></div>
+    <h1 style="font-size: 32px; line-height: 1.2;">极光画室</h1>
+    <button class="ceremonial-cta" type="button">进入创作空间</button>
+  </section>
+</body>
+</html>`,
+      );
+
+      // 2. Source files using /* ux-critic-keep-start */ and // ux-critic-keep — plus a real functional bug (noop onClick) that MUST STILL be caught!
+      fs.writeFileSync(
+        path.join(srcDir, "hero.css"),
+        `/* ux-critic-keep-start: 品牌极光英雄区光影与配色 */
+.aurora-hero {
+  background: linear-gradient(135deg, #4f46e5, #9333ea);
+  box-shadow: 0 24px 48px rgba(147, 51, 234, 0.45);
+}
+/* ux-critic-keep-end */
+`,
+      );
+      fs.writeFileSync(
+        path.join(srcDir, "Hero.tsx"),
+        `export function Hero() {
+  return (
+    <section
+      // ux-critic-keep: 非常规艺术字阶与光影阴影
+      className="p-[29px] text-[#c084fc] shadow-2xl from-purple-600 to-indigo-600"
+    >
+      <button onClick={() => {}}>假按钮</button>
+    </section>
+  );
+}
+`,
+      );
+
+      // Static scan: creative styles exempted, functional FLOW-NOOP-HANDLER STILL caught!
+      const codeRes = runCodeDetect(srcDir) as {
+        protected_creative_markers_count: number;
+        token_governance: { token_escape_count: number; verdict: string };
+        counts_by_rule: Record<string, number>;
+      };
+      assert.ok(codeRes.protected_creative_markers_count >= 2);
+      assert.equal(codeRes.token_governance.token_escape_count, 0);
+      assert.equal(codeRes.token_governance.verdict, "clean");
+      assert.equal(codeRes.counts_by_rule["SLOP-PURPLE-GRADIENT"] ?? 0, 0);
+      assert.equal(codeRes.counts_by_rule["FLOW-NOOP-HANDLER"], 1, "Functional noop bug MUST still be caught!");
+
+      // Runtime audit: data-ux-keep protects aurora gradient, ambient orb animation, and ceremonial CTA transition!
+      const rAudit = runCli([
+        "--sessions-dir",
+        sessionsDir,
+        "audit",
+        creativeHtml,
+        "--preset",
+        "consumer",
+        "--src",
+        srcDir,
+        "--no-torture",
+        "--wait-ms",
+        "80",
+      ]);
+      assert.equal(rAudit.status, 0, rAudit.stderr);
+      const auditData = JSON.parse(rAudit.stdout);
+      assert.equal(auditData.protected_signature_elements.length, 1);
+      assert.match(auditData.protected_signature_elements[0].reason, /品牌极光光影/);
+      assert.equal(auditData.ai_slop_overview.slop_score_raw, 0);
+      assert.equal(auditData.calm_ui_overview.infinite_animations_count, 0);
+      assert.equal(auditData.motion_physics_overview.sluggish_micro_interactions.length, 0);
+      assert.equal(auditData.code_probe_summary.protected_creative_markers_count, 2);
+
+      // Record aesthetic assessment with DO NOT FLATTEN `signature_keep_list` and verify MD & HTML rendering
+      const rAes = runCli([
+        "--sessions-dir",
+        sessionsDir,
+        "assess",
+        "aesthetic",
+        auditData.session_id,
+        "--json",
+        JSON.stringify({
+          surface_mode: "experience",
+          signature_keep_list: ["极光渐变与氛围光影材质", "480ms 仪式感入场按钮缓动"],
+          overall_verdict: "品牌氛围与光影张力很有记忆点，仅需补齐按钮文字与焦点可见度工艺细节。",
+          top_gaps: ["按钮聚焦态缺少清晰高对比焦点环"],
+          recommended_moves: ["polish"],
+        }),
+      ]);
+      assert.equal(rAes.status, 0, rAes.stderr);
+
+      const rRender = runCli(["--sessions-dir", sessionsDir, "report", "render", auditData.session_id]);
+      assert.equal(rRender.status, 0, rRender.stderr);
+      const rendered = JSON.parse(rRender.stdout);
+      const md = fs.readFileSync(rendered.files.markdown, "utf-8");
+      const html = fs.readFileSync(rendered.files.html, "utf-8");
+      assert.match(md, /必须保护的创意灵魂与记忆点（DO NOT FLATTEN）/);
+      assert.match(md, /极光渐变与氛围光影材质/);
+      assert.match(html, /必须保护的创意灵魂与记忆点（DO NOT FLATTEN）/);
+      assert.match(html, /480ms 仪式感入场按钮缓动/);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

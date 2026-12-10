@@ -132,6 +132,11 @@ export function renderReportMarkdown(session) {
         lines.push("## 🎨 整体审美诊断（Impeccable 维度）");
         lines.push("");
         lines.push(`- **界面模态**: \`${a.surface_mode}\``);
+        if (a.signature_keep_list && a.signature_keep_list.length > 0) {
+            lines.push("- **✨ 必须保护的创意灵魂与记忆点（DO NOT FLATTEN）**:");
+            for (const keep of a.signature_keep_list)
+                lines.push(`  - 🛡️ ${keep}`);
+        }
         lines.push(`- **整体审美判断**: ${a.overall_verdict}`);
         if (a.typography_and_hierarchy)
             lines.push(`- **排版与字阶**: ${a.typography_and_hierarchy}`);
@@ -438,6 +443,9 @@ export function renderReportHtml(session, baseDir) {
             <span class="chip">Mode: ${escapeHtml(a.surface_mode)}</span>
           </div>
           <div class="card-body">
+            ${a.signature_keep_list && a.signature_keep_list.length > 0
+                ? `<div class="guardrail"><strong>✨ 必须保护的创意灵魂与记忆点（DO NOT FLATTEN）：</strong>${escapeHtml(a.signature_keep_list.join("；"))}</div>`
+                : ""}
             <p class="lead">${escapeHtml(a.overall_verdict)}</p>
             <div class="kv-grid">
               ${a.typography_and_hierarchy ? `<div><strong>排版与字阶</strong><p>${escapeHtml(a.typography_and_hierarchy)}</p></div>` : ""}

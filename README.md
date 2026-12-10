@@ -103,8 +103,12 @@ curl -fsSL https://raw.githubusercontent.com/the1sky/ux-critic/main/install.sh |
    - **`~/.ux-critic/taste_profile.toml`**：安装时自动初始化模板档案，在评审拍板或 UI 调整中由 Agent 自动隐式沉淀你的审美刻度、雷区与拍板正反例（支持 `ux-critic taste show|learn|forget`），越用越贴合你的真实品味；
    - **标杆对标与结构减法**：按界面模态对标 Linear / Things 3 / Raycast / Stripe 等标杆结构原则，强制给出结构级减法建议，并自动探测首屏壳内容比（`chrome_area_ratio`）、同心圆角几何与数字 `tabular-nums`。
 7. **🛡️ 工程化 Design Token 治理与 GitHub PR / CI 门禁（`ux-critic ci`）**
-   - **硬编码样式逃逸探针（`TOKEN-ESCAPE-VIOLATION`）**：在 `--src` 扫描中精准捕获绕过 Design Tokens 的野生样式（组件内硬编码 `#hex` 色值、Tailwind 任意魔法值如 `p-[13px]` / `text-[#3b82f6]`、重度弥散阴影 `shadow-2xl` / `blur ≥ 36px`；自动放行 `:root` / `tokens.css` 变量定义与 `bg-[var(--...)]` 合法 Token 引用），输出可量化的 **Token 逃逸率（`token_escape_rate_pct`）**；
+   - **硬编码样式逃逸探针（`TOKEN-ESCAPE-VIOLATION`）**：在 `--src` 扫描中精准捕获绕过 Design Tokens 的野生样式（组件内硬编码 `#hex` 色值、Tailwind 任意魔法值如 `p-[13px]` / `text-[#3b82f6]`、重度弥散阴影 `shadow-2xl` / `blur ≥ 36px`；自动放行 `:root` / `tokens.css` 变量定义、`bg-[var(--...)]` 合法 Token 引用及 `/* ux-critic-keep */` 创意保护区），输出可量化的 **Token 逃逸率（`token_escape_rate_pct`）**；
    - **PR / CI 自动化门禁（`ux-critic ci`）**：支持对比 `--base-url` / `--base-src` / `--base-report`，仅阻断本 PR **新增**高危 UX/流程/Token 违例（不被历史债卡死），计算多视口截图像素差异，并自动生成带 Sticky Comment 标记的 Markdown PR 审查评论；一行 `ux-critic ci --init-workflow` 即可在项目中生成开箱即用的 `.github/workflows/ux-critic.yml`（模板见 [templates/ux-critic-ci.yml](templates/ux-critic-ci.yml)）。
+8. **✨ 创意保护与反平庸护栏（DO NOT FLATTEN — 保创意、只修副作用）**
+   - **Step 0.5 灵魂锁定**：每次挑刺与改代码前先列出 2–4 个最值得保留的创意亮点（独特配色/材质光影、非常规排版构图、特色仪式感动效），并强制通过**反平庸均值回归自检**，绝不把有辨识度的创意改造成千篇一律的 Linear / shadcn 克隆体；
+   - **两段式修复权限**：体验硬伤（假死/溢出/假控件/对比度不可读）直接修；触及创意表达的调整必须给出「**方案 A：保创意 + 修副作用**」vs「方案 B：克制收敛版」双方案对比由你拍板；
+   - **代码/DOM 创意免死金牌**：支持给创意区块加 `data-ux-keep="说明"` 或 `/* ux-critic-keep */`（及 `/* ux-critic-keep-start */ ... /* ux-critic-keep-end */`），探针与 CI 自动放行风格/Token 误报，但仍守住功能假死、水平溢出与无障碍底线。
 
 ---
 

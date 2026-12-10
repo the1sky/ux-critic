@@ -201,16 +201,19 @@ export declare const PersonalTasteProfileSchema: z.ZodObject<{
         density_preference: z.ZodDefault<z.ZodString>;
         motion_preference: z.ZodDefault<z.ZodString>;
         theme_preference: z.ZodDefault<z.ZodString>;
+        creative_preference: z.ZodDefault<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         depth_preference: string;
         density_preference: string;
         motion_preference: string;
         theme_preference: string;
+        creative_preference: string;
     }, {
         depth_preference?: string | undefined;
         density_preference?: string | undefined;
         motion_preference?: string | undefined;
         theme_preference?: string | undefined;
+        creative_preference?: string | undefined;
     }>>;
     pet_peeves: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
     exemplars: z.ZodDefault<z.ZodArray<z.ZodObject<{
@@ -247,6 +250,7 @@ export declare const PersonalTasteProfileSchema: z.ZodObject<{
         density_preference: string;
         motion_preference: string;
         theme_preference: string;
+        creative_preference: string;
     };
     exemplars: {
         id: string;
@@ -266,6 +270,7 @@ export declare const PersonalTasteProfileSchema: z.ZodObject<{
         density_preference?: string | undefined;
         motion_preference?: string | undefined;
         theme_preference?: string | undefined;
+        creative_preference?: string | undefined;
     } | undefined;
     exemplars?: {
         id: string;
@@ -481,6 +486,7 @@ export declare const FindingSchema: z.ZodObject<{
 export type Finding = z.infer<typeof FindingSchema>;
 export declare const AestheticAssessmentSchema: z.ZodObject<{
     surface_mode: z.ZodDefault<z.ZodEnum<["auto", "persuade", "operate", "read", "experience"]>>;
+    signature_keep_list: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
     overall_verdict: z.ZodString;
     typography_and_hierarchy: z.ZodDefault<z.ZodString>;
     color_and_restraint: z.ZodDefault<z.ZodString>;
@@ -491,6 +497,7 @@ export declare const AestheticAssessmentSchema: z.ZodObject<{
     updated_at: z.ZodDefault<z.ZodString>;
 }, "strip", z.ZodTypeAny, {
     surface_mode: "auto" | "persuade" | "operate" | "read" | "experience";
+    signature_keep_list: string[];
     overall_verdict: string;
     typography_and_hierarchy: string;
     color_and_restraint: string;
@@ -503,6 +510,7 @@ export declare const AestheticAssessmentSchema: z.ZodObject<{
     overall_verdict: string;
     top_gaps: string[];
     surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | undefined;
+    signature_keep_list?: string[] | undefined;
     typography_and_hierarchy?: string | undefined;
     color_and_restraint?: string | undefined;
     spacing_and_rhythm?: string | undefined;
@@ -1008,6 +1016,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
     code_probes: z.ZodDefault<z.ZodArray<z.ZodRecord<z.ZodString, z.ZodUnknown>, "many">>;
     aesthetic_assessment: z.ZodDefault<z.ZodNullable<z.ZodObject<{
         surface_mode: z.ZodDefault<z.ZodEnum<["auto", "persuade", "operate", "read", "experience"]>>;
+        signature_keep_list: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
         overall_verdict: z.ZodString;
         typography_and_hierarchy: z.ZodDefault<z.ZodString>;
         color_and_restraint: z.ZodDefault<z.ZodString>;
@@ -1018,6 +1027,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
         updated_at: z.ZodDefault<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         surface_mode: "auto" | "persuade" | "operate" | "read" | "experience";
+        signature_keep_list: string[];
         overall_verdict: string;
         typography_and_hierarchy: string;
         color_and_restraint: string;
@@ -1030,6 +1040,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
         overall_verdict: string;
         top_gaps: string[];
         surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | undefined;
+        signature_keep_list?: string[] | undefined;
         typography_and_hierarchy?: string | undefined;
         color_and_restraint?: string | undefined;
         spacing_and_rhythm?: string | undefined;
@@ -1291,6 +1302,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
     code_probes: Record<string, unknown>[];
     aesthetic_assessment: {
         surface_mode: "auto" | "persuade" | "operate" | "read" | "experience";
+        signature_keep_list: string[];
         overall_verdict: string;
         typography_and_hierarchy: string;
         color_and_restraint: string;
@@ -1438,6 +1450,7 @@ export declare const AuditSessionSchema: z.ZodObject<{
         overall_verdict: string;
         top_gaps: string[];
         surface_mode?: "auto" | "persuade" | "operate" | "read" | "experience" | undefined;
+        signature_keep_list?: string[] | undefined;
         typography_and_hierarchy?: string | undefined;
         color_and_restraint?: string | undefined;
         spacing_and_rhythm?: string | undefined;

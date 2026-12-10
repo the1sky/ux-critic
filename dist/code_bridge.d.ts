@@ -21,5 +21,10 @@ export interface TokenGovernanceSummary {
     };
     verdict: "clean" | "minor_drift" | "drifting" | "severe_escape";
 }
+export interface ProtectedCreativeMarker {
+    file: string;
+    line: number;
+    reason: string;
+}
 export declare function runCodeDetect(srcDir: string): Record<string, unknown>;
 export {};

@@ -199,6 +199,7 @@ export function serializePersonalTasteProfileToml(profile: PersonalTasteProfile)
     `density_preference = "${escapeTomlString(profile.aesthetic_stances.density_preference)}"`,
     `motion_preference = "${escapeTomlString(profile.aesthetic_stances.motion_preference)}"`,
     `theme_preference = "${escapeTomlString(profile.aesthetic_stances.theme_preference)}"`,
+    `creative_preference = "${escapeTomlString(profile.aesthetic_stances.creative_preference)}"`,
     "",
   ];
 
@@ -251,8 +252,9 @@ export function initPersonalTasteProfile(options?: {
     aesthetic_stances: {
       depth_preference: "区分框架导航（沉稳底槽）与独立信息卡/浮层（温润微悬浮景深），拒绝教条化一刀切扁平。",
       density_preference: "组内紧、组间松；严控壳内容比，把舞台留给核心任务与数据。",
-      motion_preference: "态切必有平滑缓动（180-220ms ease-out 进 / ease-in 出 + inert），拒绝硬挂载瞬移也拒绝浮夸弹跳。",
+      motion_preference: "高频工具控件利落跟手（150-250ms ease-out/ease-in + inert）；创意/仪式感动效允许舒展曲线并兜底 prefers-reduced-motion。",
       theme_preference: "浅色与暗色同等讲究；同容器同辈选中态必须统一，浅色忌脏底配重灰边框。",
+      creative_preference: "保创意、只修副作用：绝不为了规范把独特的配色/材质光影、非常规排版构图或特色动效磨平成千篇一律的通用模板。",
     },
     pet_peeves: [
       "复读机副标题与保姆式 Botsplaining 废话文案",
@@ -260,6 +262,7 @@ export function initPersonalTasteProfile(options?: {
       "同容器相邻控件两套选中态打架",
       "未定义 CSS Token 静默回退导致暗色模式对比度崩溃",
       "假功能空壳（空 onClick / 死链 / 刷新丢失）",
+      "为了套规范把原本有记忆点的创意设计改平庸、改成通用白板模板",
     ],
     exemplars: [],
   });
@@ -458,6 +461,7 @@ export interface ActiveTasteLens {
   copy_economy_guidance: string;
   flow_coherence_guidance: string;
   micro_craft_and_subtraction_guidance: string;
+  creative_preservation_guidance: string;
   ai_native_ux_guidance: string;
   calm_ui_and_motion_guidance: string;
   axes_summary: Record<string, string>;
@@ -487,7 +491,9 @@ export function buildActiveTasteLens(
   const surfaceGuidance = SURFACE_MODE_PROFILES[resolvedSurface];
 
   const calibratedGuidance: string[] = [];
-  const antiMisdiagnosis: string[] = [];
+  const antiMisdiagnosis: string[] = [
+    "【反平庸均值回归铁律】绝不能把作者有意为之的独特配色/材质光影、非常规排版构图或仪式感特色动效误判成“不规范”而磨平；必须先列出 DO NOT FLATTEN 创意清单，坚持「保创意、只修副作用」（如留住毛玻璃/光影仅补对比度底膜、留住桌面大字阶仅补窄屏缩放、区分高频按钮与仪式感动效）。",
+  ];
 
   if (axes.user_expertise <= 2) {
     calibratedGuidance.push(
@@ -505,9 +511,9 @@ export function buildActiveTasteLens(
 
   if (axes.usage_frequency >= 4) {
     calibratedGuidance.push(
-      "每日高频场景：严查重复操作步数、多余弹窗、拖沓动效（>300ms）与视觉疲劳（高饱和噪音、多余边框阴影）。",
+      "每日高频场景：严查重复操作步数、多余弹窗、高频交互控件拖沓动效（>300ms）与视觉疲劳（高饱和噪音、多余边框阴影）。",
     );
-    antiMisdiagnosis.push("不要为了‘好看’而建议增加夸张的入场动效或宽大营销式留白，这会伤害高频效率。");
+    antiMisdiagnosis.push("不要为了‘好看’而建议增加夸张的入场动效或宽大营销式留白，这会伤害高频效率；但对刻意标记的品牌/情绪入口动效，应区分于日常表单按钮。");
   } else if (axes.usage_frequency <= 2) {
     calibratedGuidance.push(
       "低频/一次性流程：用户不会记住界面结构，严查步骤进度感、明确预期说明、关键条款可读性与随时可回退修改的安全感。",
@@ -537,7 +543,7 @@ export function buildActiveTasteLens(
     calibratedGuidance.push(
       "品牌/增长/转化导向：严查首屏价值主张冲击力、社会认同/信任背书、CTA 视觉焦点唯一性、品牌调性统一与微文案的情绪共鸣。",
     );
-    antiMisdiagnosis.push("不要拿极简工具的冷淡标准去否定合理的品牌表现力与转化引导，应评判其是否真诚且不廉价。");
+    antiMisdiagnosis.push("不要拿极简工具的冷淡标准去否定合理的品牌表现力、创意构图与仪式感动效，应评判其是否真诚且不廉价。");
   } else {
     calibratedGuidance.push("体验与转化并重：既要传达清晰产品价值与专业信任感，又不能靠弹窗/视觉压迫感骚扰用户。");
   }
@@ -557,8 +563,8 @@ export function buildActiveTasteLens(
 
   const aiSlopNote =
     resolvedSurface === "experience"
-      ? "当前为 Experience 模态：允许大胆视觉张力，但仍需严查「千篇一律的 AI 紫蓝渐变/发光卡片/自嗨套话」与缺乏产品专属气质（Swap Test）。"
-      : `当前为 ${resolvedSurface} 模态：严查紫蓝发光渐变、卡片套卡片、无意义大写 eyebrow / 01 // 编号、假 LIVE 绿点、Emoji 冒充图标、以及中英文 AI 营销套话（赋能/闭环/Seamless/Supercharge 等）。`;
+      ? "当前为 Experience 模态：允许大胆视觉张力、独特配色光影与非常规排版，但仍需严查「千篇一律的 AI 紫蓝渐变/发光卡片/自嗨套话」与缺乏产品专属气质（Swap Test）。"
+      : `当前为 ${resolvedSurface} 模态：严查千篇一律的 AI 紫蓝发光渐变、卡片套卡片、无意义大写 eyebrow / 01 // 编号、假 LIVE 绿点、Emoji 冒充图标与 AI 套话；但切勿把作者有意识的原创配色、光影材质或个性排版误杀为 AI 味。`;
 
   const copyEconomyGuidance =
     axes.action_risk >= 4
@@ -571,13 +577,16 @@ export function buildActiveTasteLens(
       : "核查页面承诺与实际落点是否一致（无死链、无假入口、术语前后统一、表单或转化步骤有明确返回与成功落点）；若仅审静态截图，则重点查单屏内数据/术语/前置逻辑自相矛盾。";
 
   const microCraftAndSubtractionGuidance =
-    "对照标杆（Linear / Things 3 / Raycast / Stripe）执行结构级减法与 90+ 微观工艺核查：每次评审必须至少给出 1–2 条「删/合/降权」结构减法建议（控制首屏焦点 <= 2 个、壳内容比 Chrome < 45%），并检查同心圆角（R_outer ≈ R_inner + padding）、数字 tabular-nums、标题 text-wrap: balance 与 ease-out/ease-in 物理动效曲线。";
+    "对照标杆（Linear / Things 3 / Raycast / Stripe）执行结构级减法与 90+ 微观工艺核查（只学其信息秩序、对比度与工艺精度，严禁把创意设计改造成冷淡极简克隆体）：给出 1–2 条「删噪音/降权」结构减法建议（控制首屏视觉焦点、压低无效壳面积），并检查同心圆角（R_outer ≈ R_inner + padding）、数字 tabular-nums、标题 text-wrap: balance 与物理动效曲线。";
+
+  const creativePreservationGuidance =
+    "【Step 0.5 创意保护与反平庸护栏】先认出并锁定 2–4 个「最值得保留的创意亮点（DO NOT FLATTEN）」——涵盖独特的配色/材质光影、非常规排版构图与特色仪式感动效；遇到张力坚持「保创意、只修副作用」，并尊重源码中的 `data-ux-keep` / `/* ux-critic-keep */` 标记；每条视觉改造建议落地前必须通过「平庸化自检（改完后会不会更像千篇一律的通用模板？）」；改代码时触及创意表达的调整必须给「方案 A：保创意改良」vs「方案 B：克制收敛」交由用户拍板，严禁擅自抹平。";
 
   const aiNativeUxGuidance =
     "若被测对象包含 AI 对话/生成/Agent 能力（条件触发，绝不对非 AI 页面误报）：严查 GLASS-BOX-AI（>2-3s 异步调用必须有分阶段进度与来源依据，禁止干转 Spinner）、AI-GUARDRAIL-MISSING（写入/动作必须有 Diff 预览与一键 Undo）、CHAT-ISOLATION-SMELL（反孤岛聊天气泡与无结构纯文本墙，提倡行内操作与结构化生成组件）以及 STREAMING-CLS（流式输出布局稳定且不抢滚动条）。";
 
   const calmUiAndMotionGuidance =
-    "结合 Playwright 真机探针核查：GLASS-LEGIBILITY-HAZARD（毛玻璃下方叠放图片/渐变/密集表格的可读性）、CALM-UI-NOISE（operate/read 模式下多个无限脉冲动画与冷启动遮罩）、FLUID-TYPE-BREAK（375px 窄屏大标题不溢出、行高不贴脸、不过度折行，不教条强制 clamp）、SLUGGISH-MICRO-INTERACTION（高频控件 transition <= 300ms）与 REDUCED-MOTION-RESPECT（prefers-reduced-motion: reduce 实测收敛）。";
+    "结合 Playwright 真机探针核查：GLASS-LEGIBILITY-HAZARD（毛玻璃叠在图片/渐变/表格上时优先保留材质并补底膜/描边提升对比度，勿一刀切删材质）、CALM-UI-NOISE（operate/read 模式下无意义的多个无限脉冲动画与冷启动遮罩）、FLUID-TYPE-BREAK（375px 窄屏大标题不溢出、行高不贴脸，保留桌面戏剧字阶）、SLUGGISH-MICRO-INTERACTION（仅严查高频工具按钮/下拉/Tab 拖沓 >300ms，不误杀创意仪式感动效）与 REDUCED-MOTION-RESPECT（prefers-reduced-motion: reduce 实测收敛）。";
 
   const weights: Record<string, number> = {
     clarity: axes.user_expertise <= 2 || axes.primary_intent >= 4 ? 5 : 3,
@@ -616,6 +625,7 @@ export function buildActiveTasteLens(
     copy_economy_guidance: copyEconomyGuidance,
     flow_coherence_guidance: flowCoherenceGuidance,
     micro_craft_and_subtraction_guidance: microCraftAndSubtractionGuidance,
+    creative_preservation_guidance: creativePreservationGuidance,
     ai_native_ux_guidance: aiNativeUxGuidance,
     calm_ui_and_motion_guidance: calmUiAndMotionGuidance,
     axes_summary: {

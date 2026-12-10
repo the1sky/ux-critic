@@ -416,7 +416,73 @@ function detectUndefinedCssTokens(loaded, cssBlocks) {
     }
     return out;
 }
-function detectTokenEscapes(loaded, cssBlocks, cssRules) {
+function buildKeepProtectionMap(loaded) {
+    const protectedLinesByFile = new Map();
+    const markers = [];
+    const startRe = /(?:\/\*|\/\/)\s*ux-critic-(?:keep|ignore)-start(?:\s*[:：-]\s*([^*\/\n]+))?/i;
+    const endRe = /(?:\/\*|\/\/)\s*ux-critic-(?:keep|ignore)-end/i;
+    const singleRe = /(?:\/\*|\/\/)\s*ux-critic-(?:keep|ignore)(?!-(?:start|end))(?:\s*[:：-]\s*([^*\/\n]+))?/i;
+    const attrRe = /\bdata-ux-keep(?:\s*=\s*["']([^"']*)["'])?/i;
+    for (const lf of loaded) {
+        const protectedSet = new Set();
+        let inBlock = false;
+        for (let i = 0; i < lf.lines.length; i++) {
+            const lineNum = i + 1;
+            const lineText = lf.lines[i];
+            const trimmed = lineText.trim();
+            const sm = lineText.match(startRe);
+            if (sm) {
+                inBlock = true;
+                protectedSet.add(lineNum);
+                markers.push({
+                    file: lf.relPath,
+                    line: lineNum,
+                    reason: (sm[1] || "").trim() || "ux-critic-keep-start 创意保护区",
+                });
+                continue;
+            }
+            if (endRe.test(lineText)) {
+                protectedSet.add(lineNum);
+                inBlock = false;
+                continue;
+            }
+            if (inBlock) {
+                protectedSet.add(lineNum);
+                continue;
+            }
+            const singleMatch = lineText.match(singleRe);
+            if (singleMatch) {
+                protectedSet.add(lineNum);
+                // If directive sits on its own comment line, protect the following line too!
+                const codeBeforeComment = trimmed.replace(/(?:\/\*[\s\S]*?\*\/|\/\/.*)$/, "").trim();
+                if (!codeBeforeComment && lineNum < lf.lines.length) {
+                    protectedSet.add(lineNum + 1);
+                }
+                markers.push({
+                    file: lf.relPath,
+                    line: lineNum,
+                    reason: (singleMatch[1] || "").trim() || "ux-critic-keep 创意保护",
+                });
+                continue;
+            }
+            const attrMatch = lineText.match(attrRe);
+            if (attrMatch) {
+                protectedSet.add(lineNum);
+                markers.push({
+                    file: lf.relPath,
+                    line: lineNum,
+                    reason: (attrMatch[1] || "").trim() || "data-ux-keep 创意保护",
+                });
+            }
+        }
+        if (protectedSet.size > 0) {
+            protectedLinesByFile.set(lf.relPath, protectedSet);
+        }
+    }
+    return { protectedLinesByFile, markers };
+}
+function detectTokenEscapes(loaded, cssBlocks, cssRules, protectedLinesByFile) {
+    const isProtected = (relPath, line) => Boolean(protectedLinesByFile.get(relPath)?.has(line));
     const definedTokens = new Set();
     let tokenUsagesCount = 0;
     for (const blk of cssBlocks) {
@@ -469,6 +535,8 @@ function detectTokenEscapes(loaded, cssBlocks, cssRules) {
     for (const rule of cssRules) {
         if (tokenDefFileRe.test(rule.relPath))
             continue;
+        if (isProtected(rule.relPath, rule.line))
+            continue;
         const isRootThemeDefOnly = /^(?::root|html|\[data-theme[^\]]*\]|\.dark|\.light|@theme)(?:\s*,\s*(?::root|html|\[data-theme[^\]]*\]|\.dark|\.light))*$/i.test(rule.selector.trim());
         const decls = rule.body.split(";");
         let offsetInBody = 0;
@@ -477,6 +545,8 @@ function detectTokenEscapes(loaded, cssBlocks, cssRules) {
             const declLine = rule.line + countLinesBefore(rule.body, offsetInBody);
             offsetInBody += rawDecl.length + 1;
             if (!decl || !decl.includes(":"))
+                continue;
+            if (isProtected(rule.relPath, declLine))
                 continue;
             const colonIdx = decl.indexOf(":");
             const prop = decl.slice(0, colonIdx).trim();
@@ -510,6 +580,8 @@ function detectTokenEscapes(loaded, cssBlocks, cssRules) {
         if (![".tsx", ".jsx", ".ts", ".js", ".vue", ".svelte", ".html"].includes(lf.ext))
             continue;
         for (let i = 0; i < lf.lines.length; i++) {
+            if (isProtected(lf.relPath, i + 1))
+                continue;
             const lineText = lf.lines[i];
             const trimmed = lineText.trim();
             if (!trimmed || trimmed.startsWith("//") || trimmed.startsWith("/*") || trimmed.startsWith("*"))
@@ -633,11 +705,17 @@ export function runCodeDetect(srcDir) {
             continue;
         }
     }
+    const { protectedLinesByFile, markers: protectedCreativeMarkers } = buildKeepProtectionMap(loadedFiles);
     const lineMatches = [];
     for (const lf of loadedFiles) {
+        const fileProtected = protectedLinesByFile.get(lf.relPath);
         for (let i = 0; i < lf.lines.length; i++) {
             const lineText = lf.lines[i];
+            const lineProtected = Boolean(fileProtected?.has(i + 1));
             for (const rule of STATIC_RULES) {
+                // Respect ux-critic-keep / data-ux-keep for stylistic AI-slop rules, NEVER silence functional/a11y bugs!
+                if (lineProtected && rule.track === "ai_slop")
+                    continue;
                 if (rule.pattern.test(lineText)) {
                     lineMatches.push({
                         rule_id: rule.id,
@@ -663,7 +741,7 @@ export function runCodeDetect(srcDir) {
     for (const blk of cssBlocks) {
         parseCssRulesRecursive(blk.content, blk.relPath, blk.startLine, "", cssRules);
     }
-    const tokenEscapeResult = detectTokenEscapes(loadedFiles, cssBlocks, cssRules);
+    const tokenEscapeResult = detectTokenEscapes(loadedFiles, cssBlocks, cssRules, protectedLinesByFile);
     const structuralMatches = [
         ...detectHardMountedPanels(loadedFiles, cssRules),
         ...detectPeerActiveStateSplit(cssRules),
@@ -684,6 +762,8 @@ export function runCodeDetect(srcDir) {
         target_path: resolved,
         files_scanned: loadedFiles.length,
         has_design_md: hasDesignMd,
+        protected_creative_markers_count: protectedCreativeMarkers.length,
+        protected_creative_markers: protectedCreativeMarkers.slice(0, 20),
         builtin_static_findings_count: matches.length,
         counts_by_rule: byRule,
         token_governance: tokenEscapeResult.governance,

@@ -72,6 +72,7 @@ export const PersonalTasteProfileSchema = z.object({
         density_preference: z.string().default(""),
         motion_preference: z.string().default(""),
         theme_preference: z.string().default(""),
+        creative_preference: z.string().default(""),
     })
         .default({}),
     pet_peeves: z.array(z.string()).default([]),
@@ -126,6 +127,10 @@ export const FindingSchema = z.object({
 });
 export const AestheticAssessmentSchema = z.object({
     surface_mode: SurfaceModeSchema.default("auto"),
+    signature_keep_list: z
+        .array(z.string())
+        .default([])
+        .describe("Distinctive creative/signature design choices that MUST be preserved and never flattened into generic templates."),
     overall_verdict: z.string().min(10),
     typography_and_hierarchy: z.string().default(""),
     color_and_restraint: z.string().default(""),

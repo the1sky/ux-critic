@@ -97,8 +97,8 @@ function resolvePresetOrAxes(opts) {
 const program = new Command();
 program
     .name("ux-critic")
-    .description("High-taste, context-aware UX, Aesthetic (Impeccable), AI-Slop (Unslop), Copy Economy, Flow Coherence, Calm UI, AI-Native UX & Design Governance audit engine.")
-    .version("0.11.0")
+    .description("High-taste, context-aware UX, Aesthetic (Impeccable), AI-Slop (Unslop), Copy Economy, Flow Coherence, Calm UI, AI-Native UX, Creative Preservation & Design Governance audit engine.")
+    .version("0.12.0")
     .option("--sessions-dir <dir>", "Directory to store audit sessions (default: ./.ux-critic-sessions or $UX_CRITIC_SESSIONS_DIR).");
 // ---------------------------------------------------------------------------
 // audit command (1-command effortless default workflow!)
@@ -171,9 +171,13 @@ program
     let calmUiOverview = null;
     let motionPhysicsOverview = null;
     let aiNativeOverview = null;
+    let protectedSignatureElements = [];
     if (webProbe?.viewports) {
         for (const [vp, vpData] of Object.entries(webProbe.viewports)) {
             screenshots[vp] = vpData.screenshots;
+            if (protectedSignatureElements.length === 0 && Array.isArray(vpData.telemetry?.protected_signature_elements)) {
+                protectedSignatureElements = vpData.telemetry.protected_signature_elements;
+            }
             if (!aiSlopOverview && vpData.telemetry?.ai_slop_signals) {
                 aiSlopOverview = {
                     slop_score_raw: vpData.telemetry.ai_slop_signals.slop_score_raw,
@@ -247,13 +251,14 @@ program
     }
     const personalProfile = lens.layer0_personal_taste_profile;
     const nextSteps = [
+        "【Step 0.5 反平庸护栏】先锁定 2–4 个「最值得保留的创意亮点（DO NOT FLATTEN）」并尊重 protected_signature_elements；坚持「保创意、只修副作用」，每条视觉建议必过平庸化自检（详见 references/creative_preservation.md）",
         "若 companion_skills 中 impeccable / unslop / unslop_ui / ux_writing 为 installed=true，必须先读取对应 skill_path 再做审美/AI味/文案精简评审与代码修复",
         "对可交互页面/App 走通 1–3 条核心端到端主链路（含刷新/回退持久化与跨屏术语核对），结合 flow_coherence_overview 输出链路闭环核对表",
-        "对照 benchmark_anchors 与 personal_taste_profile，至少给出 1–2 条结构级减法建议与 90+ 微观工艺核查（同心圆角 / tabular-nums / 壳内容比 / Calm UI 材质与动效物理）",
-        "若 Top P0/P1 涉及视觉/双主题/景深/删字/动效/交互反馈，按 references/visual_preview_protocol.md 生成可点击的「改前 vs 改后」单文件交互预演 HTML（遇审美路线分歧提供方案 A/B 切换；用户拍板后用 `ux-critic taste learn` 沉淀记忆）",
+        "对照 benchmark_anchors 与 personal_taste_profile（只学秩序与工艺精度，绝不抄冷淡皮肤），给出结构级减法与 90+ 微观工艺核查",
+        "若 Top P0/P1 涉及视觉/创意配色光影/非常规排版/特色动效，按 references/visual_preview_protocol.md 生成「改前 vs 改后」交互预演 HTML（方案 A 必须保创意+修副作用，方案 B 供克制收敛对比；用户拍板后用 `ux-critic taste learn` 沉淀记忆）",
     ];
     if (aiNativeOverview?.ai_surface_detected || platform === "ai_native") {
-        nextSteps.splice(2, 0, "检测到 AI 交互界面：按 references/ai_native_and_calm_ui.md 增补 AI-Native UX 体检（GLASS-BOX-AI / AI-GUARDRAIL-MISSING / CHAT-ISOLATION-SMELL / STREAMING-CLS）");
+        nextSteps.splice(3, 0, "检测到 AI 交互界面：按 references/ai_native_and_calm_ui.md 增补 AI-Native UX 体检（GLASS-BOX-AI / AI-GUARDRAIL-MISSING / CHAT-ISOLATION-SMELL / STREAMING-CLS）");
     }
     emit({
         session_id: sid,
@@ -261,6 +266,7 @@ program
         platform,
         surface_mode: lens.resolved_surface_mode,
         benchmark_anchors: lens.surface_mode_guidance.benchmark_anchors,
+        protected_signature_elements: protectedSignatureElements,
         personal_taste_profile: {
             loaded: Boolean(personalProfile.source_path),
             source_path: personalProfile.source_path,
@@ -283,6 +289,8 @@ program
         code_probe_summary: codeProbe
             ? {
                 files_scanned: codeProbe.files_scanned,
+                protected_creative_markers_count: codeProbe.protected_creative_markers_count ?? 0,
+                protected_creative_markers: codeProbe.protected_creative_markers ?? [],
                 builtin_static_findings_count: codeProbe.builtin_static_findings_count,
                 counts_by_rule: codeProbe.counts_by_rule ?? {},
                 token_governance: codeProbe.token_governance ?? null,

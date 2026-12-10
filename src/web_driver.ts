@@ -285,11 +285,26 @@ const DOM_TELEMETRY_SCRIPT = `
   const emojiRe = /[\\u{1F300}-\\u{1FAFF}\\u{2600}-\\u{27BF}]/u;
   const numberingRe = /^0[1-9]\\s*(?:\\/\\/|\\||—|-|\\.)/;
 
+  function isUxKeepProtected(el) {
+    return Boolean(el && typeof el.closest === 'function' && el.closest('[data-ux-keep]'));
+  }
+
+  const protectedSignatureElements = Array.from(document.querySelectorAll('[data-ux-keep]'))
+    .filter(isVisible)
+    .slice(0, 12)
+    .map((el) => ({
+      selector: selectorHint(el),
+      tag: el.tagName.toLowerCase(),
+      reason: (el.getAttribute('data-ux-keep') || '').trim() || '作者标记的创意记忆点（保创意、只查可读性与功能底线）',
+      text_sample: (el.innerText || '').trim().slice(0, 60),
+    }));
+
   for (const el of allEls.slice(0, 600)) {
     const s = window.getComputedStyle(el);
     const r = el.getBoundingClientRect();
     const txt = (el.innerText || '').trim();
     const inFold = r.top < vh && r.bottom > 0;
+    const uxProtected = isUxKeepProtected(el);
 
     // Track primary font family
     const firstFont = (s.fontFamily || '').split(',')[0].replace(/['"]/g, '').trim();
@@ -297,11 +312,15 @@ const DOM_TELEMETRY_SCRIPT = `
 
     // Track chromatic accents and above-the-fold chrome noise
     const bgc = parseRgba(s.backgroundColor);
-    if (bgc && isChromatic(bgc)) {
+    if (!uxProtected && bgc && isChromatic(bgc)) {
       chromaticAccents.add('rgb(' + Math.round(bgc.r / 24) * 24 + ',' + Math.round(bgc.g / 24) * 24 + ',' + Math.round(bgc.b / 24) * 24 + ')');
     }
     if (inFold && ((parseFloat(s.borderTopWidth) >= 1 && s.borderTopStyle !== 'none') || (s.boxShadow && s.boxShadow !== 'none'))) {
       aboveFoldChromeCount += 1;
+    }
+
+    if (uxProtected) {
+      continue;
     }
 
     // 1. Purple/Indigo gradient detection
@@ -776,17 +795,26 @@ const DOM_TELEMETRY_SCRIPT = `
             backdrop_filter: bf.slice(0, 50),
             underlay_type: busyUnderlay,
             text_sample: txt.slice(0, 50),
+            protected_by_ux_keep: isUxKeepProtected(el),
+            preserve_hint: '保留毛玻璃材质与光影方向，仅通过微弱半透明底膜或 1px 描边把文字对比度拉到 >= 4.5:1，勿一刀切删材质',
           });
         }
       }
     }
 
-    // 2. CALM-UI-NOISE: running infinite CSS animations & cold-load blocking fixed overlays
+    // 2. CALM-UI-NOISE: running infinite CSS animations (exempting data-ux-keep ambient signature motion) & cold-load blocking fixed overlays
     const animName = (s.animationName || '').trim();
     const animIter = (s.animationIterationCount || '').trim().toLowerCase();
     const animState = (s.animationPlayState || '').trim().toLowerCase();
     const animDurMs = parseMaxCssTimeMs(s.animationDuration);
-    if (animName && animName !== 'none' && animIter.includes('infinite') && animState === 'running' && animDurMs > 0) {
+    if (
+      !isUxKeepProtected(el) &&
+      animName &&
+      animName !== 'none' &&
+      animIter.includes('infinite') &&
+      animState === 'running' &&
+      animDurMs > 0
+    ) {
       if (infiniteAnimations.length < 10) {
         infiniteAnimations.push({
           selector: selectorHint(el),
@@ -839,6 +867,8 @@ const DOM_TELEMETRY_SCRIPT = `
         line_height_ratio: lhRatio,
         approx_lines: approxLines,
         reasons,
+        protected_by_ux_keep: isUxKeepProtected(hEl),
+        preserve_hint: '保留桌面端创意字阶张力，仅补窄屏缩放或安全行高副作用',
       });
     }
   }
@@ -851,13 +881,27 @@ const DOM_TELEMETRY_SCRIPT = `
     fluid_type_breaks: fluidTypeBreaks,
   };
 
-  // --- Motion Physics Probe (SLUGGISH-MICRO-INTERACTION) ---
+  // --- Motion Physics Probe (SLUGGISH-MICRO-INTERACTION on high-frequency utility controls only) ---
   const sluggishMicroInteractions = [];
   let runningAnimationCount = 0;
   let longTransitionCount = 0;
   const overshootRe = /cubic-bezier\\(\\s*[^,]+,\\s*([^,]+),\\s*[^,]+,\\s*([^)]+)\\)/i;
 
   for (const ctrl of interactives) {
+    if (isUxKeepProtected(ctrl)) continue; // Respect expressive/ceremonial motion marked with data-ux-keep
+    const tag = ctrl.tagName;
+    const role = (ctrl.getAttribute('role') || '').toLowerCase();
+    const cr = ctrl.getBoundingClientRect();
+    const isUtilityControl =
+      tag === 'BUTTON' ||
+      tag === 'INPUT' ||
+      tag === 'SELECT' ||
+      role === 'tab' ||
+      role === 'menuitem' ||
+      role === 'switch' ||
+      (tag === 'A' && cr.height <= 56);
+    if (!isUtilityControl) continue;
+
     const cs = window.getComputedStyle(ctrl);
     const durMs = parseMaxCssTimeMs(cs.transitionDuration);
     const tProp = (cs.transitionProperty || '').trim().toLowerCase();
@@ -1020,6 +1064,7 @@ const DOM_TELEMETRY_SCRIPT = `
     calm_ui_signals: calmUiSignals,
     motion_physics_signals: motionPhysicsSignals,
     ai_native_signals: aiNativeSignals,
+    protected_signature_elements: protectedSignatureElements,
   };
 }
 `;
@@ -1414,7 +1459,7 @@ export async function runWebProbe(options: {
       if (calmSig) {
         if (calmSig.glass_legibility_hazards?.length > 0) {
           autoRedFlags.push(
-            `[${vpName}][GLASS-LEGIBILITY-HAZARD] 检测到 ${calmSig.glass_legibility_hazards.length} 处毛玻璃浮层叠放在图片/渐变/表格之上，存在文字对比度塌陷风险`,
+            `[${vpName}][GLASS-LEGIBILITY-HAZARD] 检测到 ${calmSig.glass_legibility_hazards.length} 处毛玻璃浮层叠放在图片/渐变/表格之上（建议保留材质并补微弱半透明底膜/描边提升文字对比度，勿一刀切删毛玻璃）`,
           );
         }
         if (calmSig.infinite_animations_count >= 2 || calmSig.blocking_cold_overlays?.length > 0) {
